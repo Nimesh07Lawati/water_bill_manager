@@ -37,7 +37,8 @@ class NewBillPage extends StatelessWidget {
               onTap: () => showModalBottomSheet(
                 context: context,
                 isScrollControlled: true,
-                useSafeArea: true,
+                useSafeArea:
+                    false, // ← SafeArea is handled inside CreateBillPage
                 shape: const RoundedRectangleBorder(
                   borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                 ),

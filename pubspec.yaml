@@ -30,7 +30,7 @@ flutter:
     - assets/app_icons/
 
 flutter_native_splash:
-  color: "#6F1D1B"
+  color: "#F8FAFC"
   android: true
   ios: true
 
@@ -38,6 +38,4 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/app_icons/water-tap.png"
-  adaptive_icon_background: "#FFFFFF"
- 
-  
+  adaptive_icon_background: "#0288D1"

@@ -84,15 +84,10 @@ class _CreateBillPageState extends State<CreateBillPage> {
     String? previousReadingErr;
     String? currentReadingErr;
 
-    if (_customerNameController.text.trim().isEmpty) {
+    if (_customerNameController.text.trim().isEmpty)
       customerNameErr = 'Required';
-    }
-    if (_meterNumberController.text.trim().isEmpty) {
-      meterNumberErr = 'Required';
-    }
-    if (_billMonthController.text.trim().isEmpty) {
-      billMonthErr = 'Required';
-    }
+    if (_meterNumberController.text.trim().isEmpty) meterNumberErr = 'Required';
+    if (_billMonthController.text.trim().isEmpty) billMonthErr = 'Required';
     if (_previousReadingController.text.trim().isEmpty) {
       previousReadingErr = 'Required';
     }
@@ -132,190 +127,197 @@ class _CreateBillPageState extends State<CreateBillPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Drag handle
-        const SizedBox(height: 12),
-        Center(
-          child: Container(
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.onSurface.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(2),
+    return SafeArea(
+      top: false, // bottom sheet doesn't need top safe area
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Drag handle
+          const SizedBox(height: 12),
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.onSurface.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
           ),
-        ),
-        // Header row
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
-          child: Row(
-            children: [
-              Text(
-                'Generate Bill',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+          // Header row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
+            child: Row(
+              children: [
+                Text(
+                  'Generate Bill',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        // Scrollable form body
-        Expanded(
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              20,
-              20,
-              20 + MediaQuery.of(context).viewInsets.bottom,
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
             ),
-            children: [
-              _SectionLabel(label: 'Customer Info', theme: theme),
-              const SizedBox(height: 12),
-
-              AppInput(
-                label: 'Customer Name',
-                hintText: 'e.g. Shyam sundar',
-                controller: _customerNameController,
-                textInputAction: TextInputAction.next,
-                errorText: _customerNameError,
-                onChanged: (_) {
-                  if (_customerNameError != null) {
-                    setState(() => _customerNameError = null);
-                  }
-                },
-              ),
-
-              const SizedBox(height: 14),
-
-              AppInput(
-                label: 'Meter Number',
-                hintText: 'e.g. 00123',
-                controller: _meterNumberController,
-                textInputAction: TextInputAction.next,
-                errorText: _meterNumberError,
-                onChanged: (_) {
-                  if (_meterNumberError != null) {
-                    setState(() => _meterNumberError = null);
-                  }
-                },
-              ),
-
-              const SizedBox(height: 24),
-              _SectionLabel(label: 'Reading Details', theme: theme),
-              const SizedBox(height: 12),
-
-              AppInput(
-                label: 'Bill Month',
-                hintText: 'Tap to select',
-                controller: _billMonthController,
-                readOnly: true,
-                onTap: _pickMonth,
-                errorText: _billMonthError,
-              ),
-
-              const SizedBox(height: 14),
-
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: AppInput(
-                      label: 'Previous Reading',
-                      hintText: '0',
-                      controller: _previousReadingController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      textInputAction: TextInputAction.next,
-                      errorText: _previousReadingError,
-                      onChanged: (_) {
-                        setState(() => _previousReadingError = null);
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: AppInput(
-                      label: 'Current Reading',
-                      hintText: '0',
-                      controller: _currentReadingController,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      textInputAction: TextInputAction.done,
-                      errorText: _currentReadingError,
-                      onChanged: (_) {
-                        setState(() => _currentReadingError = null);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // Live summary card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    children: [
-                      _SummaryRow(
-                        label: 'Units Used',
-                        value: '${_unitsUsed.toStringAsFixed(0)} L',
-                        theme: theme,
-                      ),
-                      const SizedBox(height: 10),
-                      const Divider(height: 1),
-                      const SizedBox(height: 10),
-                      _SummaryRow(
-                        label: 'Rate',
-                        value: 'Rs 0.088 / L',
-                        theme: theme,
-                      ),
-                      const SizedBox(height: 10),
-                      const Divider(height: 1),
-                      const SizedBox(height: 10),
-                      _SummaryRow(
-                        label: 'Total Amount',
-                        value: 'Rs ${_totalAmount.toStringAsFixed(2)}',
-                        theme: theme,
-                        highlight: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 28),
-
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _submit,
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  label: const Text('Generate Bill'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-            ],
           ),
-        ),
-      ],
+          const Divider(height: 1),
+          // Scrollable form body
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                20 + MediaQuery.of(context).viewInsets.bottom,
+              ),
+              children: [
+                _SectionLabel(label: 'Customer Info', theme: theme),
+                const SizedBox(height: 12),
+
+                AppInput(
+                  label: 'Customer Name',
+                  hintText: 'e.g. Shyam sundar',
+                  controller: _customerNameController,
+                  textInputAction: TextInputAction.next,
+                  errorText: _customerNameError,
+                  onChanged: (_) {
+                    if (_customerNameError != null) {
+                      setState(() => _customerNameError = null);
+                    }
+                  },
+                ),
+
+                const SizedBox(height: 14),
+
+                AppInput(
+                  label: 'Meter Number',
+                  hintText: 'e.g. 00123',
+                  controller: _meterNumberController,
+                  textInputAction: TextInputAction.next,
+                  errorText: _meterNumberError,
+                  onChanged: (_) {
+                    if (_meterNumberError != null) {
+                      setState(() => _meterNumberError = null);
+                    }
+                  },
+                ),
+
+                const SizedBox(height: 24),
+                _SectionLabel(label: 'Reading Details', theme: theme),
+                const SizedBox(height: 12),
+
+                AppInput(
+                  label: 'Bill Month',
+                  hintText: 'Tap to select',
+                  controller: _billMonthController,
+                  readOnly: true,
+                  onTap: _pickMonth,
+                  errorText: _billMonthError,
+                ),
+
+                const SizedBox(height: 14),
+
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: AppInput(
+                        label: 'Previous Reading',
+                        hintText: '0',
+                        controller: _previousReadingController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        textInputAction: TextInputAction.next,
+                        errorText: _previousReadingError,
+                        onChanged: (_) {
+                          setState(() => _previousReadingError = null);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: AppInput(
+                        label: 'Current Reading',
+                        hintText: '0',
+                        controller: _currentReadingController,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        textInputAction: TextInputAction.done,
+                        errorText: _currentReadingError,
+                        onChanged: (_) {
+                          setState(() => _currentReadingError = null);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 24),
+
+                // Live summary card
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        _SummaryRow(
+                          label: 'Units Used',
+                          value: '${_unitsUsed.toStringAsFixed(0)} L',
+                          theme: theme,
+                        ),
+                        const SizedBox(height: 10),
+                        const Divider(height: 1),
+                        const SizedBox(height: 10),
+                        _SummaryRow(
+                          label: 'Rate',
+                          value: 'Rs 0.088 / L',
+                          theme: theme,
+                        ),
+                        const SizedBox(height: 10),
+                        const Divider(height: 1),
+                        const SizedBox(height: 10),
+                        _SummaryRow(
+                          label: 'Total Amount',
+                          value: 'Rs ${_totalAmount.toStringAsFixed(2)}',
+                          theme: theme,
+                          highlight: true,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 28),
+
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _submit,
+                    icon: const Icon(Icons.receipt_long_outlined),
+                    label: const Text('Generate Bill'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
