@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:water_bill_manager/presentation/screens/app_shell.dart';
+import 'package:water_bill_manager/core/application_shell/app_shell.dart';
 
 void main() {
   runApp(const MyApp());
