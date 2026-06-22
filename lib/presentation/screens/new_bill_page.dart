@@ -8,7 +8,6 @@ class NewBillPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(title: const Text('New Bill')),
       body: Padding(
@@ -22,31 +21,30 @@ class NewBillPage extends StatelessWidget {
                 fontWeight: FontWeight.w500,
               ),
             ),
-
             const SizedBox(height: 8),
-
             Text(
               'Choose an option below to get started.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
               ),
             ),
-
             const SizedBox(height: 32),
-
             _BillOptionCard(
               icon: Icons.edit_note_outlined,
               title: 'Generate Bill',
               subtitle: 'Manually fill in the bill details',
               variant: _OptionVariant.primary,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CreateBillPage()),
+              onTap: () => showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                builder: (_) => const CreateBillPage(),
               ),
             ),
-
             const SizedBox(height: 16),
-
             _BillOptionCard(
               icon: Icons.qr_code_scanner,
               title: 'Scan Bill QR',
@@ -84,7 +82,6 @@ class _BillOptionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
     final Color color = variant == _OptionVariant.primary
         ? theme.colorScheme.primary
         : theme.colorScheme.secondary;
@@ -106,9 +103,7 @@ class _BillOptionCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: color, size: 26),
               ),
-
               const SizedBox(width: 16),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,7 +126,6 @@ class _BillOptionCard extends StatelessWidget {
                   ],
                 ),
               ),
-
               Icon(
                 Icons.arrow_forward_ios,
                 size: 16,

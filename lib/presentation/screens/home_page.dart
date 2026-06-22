@@ -31,26 +31,79 @@ class HomePage extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Text(
-                      'Welcome back!',
-                      style: TextStyle(color: Colors.white, fontSize: 18),
-                    ),
+                    /// Left — text
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome back!',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: Colors.white.withOpacity(0.85),
+                            ),
+                          ),
 
-                    SizedBox(height: 4),
+                          const SizedBox(height: 4),
 
-                    Text(
-                      'Abraham Lincoln',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
+                          Text(
+                            'Raman Upanya',
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+
+                          const SizedBox(height: 10),
+
+                          /// Small badge
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.2),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              'Account Active',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
 
-                    SizedBox(height: 8),
+                    const SizedBox(width: 16),
+
+                    /// Right — avatar / image frame
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.5),
+                          width: 2,
+                        ),
+                        color: Colors.white.withOpacity(0.15),
+
+                        /// Replace with NetworkImage or AssetImage when you have a real photo:
+                        /// image: DecorationImage(
+                        ///   image: NetworkImage('https://...'),
+                        ///   fit: BoxFit.cover,
+                        /// ),
+                      ),
+                      child: const Icon(
+                        Icons.person_rounded,
+                        color: Colors.white,
+                        size: 38,
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -9,122 +9,158 @@ class ReportPage extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            /// Summary Cards
-            Row(
-              children: [
-                Expanded(
-                  child: _buildSummaryCard(
-                    context,
-                    title: 'Total Usage',
-                    value: '2,450 L',
-                    icon: Icons.water_drop_outlined,
-                    variant: _CardVariant.primary,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildSummaryCard(
-                    context,
-                    title: 'Total Bill',
-                    value: '\$245.80',
-                    icon: Icons.attach_money,
-                    variant: _CardVariant.success,
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _buildSummaryCard(
-                    context,
-                    title: 'Avg. Monthly',
-                    value: '\$81.93',
-                    icon: Icons.trending_up,
-                    variant: _CardVariant.warning,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildSummaryCard(
-                    context,
-                    title: 'Pending',
-                    value: '1 Bill',
-                    icon: Icons.pending_actions_outlined,
-                    variant: _CardVariant.error,
-                  ),
-                ),
-              ],
-            ),
-
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
-              child: Divider(height: 1),
-            ),
-
-            Text(
-              'Monthly Usage Report',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-
-            const SizedBox(height: 14),
-
-            const Expanded(
-              child: SingleChildScrollView(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(5, 20, 5, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// Header — mirrors the home page top section style
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    ReportTile(
-                      month: 'January',
-                      usage: '520 L',
-                      cost: '\$45.60',
-                      isPaid: true,
+                    Text(
+                      'Reports',
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                    ReportTile(
-                      month: 'December',
-                      usage: '430 L',
-                      cost: '\$38.20',
-                      isPaid: true,
-                    ),
-                    ReportTile(
-                      month: 'November',
-                      usage: '580 L',
-                      cost: '\$52.80',
-                      isPaid: false,
-                    ),
-                    ReportTile(
-                      month: 'October',
-                      usage: '490 L',
-                      cost: '\$42.50',
-                      isPaid: true,
-                    ),
-                    ReportTile(
-                      month: 'September',
-                      usage: '510 L',
-                      cost: '\$44.30',
-                      isPaid: true,
-                    ),
-                    ReportTile(
-                      month: 'August',
-                      usage: '470 L',
-                      cost: '\$40.90',
-                      isPaid: true,
+                    const SizedBox(height: 4),
+                    Text(
+                      'Your billing summary and history',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.textTheme.bodySmall?.color?.withOpacity(
+                          0.6,
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-          ],
+
+              const SizedBox(height: 24),
+
+              /// Summary Cards
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildSummaryCard(
+                        context,
+                        title: 'Total Usage',
+                        value: '2,450 L',
+                        icon: Icons.water_drop_outlined,
+                        variant: _CardVariant.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildSummaryCard(
+                        context,
+                        title: 'Total Bill',
+                        value: 'Rs 245.80',
+                        icon: Icons.attach_money,
+                        variant: _CardVariant.success,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _buildSummaryCard(
+                        context,
+                        title: 'Avg. Monthly',
+                        value: 'Rs 81.93',
+                        icon: Icons.trending_up,
+                        variant: _CardVariant.warning,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildSummaryCard(
+                        context,
+                        title: 'Pending',
+                        value: '1 Bill',
+                        icon: Icons.pending_actions_outlined,
+                        variant: _CardVariant.error,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              /// Section title — matches 'Recent Bills' / 'Quick Actions' style
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(
+                  'Monthly Usage Report',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              const Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      ReportTile(
+                        month: 'January',
+                        usage: '520 L',
+                        cost: 'Rs 45.60',
+                        isPaid: true,
+                      ),
+                      ReportTile(
+                        month: 'December',
+                        usage: '430 L',
+                        cost: 'Rs 38.20',
+                        isPaid: true,
+                      ),
+                      ReportTile(
+                        month: 'November',
+                        usage: '580 L',
+                        cost: 'Rs 52.80',
+                        isPaid: false,
+                      ),
+                      ReportTile(
+                        month: 'October',
+                        usage: '490 L',
+                        cost: 'Rs 42.50',
+                        isPaid: true,
+                      ),
+                      ReportTile(
+                        month: 'September',
+                        usage: '510 L',
+                        cost: 'Rs 44.30',
+                        isPaid: true,
+                      ),
+                      ReportTile(
+                        month: 'August',
+                        usage: '470 L',
+                        cost: 'Rs 40.90',
+                        isPaid: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -232,7 +268,6 @@ class ReportTile extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Row(
           children: [
-            /// Icon
             Container(
               width: 38,
               height: 38,
@@ -245,7 +280,6 @@ class ReportTile extends StatelessWidget {
 
             const SizedBox(width: 14),
 
-            /// Month + usage
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,7 +301,6 @@ class ReportTile extends StatelessWidget {
               ),
             ),
 
-            /// Cost + badge
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [

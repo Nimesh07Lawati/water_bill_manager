@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:water_bill_manager/presentation/widgets/app_inputs.dart';
 
 class CreateBillPage extends StatefulWidget {
   const CreateBillPage({super.key});
@@ -9,7 +10,6 @@ class CreateBillPage extends StatefulWidget {
 }
 
 class _CreateBillPageState extends State<CreateBillPage> {
-  final _formKey = GlobalKey<FormState>();
   final _customerNameController = TextEditingController();
   final _meterNumberController = TextEditingController();
   final _previousReadingController = TextEditingController();
@@ -17,6 +17,12 @@ class _CreateBillPageState extends State<CreateBillPage> {
   final _billMonthController = TextEditingController();
 
   DateTime? _selectedMonth;
+
+  String? _customerNameError;
+  String? _meterNumberError;
+  String? _billMonthError;
+  String? _previousReadingError;
+  String? _currentReadingError;
 
   @override
   void dispose() {
@@ -34,7 +40,6 @@ class _CreateBillPageState extends State<CreateBillPage> {
     return (curr - prev).clamp(0, double.infinity);
   }
 
-  /// Adjust rate per your billing logic
   double get _totalAmount => _unitsUsed * 0.088;
 
   Future<void> _pickMonth() async {
@@ -52,6 +57,7 @@ class _CreateBillPageState extends State<CreateBillPage> {
         _selectedMonth = picked;
         _billMonthController.text =
             '${_monthName(picked.month)} ${picked.year}';
+        _billMonthError = null;
       });
     }
   }
@@ -71,161 +77,245 @@ class _CreateBillPageState extends State<CreateBillPage> {
     'December',
   ][month - 1];
 
+  bool _validate() {
+    String? customerNameErr;
+    String? meterNumberErr;
+    String? billMonthErr;
+    String? previousReadingErr;
+    String? currentReadingErr;
+
+    if (_customerNameController.text.trim().isEmpty) {
+      customerNameErr = 'Required';
+    }
+    if (_meterNumberController.text.trim().isEmpty) {
+      meterNumberErr = 'Required';
+    }
+    if (_billMonthController.text.trim().isEmpty) {
+      billMonthErr = 'Required';
+    }
+    if (_previousReadingController.text.trim().isEmpty) {
+      previousReadingErr = 'Required';
+    }
+    if (_currentReadingController.text.trim().isEmpty) {
+      currentReadingErr = 'Required';
+    } else {
+      final curr = double.tryParse(_currentReadingController.text) ?? 0;
+      final prev = double.tryParse(_previousReadingController.text) ?? 0;
+      if (curr < prev) currentReadingErr = 'Must be ≥ previous';
+    }
+
+    setState(() {
+      _customerNameError = customerNameErr;
+      _meterNumberError = meterNumberErr;
+      _billMonthError = billMonthErr;
+      _previousReadingError = previousReadingErr;
+      _currentReadingError = currentReadingErr;
+    });
+
+    return customerNameErr == null &&
+        meterNumberErr == null &&
+        billMonthErr == null &&
+        previousReadingErr == null &&
+        currentReadingErr == null;
+  }
+
   void _submit() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_validate()) return;
     // TODO: pass bill data to your repository
+    Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Bill generated successfully!')),
     );
-    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Generate Bill')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            _SectionLabel(label: 'Customer Info', theme: theme),
-            const SizedBox(height: 12),
-
-            _AppTextField(
-              controller: _customerNameController,
-              label: 'Customer Name',
-              hint: 'e.g. Abraham Lincoln',
-              icon: Icons.person_outline,
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Drag handle
+        const SizedBox(height: 12),
+        Center(
+          child: Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface.withOpacity(0.2),
+              borderRadius: BorderRadius.circular(2),
             ),
-
-            const SizedBox(height: 14),
-
-            _AppTextField(
-              controller: _meterNumberController,
-              label: 'Meter Number',
-              hint: 'e.g. MTR-00123',
-              icon: Icons.speed_outlined,
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
-            ),
-
-            const SizedBox(height: 24),
-            _SectionLabel(label: 'Reading Details', theme: theme),
-            const SizedBox(height: 12),
-
-            _AppTextField(
-              controller: _billMonthController,
-              label: 'Bill Month',
-              hint: 'Tap to select',
-              icon: Icons.calendar_month_outlined,
-              readOnly: true,
-              onTap: _pickMonth,
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'Required' : null,
-            ),
-
-            const SizedBox(height: 14),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _AppTextField(
-                    controller: _previousReadingController,
-                    label: 'Previous Reading',
-                    hint: '0',
-                    icon: Icons.first_page,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: (_) => setState(() {}),
-                    validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'Required' : null,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _AppTextField(
-                    controller: _currentReadingController,
-                    label: 'Current Reading',
-                    hint: '0',
-                    icon: Icons.last_page,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    onChanged: (_) => setState(() {}),
-                    validator: (v) {
-                      if (v == null || v.trim().isEmpty) return 'Required';
-                      final curr = double.tryParse(v) ?? 0;
-                      final prev =
-                          double.tryParse(_previousReadingController.text) ?? 0;
-                      if (curr < prev) return 'Must be ≥ previous';
-                      return null;
-                    },
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 24),
-
-            /// Live summary card
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    _SummaryRow(
-                      label: 'Units Used',
-                      value: '${_unitsUsed.toStringAsFixed(0)} L',
-                      theme: theme,
-                    ),
-                    const SizedBox(height: 10),
-                    const Divider(height: 1),
-                    const SizedBox(height: 10),
-                    _SummaryRow(
-                      label: 'Rate',
-                      value: 'Rs 0.088 / L',
-                      theme: theme,
-                    ),
-                    const SizedBox(height: 10),
-                    const Divider(height: 1),
-                    const SizedBox(height: 10),
-                    _SummaryRow(
-                      label: 'Total Amount',
-                      value: 'Rs ${_totalAmount.toStringAsFixed(2)}',
-                      theme: theme,
-                      highlight: true,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 28),
-
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _submit,
-                icon: const Icon(Icons.receipt_long_outlined),
-                label: const Text('Generate Bill'),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  textStyle: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 16),
-          ],
+          ),
         ),
-      ),
+        // Header row
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 8, 0),
+          child: Row(
+            children: [
+              Text(
+                'Generate Bill',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        // Scrollable form body
+        Expanded(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              20 + MediaQuery.of(context).viewInsets.bottom,
+            ),
+            children: [
+              _SectionLabel(label: 'Customer Info', theme: theme),
+              const SizedBox(height: 12),
+
+              AppInput(
+                label: 'Customer Name',
+                hintText: 'e.g. Abraham Lincoln',
+                controller: _customerNameController,
+                textInputAction: TextInputAction.next,
+                errorText: _customerNameError,
+                onChanged: (_) {
+                  if (_customerNameError != null) {
+                    setState(() => _customerNameError = null);
+                  }
+                },
+              ),
+
+              const SizedBox(height: 14),
+
+              AppInput(
+                label: 'Meter Number',
+                hintText: 'e.g. MTR-00123',
+                controller: _meterNumberController,
+                textInputAction: TextInputAction.next,
+                errorText: _meterNumberError,
+                onChanged: (_) {
+                  if (_meterNumberError != null) {
+                    setState(() => _meterNumberError = null);
+                  }
+                },
+              ),
+
+              const SizedBox(height: 24),
+              _SectionLabel(label: 'Reading Details', theme: theme),
+              const SizedBox(height: 12),
+
+              AppInput(
+                label: 'Bill Month',
+                hintText: 'Tap to select',
+                controller: _billMonthController,
+                readOnly: true,
+                onTap: _pickMonth,
+                errorText: _billMonthError,
+              ),
+
+              const SizedBox(height: 14),
+
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: AppInput(
+                      label: 'Previous Reading',
+                      hintText: '0',
+                      controller: _previousReadingController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      textInputAction: TextInputAction.next,
+                      errorText: _previousReadingError,
+                      onChanged: (_) {
+                        setState(() => _previousReadingError = null);
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: AppInput(
+                      label: 'Current Reading',
+                      hintText: '0',
+                      controller: _currentReadingController,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      textInputAction: TextInputAction.done,
+                      errorText: _currentReadingError,
+                      onChanged: (_) {
+                        setState(() => _currentReadingError = null);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+
+              // Live summary card
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      _SummaryRow(
+                        label: 'Units Used',
+                        value: '${_unitsUsed.toStringAsFixed(0)} L',
+                        theme: theme,
+                      ),
+                      const SizedBox(height: 10),
+                      const Divider(height: 1),
+                      const SizedBox(height: 10),
+                      _SummaryRow(
+                        label: 'Rate',
+                        value: 'Rs 0.088 / L',
+                        theme: theme,
+                      ),
+                      const SizedBox(height: 10),
+                      const Divider(height: 1),
+                      const SizedBox(height: 10),
+                      _SummaryRow(
+                        label: 'Total Amount',
+                        value: 'Rs ${_totalAmount.toStringAsFixed(2)}',
+                        theme: theme,
+                        highlight: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 28),
+
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _submit,
+                  icon: const Icon(Icons.receipt_long_outlined),
+                  label: const Text('Generate Bill'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -283,74 +373,6 @@ class _SummaryRow extends StatelessWidget {
                 ),
         ),
       ],
-    );
-  }
-}
-
-class _AppTextField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label;
-  final String hint;
-  final IconData icon;
-  final bool readOnly;
-  final VoidCallback? onTap;
-  final TextInputType? keyboardType;
-  final List<TextInputFormatter>? inputFormatters;
-  final String? Function(String?)? validator;
-  final void Function(String)? onChanged;
-
-  const _AppTextField({
-    required this.controller,
-    required this.label,
-    required this.hint,
-    required this.icon,
-    this.readOnly = false,
-    this.onTap,
-    this.keyboardType,
-    this.inputFormatters,
-    this.validator,
-    this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return TextFormField(
-      controller: controller,
-      readOnly: readOnly,
-      onTap: onTap,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      validator: validator,
-      onChanged: onChanged,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, size: 20),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: theme.colorScheme.outline.withOpacity(0.3),
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(
-            color: theme.colorScheme.outline.withOpacity(0.3),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: theme.colorScheme.primary),
-        ),
-        filled: true,
-        fillColor: theme.colorScheme.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
-      ),
     );
   }
 }
