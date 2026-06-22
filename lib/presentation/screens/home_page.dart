@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:water_bill_manager/core/constants/app_colors.dart';
+import 'package:water_bill_manager/presentation/screens/new_bill_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -41,7 +42,7 @@ class HomePage extends StatelessWidget {
                     SizedBox(height: 4),
 
                     Text(
-                      'John Doe',
+                      'Abraham Lincoln',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 24,
@@ -50,11 +51,6 @@ class HomePage extends StatelessWidget {
                     ),
 
                     SizedBox(height: 8),
-
-                    Text(
-                      '📊 Current Bill: \$45.60',
-                      style: TextStyle(color: Colors.white, fontSize: 16),
-                    ),
                   ],
                 ),
               ),
@@ -66,6 +62,7 @@ class HomePage extends StatelessWidget {
                 'Quick Actions',
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
+                  fontSize: 18,
                 ),
               ),
 
@@ -78,7 +75,11 @@ class HomePage extends StatelessWidget {
                       icon: Icons.water_drop_outlined,
                       label: 'New Bill',
                       color: theme.colorScheme.primary,
-                      onTap: () {},
+                      // in _buildQuickActionCard for 'New Bill'
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const NewBillPage()),
+                      ),
                     ),
                   ),
 
@@ -128,6 +129,7 @@ class HomePage extends StatelessWidget {
                 'Recent Bills',
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
+                  fontSize: 18,
                 ),
               ),
 

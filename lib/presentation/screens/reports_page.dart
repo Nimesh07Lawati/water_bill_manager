@@ -13,6 +13,7 @@ class ReportPage extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             /// Summary Cards
             Row(
@@ -22,8 +23,8 @@ class ReportPage extends StatelessWidget {
                     context,
                     title: 'Total Usage',
                     value: '2,450 L',
-                    icon: Icons.water_drop,
-                    color: theme.colorScheme.primary,
+                    icon: Icons.water_drop_outlined,
+                    variant: _CardVariant.primary,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -33,7 +34,7 @@ class ReportPage extends StatelessWidget {
                     title: 'Total Bill',
                     value: '\$245.80',
                     icon: Icons.attach_money,
-                    color: AppColors.success,
+                    variant: _CardVariant.success,
                   ),
                 ),
               ],
@@ -49,7 +50,7 @@ class ReportPage extends StatelessWidget {
                     title: 'Avg. Monthly',
                     value: '\$81.93',
                     icon: Icons.trending_up,
-                    color: AppColors.warning,
+                    variant: _CardVariant.warning,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -58,26 +59,26 @@ class ReportPage extends StatelessWidget {
                     context,
                     title: 'Pending',
                     value: '1 Bill',
-                    icon: Icons.pending_actions,
-                    color: AppColors.error,
+                    icon: Icons.pending_actions_outlined,
+                    variant: _CardVariant.error,
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 24),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Divider(height: 1),
+            ),
 
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                'Monthly Usage Report',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            Text(
+              'Monthly Usage Report',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w500,
               ),
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
 
             const Expanded(
               child: SingleChildScrollView(
@@ -87,31 +88,37 @@ class ReportPage extends StatelessWidget {
                       month: 'January',
                       usage: '520 L',
                       cost: '\$45.60',
+                      isPaid: true,
                     ),
                     ReportTile(
                       month: 'December',
                       usage: '430 L',
                       cost: '\$38.20',
+                      isPaid: true,
                     ),
                     ReportTile(
                       month: 'November',
                       usage: '580 L',
                       cost: '\$52.80',
+                      isPaid: false,
                     ),
                     ReportTile(
                       month: 'October',
                       usage: '490 L',
                       cost: '\$42.50',
+                      isPaid: true,
                     ),
                     ReportTile(
                       month: 'September',
                       usage: '510 L',
                       cost: '\$44.30',
+                      isPaid: true,
                     ),
                     ReportTile(
                       month: 'August',
                       usage: '470 L',
                       cost: '\$40.90',
+                      isPaid: true,
                     ),
                   ],
                 ),
@@ -128,37 +135,63 @@ class ReportPage extends StatelessWidget {
     required String title,
     required String value,
     required IconData icon,
-    required Color color,
+    required _CardVariant variant,
   }) {
     final theme = Theme.of(context);
 
+    final Color iconBg;
+    final Color iconColor;
+
+    switch (variant) {
+      case _CardVariant.primary:
+        iconBg = theme.colorScheme.primary.withOpacity(0.12);
+        iconColor = theme.colorScheme.primary;
+      case _CardVariant.success:
+        iconBg = AppColors.success.withOpacity(0.12);
+        iconColor = AppColors.success;
+      case _CardVariant.warning:
+        iconBg = AppColors.warning.withOpacity(0.12);
+        iconColor = AppColors.warning;
+      case _CardVariant.error:
+        iconBg = AppColors.error.withOpacity(0.12);
+        iconColor = AppColors.error;
+    }
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: color, size: 20),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(icon, color: iconColor, size: 16),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     title,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.textTheme.bodySmall?.color?.withOpacity(0.7),
+                      color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
                     ),
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
 
             Text(
               value,
               style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -168,36 +201,106 @@ class ReportPage extends StatelessWidget {
   }
 }
 
+enum _CardVariant { primary, success, warning, error }
+
 class ReportTile extends StatelessWidget {
   final String month;
   final String usage;
   final String cost;
+  final bool isPaid;
 
   const ReportTile({
     super.key,
     required this.month,
     required this.usage,
     required this.cost,
+    required this.isPaid,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    final Color statusColor = isPaid ? AppColors.success : AppColors.warning;
+    final IconData statusIcon = isPaid
+        ? Icons.calendar_month
+        : Icons.calendar_today_outlined;
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        leading: Icon(Icons.calendar_month, color: theme.colorScheme.primary),
-        title: Text(month),
-        subtitle: Text('Usage: $usage'),
-        trailing: Text(
-          cost,
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: AppColors.success,
-            fontWeight: FontWeight.bold,
-          ),
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            /// Icon
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: statusColor.withOpacity(0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(statusIcon, color: statusColor, size: 18),
+            ),
+
+            const SizedBox(width: 14),
+
+            /// Month + usage
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    month,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '$usage used',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            /// Cost + badge
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  cost,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                    color: statusColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isPaid ? 'Paid' : 'Pending',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      color: statusColor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
-        onTap: () {},
       ),
     );
   }

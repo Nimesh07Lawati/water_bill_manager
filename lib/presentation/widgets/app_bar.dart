@@ -7,7 +7,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   const HomeAppBar({
     super.key,
-    this.userName = 'John Doe',
+    this.userName = 'John Burner',
     this.onNotificationTap,
     this.onAvatarTap,
   });
@@ -29,7 +29,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            'Good morning 👋',
+            'Good morning ',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
