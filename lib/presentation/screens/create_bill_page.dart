@@ -182,7 +182,7 @@ class _CreateBillPageState extends State<CreateBillPage> {
 
               AppInput(
                 label: 'Customer Name',
-                hintText: 'e.g. Abraham Lincoln',
+                hintText: 'e.g. Shyam sundar',
                 controller: _customerNameController,
                 textInputAction: TextInputAction.next,
                 errorText: _customerNameError,
@@ -197,7 +197,7 @@ class _CreateBillPageState extends State<CreateBillPage> {
 
               AppInput(
                 label: 'Meter Number',
-                hintText: 'e.g. MTR-00123',
+                hintText: 'e.g. 00123',
                 controller: _meterNumberController,
                 textInputAction: TextInputAction.next,
                 errorText: _meterNumberError,

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:water_bill_manager/core/constants/app_colors.dart';
+import 'package:water_bill_manager/presentation/screens/bill_histtory_page.dart';
 import 'package:water_bill_manager/presentation/screens/new_bill_page.dart';
+import 'package:water_bill_manager/presentation/screens/qr_code_generator.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -143,7 +145,13 @@ class HomePage extends StatelessWidget {
                       icon: Icons.history,
                       label: 'History',
                       color: AppColors.success,
-                      onTap: () {},
+                      // replace the History onTap
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const BillHistoryPage(),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -156,9 +164,14 @@ class HomePage extends StatelessWidget {
                   Expanded(
                     child: _buildQuickActionCard(
                       icon: Icons.payment,
-                      label: 'Pay Bill',
+                      label: 'Qr Generator',
                       color: AppColors.warning,
-                      onTap: () {},
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const QrGeneratorPage(),
+                        ),
+                      ),
                     ),
                   ),
 
