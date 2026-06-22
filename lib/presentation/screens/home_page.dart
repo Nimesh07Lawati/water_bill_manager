@@ -1,146 +1,165 @@
 import 'package:flutter/material.dart';
+import 'package:water_bill_manager/core/constants/app_colors.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Water Bill Generator'),
-        backgroundColor: Colors.blue,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          IconButton(icon: const Icon(Icons.notifications), onPressed: () {}),
-        ],
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Welcome Card
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Colors.blue, Colors.lightBlue],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Welcome back!',
-                    style: TextStyle(color: Colors.white, fontSize: 18),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(5, 20, 5, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// Welcome Card
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      theme.colorScheme.primary,
+                      theme.colorScheme.secondary,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  SizedBox(height: 4),
-                  Text(
-                    'John Doe',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Welcome back!',
+                      style: TextStyle(color: Colors.white, fontSize: 18),
+                    ),
+
+                    SizedBox(height: 4),
+
+                    Text(
+                      'John Doe',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+
+                    SizedBox(height: 8),
+
+                    Text(
+                      '📊 Current Bill: \$45.60',
+                      style: TextStyle(color: Colors.white, fontSize: 16),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              /// Quick Actions title
+              Text(
+                'Quick Actions',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildQuickActionCard(
+                      icon: Icons.water_drop_outlined,
+                      label: 'New Bill',
+                      color: theme.colorScheme.primary,
+                      onTap: () {},
                     ),
                   ),
-                  SizedBox(height: 8),
-                  Text(
-                    '📊 Current Bill: \$45.60',
-                    style: TextStyle(color: Colors.white, fontSize: 16),
+
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: _buildQuickActionCard(
+                      icon: Icons.history,
+                      label: 'History',
+                      color: AppColors.success,
+                      onTap: () {},
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 24),
 
-            // Quick Actions
-            const Text(
-              'Quick Actions',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildQuickActionCard(
-                    icon: Icons.water_drop,
-                    label: 'New Bill',
-                    color: Colors.blue,
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Generating new bill...')),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildQuickActionCard(
-                    icon: Icons.history,
-                    label: 'History',
-                    color: Colors.green,
-                    onTap: () {},
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildQuickActionCard(
-                    icon: Icons.payment,
-                    label: 'Pay Bill',
-                    color: Colors.orange,
-                    onTap: () {},
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildQuickActionCard(
-                    icon: Icons.help,
-                    label: 'Help',
-                    color: Colors.purple,
-                    onTap: () {},
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
+              const SizedBox(height: 12),
 
-            // Recent Bills
-            const Text(
-              'Recent Bills',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 12),
-            Expanded(
-              child: ListView(
-                children: const [
-                  _BillTile(
-                    date: 'Jan 2026',
-                    amount: '\$45.60',
-                    status: 'Paid',
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildQuickActionCard(
+                      icon: Icons.payment,
+                      label: 'Pay Bill',
+                      color: AppColors.warning,
+                      onTap: () {},
+                    ),
                   ),
-                  _BillTile(
-                    date: 'Dec 2025',
-                    amount: '\$38.20',
-                    status: 'Paid',
-                  ),
-                  _BillTile(
-                    date: 'Nov 2025',
-                    amount: '\$52.80',
-                    status: 'Pending',
+
+                  const SizedBox(width: 12),
+
+                  Expanded(
+                    child: _buildQuickActionCard(
+                      icon: Icons.help_outline,
+                      label: 'Help',
+                      color: theme.colorScheme.secondary,
+                      onTap: () {},
+                    ),
                   ),
                 ],
               ),
-            ),
-          ],
+
+              const SizedBox(height: 24),
+
+              /// Recent Bills title
+              Text(
+                'Recent Bills',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              const Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      BillTile(
+                        date: 'Jan 2026',
+                        amount: 'Rs 45.60',
+                        status: 'Paid',
+                      ),
+
+                      BillTile(
+                        date: 'Dec 2025',
+                        amount: 'Rs 38.20',
+                        status: 'Paid',
+                      ),
+
+                      BillTile(
+                        date: 'Nov 2025',
+                        amount: 'Rs 52.80',
+                        status: 'Pending',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -153,24 +172,18 @@ class HomePage extends StatelessWidget {
     required VoidCallback onTap,
   }) {
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: InkWell(
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
-              Icon(icon, size: 32, color: color),
+              Icon(icon, color: color, size: 32),
+
               const SizedBox(height: 8),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
+
+              Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
             ],
           ),
         ),
@@ -179,12 +192,13 @@ class HomePage extends StatelessWidget {
   }
 }
 
-class _BillTile extends StatelessWidget {
+class BillTile extends StatelessWidget {
   final String date;
   final String amount;
   final String status;
 
-  const _BillTile({
+  const BillTile({
+    super.key,
     required this.date,
     required this.amount,
     required this.status,
@@ -192,23 +206,31 @@ class _BillTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isPaid = status == 'Paid';
+
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: status == 'Paid' ? Colors.green : Colors.orange,
+          backgroundColor: isPaid ? AppColors.success : AppColors.warning,
           child: Icon(
-            status == 'Paid' ? Icons.check : Icons.pending,
+            isPaid ? Icons.check : Icons.pending,
             color: Colors.white,
             size: 20,
           ),
         ),
+
         title: Text(date),
+
         subtitle: Text('Status: $status'),
+
         trailing: Text(
           amount,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
         ),
+
         onTap: () {},
       ),
     );
