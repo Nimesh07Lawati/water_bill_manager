@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
+import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
 
 class NewBillPage extends StatelessWidget {

@@ -2,16 +2,16 @@
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
-import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
+import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/login_page.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/login_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/qr_scanner_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/splash_screen.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/splash_screen.dart';
 
 class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();

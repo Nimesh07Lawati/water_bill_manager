@@ -1,7 +1,7 @@
 // lib/app/employee/presentation/shell/main_shell_employee.dart
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
+import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
 
 class MainShellEmployee extends StatelessWidget {
   final Widget child;

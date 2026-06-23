@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
+import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/employee/core/services/permission_services.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
