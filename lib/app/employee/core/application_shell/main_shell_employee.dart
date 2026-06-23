@@ -17,8 +17,8 @@ class MainShellEmployee extends StatelessWidget {
     _NavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
-      label: 'Profile',
-      path: AppRoutes.employeeProfile,
+      label: 'Consumers',
+      path: AppRoutes.employeeConsumer,
     ),
   ];
 

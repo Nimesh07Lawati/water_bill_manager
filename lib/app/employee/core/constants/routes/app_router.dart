@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
 import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
+import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/login_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/consumer_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/reports_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/scan_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/splash_screen.dart';
@@ -17,29 +19,37 @@ class AppRouter {
   static final router = GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: AppRoutes.splash,
-    debugLogDiagnostics: true, // remove in production
-
+    debugLogDiagnostics: true,
     routes: [
-      GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
-      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
+      GoRoute(
+        path: AppRoutes.employeeQrscanner,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, __) => const QrScannerPage(),
+      ),
       ShellRoute(
+        navigatorKey: _shellNavigatorKey,
         builder: (context, state, child) => MainShellEmployee(child: child),
         routes: [
           GoRoute(
             path: AppRoutes.employeeHome,
-            builder: (_, _) => const HomePage(),
+            builder: (_, __) => const HomePage(),
           ),
           GoRoute(
             path: AppRoutes.employeeReports,
-            builder: (_, _) => const ReportPage(),
+            builder: (_, __) => const ReportPage(),
           ),
           GoRoute(
-            path: AppRoutes.employeeProfile,
-            builder: (_, _) => const ProfilePage(),
+            path: AppRoutes.employeeConsumer,
+            builder: (_, __) => const ConsumersPage(),
           ),
           GoRoute(
-            path: AppRoutes.employeeQrscanner,
-            builder: (_, _) => const QrScannerPage(),
+            path: AppRoutes.employeeConsumerDetails,
+            builder: (context, state) {
+              final consumer = state.extra as Consumer;
+              return ConsumerDetailPage(consumer: consumer);
+            },
           ),
         ],
       ),
