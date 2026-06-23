@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/presentation/screens/create_bill_page.dart';
-import 'package:water_bill_manager/presentation/screens/scan_bill_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/scan_bill_page.dart';
 
 class NewBillPage extends StatelessWidget {
   const NewBillPage({super.key});

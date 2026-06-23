@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/presentation/screens/home_page.dart';
-import 'package:water_bill_manager/presentation/screens/profile_page.dart';
-import 'package:water_bill_manager/presentation/screens/reports_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/reports_page.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});

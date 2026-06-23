@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/core/constants/app_colors.dart';
-import 'package:water_bill_manager/presentation/screens/bill_histtory_page.dart';
-import 'package:water_bill_manager/presentation/screens/new_bill_page.dart';
-import 'package:water_bill_manager/presentation/screens/qr_code_generator.dart';
+import 'package:water_bill_manager/app/employee/core/constants/app_colors.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/bill_histtory_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/new_bill_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/qr_code_generator.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});

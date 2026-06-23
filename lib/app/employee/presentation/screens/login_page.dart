@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/core/application_shell/app_shell.dart';
-import 'package:water_bill_manager/core/services/auth_service.dart';
+import 'package:water_bill_manager/app/employee/core/application_shell/app_shell.dart';
+import 'package:water_bill_manager/app/employee/core/services/auth_service.dart';
 
-import 'package:water_bill_manager/presentation/widgets/app_inputs.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/app_inputs.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});

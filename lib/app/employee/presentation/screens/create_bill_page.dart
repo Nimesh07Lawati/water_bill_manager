@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:water_bill_manager/presentation/widgets/app_inputs.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/app_inputs.dart';
 
 class CreateBillPage extends StatefulWidget {
   const CreateBillPage({super.key});

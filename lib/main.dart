@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/core/constants/app_theme.dart';
-import 'package:water_bill_manager/presentation/screens/splash_screen.dart';
+import 'package:water_bill_manager/app/employee/core/constants/app_theme.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/splash_screen.dart';
 
 void main() {
   runApp(const MyApp());

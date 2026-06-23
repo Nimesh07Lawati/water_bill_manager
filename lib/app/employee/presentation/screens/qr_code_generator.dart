@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:water_bill_manager/core/services/share_services.dart';
-import 'package:water_bill_manager/presentation/widgets/qr_widgets/qr_form_section.dart';
-import 'package:water_bill_manager/presentation/widgets/qr_widgets/qr_result_card.dart';
-import 'package:water_bill_manager/presentation/widgets/qr_widgets/share_widget.dart';
+import 'package:water_bill_manager/app/employee/core/services/share_services.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/qr_widgets/qr_form_section.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/qr_widgets/qr_result_card.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/qr_widgets/share_widget.dart';
 
 class QrGeneratorPage extends StatefulWidget {
   const QrGeneratorPage({super.key});

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:water_bill_manager/core/services/permission_services.dart';
-import 'package:water_bill_manager/presentation/widgets/permission_denied_view.dart';
+import 'package:water_bill_manager/app/employee/core/services/permission_services.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 
 class ScanBillPage extends StatefulWidget {
   const ScanBillPage({super.key});

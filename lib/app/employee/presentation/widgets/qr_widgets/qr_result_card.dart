@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:water_bill_manager/core/constants/app_colors.dart';
+import 'package:water_bill_manager/app/employee/core/constants/app_colors.dart';
 
 class QrResultCard extends StatelessWidget {
   final GlobalKey cardKey;
