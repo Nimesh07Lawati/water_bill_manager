@@ -1,6 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/employee/core/services/permission_services.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 
 class QrScannerPage extends StatefulWidget {
@@ -33,7 +38,6 @@ class _ScanBillPageState extends State<QrScannerPage>
     super.dispose();
   }
 
-  /// Re-check permission when user returns from app settings
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed &&
@@ -73,10 +77,40 @@ class _ScanBillPageState extends State<QrScannerPage>
           _controller.start();
         },
         onConfirm: () {
-          Navigator.pop(context);
-          Navigator.pop(context);
-          // TODO: pass parsed data to your repository
+          Navigator.pop(context); // close bottom sheet
+          _openCreateBill(data);
         },
+      ),
+    );
+  }
+
+  void _openCreateBill(String rawJson) {
+    Map<String, dynamic> parsed;
+    try {
+      parsed = jsonDecode(rawJson) as Map<String, dynamic>;
+    } catch (_) {
+      // Not valid JSON — show error and allow rescan
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Invalid QR code. Please scan a valid bill QR.'),
+        ),
+      );
+      setState(() => _hasScanned = false);
+      _controller.start();
+      return;
+    }
+
+    if (!mounted) return;
+    context.pop(); // pop scanner page
+
+    context.push(
+      AppRoutes.employeeCreateBill,
+      extra: CreateBillArgs(
+        customerName: parsed['customerName'] as String?,
+        meterNumber: parsed['meterNumber'] as String?,
+        billMonth: parsed['billMonth'] as String?,
+        previousReading: parsed['previousReading'] as int?,
       ),
     );
   }
@@ -163,8 +197,6 @@ class _ScanBillPageState extends State<QrScannerPage>
   }
 }
 
-// _ScannedResultSheet and _ScannerOverlayPainter unchanged from before
-
 /// Bottom sheet shown after a successful scan
 class _ScannedResultSheet extends StatelessWidget {
   final String data;
@@ -192,7 +224,6 @@ class _ScannedResultSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          /// Handle
           Center(
             child: Container(
               width: 40,
@@ -299,7 +330,6 @@ class _ScannerOverlayPainter extends CustomPainter {
       height: cutoutSize,
     );
 
-    /// Dim overlay
     final dimPaint = Paint()..color = Colors.black.withOpacity(0.55);
     final fullRect = Rect.fromLTWH(0, 0, size.width, size.height);
     final path = Path()
@@ -308,7 +338,6 @@ class _ScannerOverlayPainter extends CustomPainter {
       ..fillType = PathFillType.evenOdd;
     canvas.drawPath(path, dimPaint);
 
-    /// Corner brackets
     final borderPaint = Paint()
       ..color = borderColor
       ..strokeWidth = 3.5

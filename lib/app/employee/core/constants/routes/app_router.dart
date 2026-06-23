@@ -11,7 +11,7 @@ import 'package:water_bill_manager/app/employee/presentation/screens/home_page.d
 import 'package:water_bill_manager/app/employee/presentation/screens/login_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/reports_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/scan_bill_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/qr_scanner_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/splash_screen.dart';
 
 class AppRouter {
