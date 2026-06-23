@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/app/employee/core/constants/app_theme.dart';
+import 'package:water_bill_manager/app/app_core/app_theme.dart';
 import 'package:water_bill_manager/app/employee/core/constants/routes/app_router.dart';
 
 void main() {

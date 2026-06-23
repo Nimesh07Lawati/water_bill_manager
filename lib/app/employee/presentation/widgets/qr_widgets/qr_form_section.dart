@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/app/employee/presentation/widgets/app_inputs.dart';
+import 'package:water_bill_manager/app/app_core/widgets/app_inputs.dart';
 
 class QrFormSection extends StatelessWidget {
   final TextEditingController nameController;

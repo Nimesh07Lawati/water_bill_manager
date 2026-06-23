@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/app/employee/core/constants/app_colors.dart';
+import 'package:water_bill_manager/app/app_core/app_colors.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/bill_histtory_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/new_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/qr_code_generator.dart';

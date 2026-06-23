@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/employee/core/services/auth_service.dart';
 
-import 'package:water_bill_manager/app/employee/presentation/widgets/app_inputs.dart';
+import 'package:water_bill_manager/app/app_core/widgets/app_inputs.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
