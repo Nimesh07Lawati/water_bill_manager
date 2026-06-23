@@ -185,6 +185,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 20),
 
+              /*
               /// ── Quick Actions ─────────────────────────────────────────
               Text(
                 'Quick Actions',
@@ -238,8 +239,7 @@ class HomePage extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-
+              ),*/
               const SizedBox(height: 24),
 
               /// ── Recent Activity ───────────────────────────────────────
@@ -358,22 +358,6 @@ class HomePage extends StatelessWidget {
               ),
 
               const SizedBox(height: 12),
-
-              /// See all pending
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => context.go(AppRoutes.employeeConsumer),
-                  icon: const Icon(Icons.people_outline_rounded, size: 16),
-                  label: const Text('See all consumers'),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    side: BorderSide(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.3),
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
         ),

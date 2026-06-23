@@ -11,4 +11,5 @@ abstract class AppRoutes {
   static const employeeConsumer = '/employee/consumerPage';
   static const employeeConsumerDetails = '/employee/consumerDetailPage';
   static const employeeQrscanner = '/employee/qrscanner';
+  static const employeeCreateBill = '/employee/createBill';
 }
