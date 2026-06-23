@@ -7,7 +7,6 @@ abstract class AppRoutes {
   // Employee shell
   static const employeeShell = '/employee';
   static const employeeHome = '/employee/home';
-  static const employeeReports = '/employee/reports';
   static const employeeConsumer = '/employee/consumerPage';
   static const employeeConsumerDetails = '/employee/consumerDetailPage';
   static const employeeQrscanner = '/employee/qrscanner';

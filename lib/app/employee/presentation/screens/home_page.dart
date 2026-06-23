@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:water_bill_manager/app/app_core/app_colors.dart';
-import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
+import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});

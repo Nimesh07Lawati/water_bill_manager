@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/app/app_core/app_colors.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
 
 class BillHistoryPage extends StatefulWidget {
   const BillHistoryPage({super.key});
