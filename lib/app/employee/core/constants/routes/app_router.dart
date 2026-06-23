@@ -7,6 +7,7 @@ import 'package:water_bill_manager/app/employee/presentation/screens/home_page.d
 import 'package:water_bill_manager/app/employee/presentation/screens/login_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/reports_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/scan_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/splash_screen.dart';
 
 class AppRouter {
@@ -35,6 +36,10 @@ class AppRouter {
           GoRoute(
             path: AppRoutes.employeeProfile,
             builder: (_, _) => const ProfilePage(),
+          ),
+          GoRoute(
+            path: AppRoutes.employeeQrscanner,
+            builder: (_, _) => const QrScannerPage(),
           ),
         ],
       ),

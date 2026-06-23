@@ -3,14 +3,14 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:water_bill_manager/app/employee/core/services/permission_services.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 
-class ScanBillPage extends StatefulWidget {
-  const ScanBillPage({super.key});
+class QrScannerPage extends StatefulWidget {
+  const QrScannerPage({super.key});
 
   @override
-  State<ScanBillPage> createState() => _ScanBillPageState();
+  State<QrScannerPage> createState() => _ScanBillPageState();
 }
 
-class _ScanBillPageState extends State<ScanBillPage>
+class _ScanBillPageState extends State<QrScannerPage>
     with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController();
   final _permissionService = const PermissionService();

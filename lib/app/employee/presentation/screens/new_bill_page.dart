@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/scan_bill_page.dart';
 
 class NewBillPage extends StatelessWidget {
   const NewBillPage({super.key});
@@ -51,10 +52,7 @@ class NewBillPage extends StatelessWidget {
               title: 'Scan Bill QR',
               subtitle: 'Scan a QR code to auto-fill bill info',
               variant: _OptionVariant.secondary,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ScanBillPage()),
-              ),
+              onTap: () => context.push(AppRoutes.employeeQrscanner),
             ),
           ],
         ),
