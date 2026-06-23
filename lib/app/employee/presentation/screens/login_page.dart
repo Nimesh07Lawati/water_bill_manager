@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/app/employee/core/application_shell/app_shell.dart';
+import 'package:go_router/go_router.dart';
+import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
+import 'package:water_bill_manager/app/employee/core/constants/routes/app_router.dart';
+import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/employee/core/services/auth_service.dart';
 
 import 'package:water_bill_manager/app/employee/presentation/widgets/app_inputs.dart';
 
-class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
+  State<LoginScreen> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _authService = const AuthService();
@@ -74,10 +77,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = false);
 
     if (success) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const MainShell()),
-      );
+      context.go(AppRoutes.employeeHome);
     } else {
       setState(() {
         _emailError = ' '; // keeps field height stable, no label shown
@@ -105,10 +105,10 @@ class _LoginPageState extends State<LoginPage> {
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withOpacity(0.1),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: theme.colorScheme.primary.withOpacity(0.2),
+                      color: theme.colorScheme.primary.withValues(alpha: 0.2),
                       width: 1,
                     ),
                   ),
@@ -137,8 +137,8 @@ class _LoginPageState extends State<LoginPage> {
                     Text(
                       'Sign in to manage your water bills',
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.textTheme.bodyMedium?.color?.withOpacity(
-                          0.6,
+                        color: theme.textTheme.bodyMedium?.color?.withValues(
+                          alpha: 0.6,
                         ),
                       ),
                     ),
@@ -184,7 +184,7 @@ class _LoginPageState extends State<LoginPage> {
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
                     size: 20,
-                    color: theme.colorScheme.onSurface.withOpacity(0.45),
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
                   ),
                   onPressed: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
@@ -251,7 +251,7 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   Expanded(
                     child: Divider(
-                      color: theme.colorScheme.outline.withOpacity(0.2),
+                      color: theme.colorScheme.outline.withValues(alpha: 0.2),
                     ),
                   ),
                   Padding(
@@ -259,15 +259,15 @@ class _LoginPageState extends State<LoginPage> {
                     child: Text(
                       'or',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.textTheme.bodySmall?.color?.withOpacity(
-                          0.5,
+                        color: theme.textTheme.bodySmall?.color?.withValues(
+                          alpha: 0.5,
                         ),
                       ),
                     ),
                   ),
                   Expanded(
                     child: Divider(
-                      color: theme.colorScheme.outline.withOpacity(0.2),
+                      color: theme.colorScheme.outline.withValues(alpha: 0.2),
                     ),
                   ),
                 ],
@@ -285,7 +285,7 @@ class _LoginPageState extends State<LoginPage> {
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     side: BorderSide(
-                      color: theme.colorScheme.outline.withOpacity(0.3),
+                      color: theme.colorScheme.outline.withValues(alpha: 0.3),
                     ),
                     textStyle: const TextStyle(
                       fontSize: 14,
@@ -317,8 +317,8 @@ class _LoginPageState extends State<LoginPage> {
                     Text(
                       "Don't have an account? ",
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.textTheme.bodySmall?.color?.withOpacity(
-                          0.6,
+                        color: theme.textTheme.bodySmall?.color?.withValues(
+                          alpha: 0.6,
                         ),
                       ),
                     ),

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:water_bill_manager/app/employee/core/application_shell/app_shell.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/login_page.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -45,7 +44,7 @@ class _SplashScreenState extends State<SplashScreen>
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const LoginPage()),
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
     });
   }

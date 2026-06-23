@@ -1,54 +1,46 @@
+// lib/app/employee/presentation/shell/main_shell_employee.dart
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/reports_page.dart';
+import 'package:go_router/go_router.dart';
+import 'package:water_bill_manager/app/employee/core/constants/routes/app_routes.dart';
 
-class MainShell extends StatefulWidget {
-  const MainShell({super.key});
-
-  @override
-  State<MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends State<MainShell> {
-  int _selectedIndex = 0;
-
-  final List<Widget> _pages = [
-    const HomePage(),
-    const ReportPage(),
-    const ProfilePage(),
-  ];
+class MainShellEmployee extends StatelessWidget {
+  final Widget child; // GoRouter injects the active sub-route here
+  const MainShellEmployee({super.key, required this.child});
 
   static const List<_NavItem> _navItems = [
     _NavItem(
       icon: Icons.home_outlined,
       activeIcon: Icons.home_rounded,
       label: 'Home',
+      path: AppRoutes.employeeHome,
     ),
     _NavItem(
       icon: Icons.bar_chart_outlined,
       activeIcon: Icons.bar_chart_rounded,
       label: 'Reports',
+      path: AppRoutes.employeeReports,
     ),
     _NavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
       label: 'Profile',
+      path: AppRoutes.employeeProfile,
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final location = GoRouterState.of(context).matchedLocation;
 
     return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _pages),
+      body: child, // GoRouter swaps this automatically
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           border: Border(
             top: BorderSide(
-              color: theme.colorScheme.outline.withOpacity(0.15),
+              color: theme.colorScheme.outline.withValues(alpha: 0.15),
               width: 0.5,
             ),
           ),
@@ -60,11 +52,11 @@ class _MainShellState extends State<MainShell> {
             child: Row(
               children: List.generate(_navItems.length, (index) {
                 final item = _navItems[index];
-                final isSelected = _selectedIndex == index;
+                final isSelected = location.startsWith(item.path);
 
                 return Expanded(
                   child: InkWell(
-                    onTap: () => setState(() => _selectedIndex = index),
+                    onTap: () => context.go(item.path),
                     splashColor: Colors.transparent,
                     highlightColor: Colors.transparent,
                     child: AnimatedContainer(
@@ -81,14 +73,12 @@ class _MainShellState extends State<MainShell> {
                               size: 24,
                               color: isSelected
                                   ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface.withOpacity(
-                                      0.45,
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.45,
                                     ),
                             ),
                           ),
-
                           const SizedBox(height: 4),
-
                           AnimatedDefaultTextStyle(
                             duration: const Duration(milliseconds: 200),
                             style: TextStyle(
@@ -98,16 +88,13 @@ class _MainShellState extends State<MainShell> {
                                   : FontWeight.w400,
                               color: isSelected
                                   ? theme.colorScheme.primary
-                                  : theme.colorScheme.onSurface.withOpacity(
-                                      0.45,
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.45,
                                     ),
                             ),
                             child: Text(item.label),
                           ),
-
                           const SizedBox(height: 2),
-
-                          /// Active indicator dot
                           AnimatedContainer(
                             duration: const Duration(milliseconds: 200),
                             curve: Curves.easeInOut,
@@ -136,10 +123,12 @@ class _NavItem {
   final IconData icon;
   final IconData activeIcon;
   final String label;
+  final String path;
 
   const _NavItem({
     required this.icon,
     required this.activeIcon,
     required this.label,
+    required this.path,
   });
 }
