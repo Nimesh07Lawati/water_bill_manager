@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:water_bill_manager/app/app_core/widgets/app_inputs.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_args.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 
 class CreateBillPage extends StatefulWidget {
   final CreateBillArgs? args;
@@ -180,7 +180,9 @@ class _CreateBillPageState extends State<CreateBillPage> {
           20,
           20,
           20,
-          20 + MediaQuery.of(context).viewInsets.bottom,
+          20 +
+              MediaQuery.of(context).viewInsets.bottom +
+              MediaQuery.of(context).padding.bottom,
         ),
         children: [
           _SectionLabel(label: 'Customer Info', theme: theme),
@@ -316,7 +318,7 @@ class _CreateBillPageState extends State<CreateBillPage> {
             child: ElevatedButton.icon(
               onPressed: _submit,
               icon: const Icon(Icons.receipt_long_outlined),
-              label: const Text('Generate Bill'),
+              label: const Text('Create Bill'),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 textStyle: const TextStyle(
@@ -372,7 +374,7 @@ class _SummaryRow extends StatelessWidget {
         Text(
           label,
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
+            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
           ),
         ),
         Text(

@@ -5,7 +5,7 @@ import 'package:water_bill_manager/app/employee/core/application_shell/main_shel
 import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_args.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/login_page.dart';

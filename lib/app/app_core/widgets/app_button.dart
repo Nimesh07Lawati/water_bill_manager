@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+
+enum AppButtonVariant { filled, outlined }
+
+class AppButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isLoading;
+  final AppButtonVariant variant;
+  final Widget? icon;
+  final double verticalPadding;
+
+  const AppButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.variant = AppButtonVariant.filled,
+    this.icon,
+    this.verticalPadding = 16,
+  });
+
+  const AppButton.outlined({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.isLoading = false,
+    this.icon,
+    this.verticalPadding = 14,
+  }) : variant = AppButtonVariant.outlined;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    final buttonStyle = variant == AppButtonVariant.filled
+        ? ElevatedButton.styleFrom(
+            padding: EdgeInsets.symmetric(vertical: verticalPadding),
+            textStyle: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w500,
+            ),
+          )
+        : OutlinedButton.styleFrom(
+            padding: EdgeInsets.symmetric(vertical: verticalPadding),
+            side: BorderSide(
+              color: theme.colorScheme.outline.withValues(alpha: 0.3),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          );
+
+    final child = isLoading
+        ? SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                variant == AppButtonVariant.filled
+                    ? theme.colorScheme.onPrimary
+                    : theme.colorScheme.primary,
+              ),
+            ),
+          )
+        : icon != null
+        ? Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [icon!, const SizedBox(width: 10), Text(label)],
+          )
+        : Text(label);
+
+    return SizedBox(
+      width: double.infinity,
+      child: variant == AppButtonVariant.filled
+          ? ElevatedButton(
+              onPressed: isLoading ? null : onPressed,
+              style: buttonStyle,
+              child: child,
+            )
+          : OutlinedButton(
+              onPressed: isLoading ? null : onPressed,
+              style: buttonStyle,
+              child: child,
+            ),
+    );
+  }
+}

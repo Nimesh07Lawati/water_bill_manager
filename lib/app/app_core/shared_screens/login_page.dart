@@ -1,4 +1,4 @@
-import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
+import 'package:water_bill_manager/app/app_core/widgets/app_button.dart';
 import 'package:water_bill_manager/app/employee/core/services/auth_service.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
@@ -213,30 +213,10 @@ class _LoginPageState extends State<LoginScreen> {
               const SizedBox(height: 32),
 
               /// Login button
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _login,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    textStyle: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  child: _isLoading
-                      ? SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              theme.colorScheme.onPrimary,
-                            ),
-                          ),
-                        )
-                      : const Text('Sign in'),
-                ),
+              AppButton(
+                label: 'Sign in',
+                onPressed: _isLoading ? null : _login,
+                isLoading: _isLoading,
               ),
 
               const SizedBox(height: 24),
@@ -270,35 +250,15 @@ class _LoginPageState extends State<LoginScreen> {
 
               const SizedBox(height: 24),
 
-              /// Google sign in
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () {
-                    // TODO: implement Google sign in
-                  },
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    side: BorderSide(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.3),
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Image.asset(
-                        'assets/app_icons/google.png',
-                        width: 20,
-                        height: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      const Text('Continue with Google'),
-                    ],
-                  ),
+              AppButton.outlined(
+                label: 'Continue with Google',
+                onPressed: () {
+                  // TODO: implement Google sign in
+                },
+                icon: Image.asset(
+                  'assets/app_icons/google.png',
+                  width: 20,
+                  height: 20,
                 ),
               ),
 
