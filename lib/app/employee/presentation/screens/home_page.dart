@@ -1,9 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
-import 'package:water_bill_manager/app/app_core/constants/theme/app_strings.dart';
-import 'package:water_bill_manager/app/app_core/providers/locale_notifiers.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
+import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
@@ -80,7 +76,7 @@ class HomePage extends ConsumerWidget {
                                       ? const Locale('en')
                                       : const Locale('ne');
                                 },
-                                activeColor: Colors.white,
+                                activeThumbColor: Colors.white,
                                 activeTrackColor: Colors.white.withValues(
                                   alpha: 0.35,
                                 ),
