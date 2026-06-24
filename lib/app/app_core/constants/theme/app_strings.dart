@@ -1,3 +1,4 @@
+// lib/app/app_core/l10n/app_strings.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/providers/locale_notifiers.dart';
 
@@ -15,6 +16,7 @@ class AppStrings {
   final String viewAll;
   final String pendingConsumers;
   final String meterReader;
+  final String Function(int) leftCount;
 
   const AppStrings({
     required this.welcomeBack,
@@ -30,9 +32,10 @@ class AppStrings {
     required this.viewAll,
     required this.pendingConsumers,
     required this.meterReader,
+    required this.leftCount,
   });
 
-  static const en = AppStrings(
+  static final en = AppStrings(
     welcomeBack: 'Welcome back!',
     todaysOverview: "Today's Overview",
     readingsDone: 'Readings Done',
@@ -46,11 +49,12 @@ class AppStrings {
     viewAll: 'View all',
     pendingConsumers: 'Pending Consumers',
     meterReader: 'Meter Reader',
+    leftCount: (n) => '$n left',
   );
 
-  static const ne = AppStrings(
+  static final ne = AppStrings(
     welcomeBack: 'फिर्ता स्वागत छ!',
-    todaysOverview: "आजको सारांश",
+    todaysOverview: 'आजको सारांश',
     readingsDone: 'रिडिङ सकिएको',
     billsGenerated: 'बिल बनाइएको',
     pending: 'बाँकी',
@@ -62,10 +66,11 @@ class AppStrings {
     viewAll: 'सबै हेर्नुस्',
     pendingConsumers: 'बाँकी उपभोक्ता',
     meterReader: 'मिटर रिडर',
+    leftCount: (n) => '$n बाँकी',
   );
 }
 
-// Provider to get current strings based on locale
+// lib/app/app_core/l10n/strings_provider.dart
 final stringsProvider = Provider<AppStrings>((ref) {
   final locale = ref.watch(localeProvider);
   return locale.languageCode == 'ne' ? AppStrings.ne : AppStrings.en;
