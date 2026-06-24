@@ -62,7 +62,7 @@ class _LoginPageState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    final success = await _authService.login(
+    final role = await _authService.login(
       email: _emailController.text,
       password: _passwordController.text,
     );
@@ -70,11 +70,13 @@ class _LoginPageState extends State<LoginScreen> {
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    if (success) {
+    if (role == 'admin') {
+      context.go(AppRoutes.adminHome);
+    } else if (role == 'employee') {
       context.go(AppRoutes.employeeHome);
     } else {
       setState(() {
-        _emailError = ' '; // keeps field height stable, no label shown
+        _emailError = ' ';
         _passwordError = 'Invalid email or password';
       });
     }

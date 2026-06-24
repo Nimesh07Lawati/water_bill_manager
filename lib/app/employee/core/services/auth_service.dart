@@ -6,16 +6,19 @@ class AuthService {
 
   const AuthService();
 
-  Future<bool> login({required String email, required String password}) async {
-    await Future.delayed(const Duration(seconds: 2));
-    return email.trim() == _validEmail && password == _validPassword;
-  }
-
-  Future<bool> loginAdmin({
+  /// Returns 'employee', 'admin', or null on failure
+  Future<String?> login({
     required String email,
     required String password,
   }) async {
     await Future.delayed(const Duration(seconds: 2));
-    return email.trim() == _validEmailAdmin && password == _validPasswordAdmin;
+
+    if (email.trim() == _validEmailAdmin && password == _validPasswordAdmin) {
+      return 'admin';
+    }
+    if (email.trim() == _validEmail && password == _validPassword) {
+      return 'employee';
+    }
+    return null;
   }
 }
