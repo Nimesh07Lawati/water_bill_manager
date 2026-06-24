@@ -1,14 +1,15 @@
-import 'package:flutter/material.dart';
-
-import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
+import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
+    final locale = ref.watch(localeProvider);
+    final isNepali = locale.languageCode == 'ne';
 
     return Scaffold(
       body: SafeArea(
@@ -32,63 +33,137 @@ class HomePage extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Welcome back!',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.85),
-                            ),
+                    /// ── Language Toggle ───────────────────────────────
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.3),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Raman Upanya',
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              'Meter Reader',
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'EN',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: Colors.white,
+                                color: !isNepali
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.45),
+                                fontWeight: !isNepali
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
                               ),
                             ),
-                          ),
-                        ],
+                            Transform.scale(
+                              scale: 0.75,
+                              child: Switch(
+                                value: isNepali,
+                                onChanged: (_) {
+                                  ref
+                                      .read(localeProvider.notifier)
+                                      .state = isNepali
+                                      ? const Locale('en')
+                                      : const Locale('ne');
+                                },
+                                activeThumbColor: Colors.white,
+                                activeTrackColor: Colors.white.withValues(
+                                  alpha: 0.35,
+                                ),
+                                inactiveThumbColor: Colors.white,
+                                inactiveTrackColor: Colors.white.withValues(
+                                  alpha: 0.35,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              'NP',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: isNepali
+                                    ? Colors.white
+                                    : Colors.white.withValues(alpha: 0.45),
+                                fontWeight: isNepali
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.5),
-                          width: 2,
+
+                    const SizedBox(height: 10),
+
+                    /// ── User Info + Avatar ────────────────────────────
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.welcomeBack,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Raman Upanya',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                child: Text(
+                                  s.meterReader,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        color: Colors.white.withValues(alpha: 0.15),
-                      ),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: Colors.white,
-                        size: 38,
-                      ),
+                        const SizedBox(width: 16),
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.5),
+                              width: 2,
+                            ),
+                            color: Colors.white.withValues(alpha: 0.15),
+                          ),
+                          child: const Icon(
+                            Icons.person_rounded,
+                            color: Colors.white,
+                            size: 38,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -98,7 +173,7 @@ class HomePage extends StatelessWidget {
 
               /// ── Today's Stats ─────────────────────────────────────────
               Text(
-                "Today's Overview",
+                s.todaysOverview,
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
@@ -112,7 +187,7 @@ class HomePage extends StatelessWidget {
                   Expanded(
                     child: StatCard(
                       icon: Icons.speed_rounded,
-                      label: 'Readings Done',
+                      label: s.readingsDone,
                       value: '12',
                       total: '45',
                       color: theme.colorScheme.primary,
@@ -122,7 +197,7 @@ class HomePage extends StatelessWidget {
                   Expanded(
                     child: StatCard(
                       icon: Icons.receipt_long_rounded,
-                      label: 'Bills Generated',
+                      label: s.billsGenerated,
                       value: '10',
                       total: '45',
                       color: AppColors.success,
@@ -132,7 +207,7 @@ class HomePage extends StatelessWidget {
                   Expanded(
                     child: StatCard(
                       icon: Icons.pending_actions_rounded,
-                      label: 'Pending',
+                      label: s.pending,
                       value: '33',
                       total: '45',
                       color: AppColors.warning,
@@ -143,7 +218,7 @@ class HomePage extends StatelessWidget {
 
               const SizedBox(height: 12),
 
-              /// Weekly stats strip
+              /// ── Weekly Stats Strip ────────────────────────────────────
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -162,19 +237,19 @@ class HomePage extends StatelessWidget {
                     ),
                     const SizedBox(width: 10),
                     Text(
-                      'This Week',
+                      s.thisWeek,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w500,
                         color: theme.colorScheme.primary,
                       ),
                     ),
                     const Spacer(),
-                    WeekStat(label: 'Readings', value: '68'),
+                    WeekStat(label: s.readings, value: '68'),
                     const SizedBox(width: 16),
-                    WeekStat(label: 'Bills', value: '61'),
+                    WeekStat(label: s.bills, value: '61'),
                     const SizedBox(width: 16),
                     WeekStat(
-                      label: 'Collection',
+                      label: s.collection,
                       value: 'Rs. 12.4k',
                       highlight: true,
                       color: AppColors.success,
@@ -183,70 +258,13 @@ class HomePage extends StatelessWidget {
                 ),
               ),
 
-              const SizedBox(height: 20),
-
-              /*
-              /// ── Quick Actions ─────────────────────────────────────────
-              Text(
-                'Quick Actions',
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: _QuickActionCard(
-                      icon: Icons.qr_code_scanner_rounded,
-                      label: 'Scan QR',
-                      color: theme.colorScheme.primary,
-                      onTap: () => context.push(AppRoutes.employeeQrscanner),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _QuickActionCard(
-                      icon: Icons.water_drop_outlined,
-                      label: 'New Bill',
-                      color: AppColors.success,
-                      onTap: () {
-                        // TODO: context.push(AppRoutes.newBill)
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _QuickActionCard(
-                      icon: Icons.qr_code_rounded,
-                      label: 'QR Gen',
-                      color: AppColors.warning,
-                      onTap: () {
-                        // TODO: context.push(AppRoutes.qrGenerator)
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _QuickActionCard(
-                      icon: Icons.help_outline_rounded,
-                      label: 'Help',
-                      color: theme.colorScheme.secondary,
-                      onTap: () {},
-                    ),
-                  ),
-                ],
-              ),*/
               const SizedBox(height: 24),
 
               /// ── Recent Activity ───────────────────────────────────────
               Row(
                 children: [
                   Text(
-                    'Recent Activity',
+                    s.recentActivity,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
@@ -258,7 +276,7 @@ class HomePage extends StatelessWidget {
                       // TODO: navigate to full activity list
                     },
                     child: Text(
-                      'View all',
+                      s.viewAll,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w500,
@@ -305,7 +323,7 @@ class HomePage extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    'Pending Consumers',
+                    s.pendingConsumers,
                     style: theme.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
@@ -322,7 +340,7 @@ class HomePage extends StatelessWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      '33 left',
+                      s.leftCount(33),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: AppColors.warning,
                         fontWeight: FontWeight.w600,
