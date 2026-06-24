@@ -180,7 +180,9 @@ class _CreateBillPageState extends State<CreateBillPage> {
           20,
           20,
           20,
-          20 + MediaQuery.of(context).viewInsets.bottom,
+          20 +
+              MediaQuery.of(context).viewInsets.bottom +
+              MediaQuery.of(context).padding.bottom,
         ),
         children: [
           _SectionLabel(label: 'Customer Info', theme: theme),
