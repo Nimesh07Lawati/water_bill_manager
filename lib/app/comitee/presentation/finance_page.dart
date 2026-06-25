@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class FinanceScreen extends StatelessWidget {
-  const FinanceScreen({super.key});
+class AdminFinanceScreen extends StatelessWidget {
+  const AdminFinanceScreen({super.key});
   @override
   Widget build(BuildContext context) {
     return Center(child: Text('Finance Screen '));

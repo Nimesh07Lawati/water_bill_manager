@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class ConsumersScreen extends StatelessWidget {
-  const ConsumersScreen({super.key});
+class AdminConsumersScreen extends StatelessWidget {
+  const AdminConsumersScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
