@@ -9,6 +9,7 @@ class StatCard extends StatelessWidget {
   final Color color;
 
   const StatCard({
+    super.key,
     required this.icon,
     required this.label,
     required this.value,
@@ -74,6 +75,7 @@ class WeekStat extends StatelessWidget {
   final Color? color;
 
   const WeekStat({
+    super.key,
     required this.label,
     required this.value,
     this.highlight = false,
@@ -168,6 +170,7 @@ class ActivityTile extends StatelessWidget {
   final bool isLast;
 
   const ActivityTile({
+    super.key,
     required this.name,
     required this.consumerId,
     required this.reading,
@@ -283,6 +286,7 @@ class PendingTile extends StatelessWidget {
   final bool isLast;
 
   const PendingTile({
+    super.key,
     required this.name,
     required this.consumerId,
     required this.address,

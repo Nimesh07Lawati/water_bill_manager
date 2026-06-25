@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
@@ -36,74 +37,6 @@ class HomePage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    /// ── Language Toggle ───────────────────────────────
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.3),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'EN',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: !isNepali
-                                    ? Colors.white
-                                    : Colors.white.withValues(alpha: 0.45),
-                                fontWeight: !isNepali
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                              ),
-                            ),
-                            Transform.scale(
-                              scale: 0.75,
-                              child: Switch(
-                                value: isNepali,
-                                onChanged: (_) {
-                                  ref
-                                      .read(localeProvider.notifier)
-                                      .state = isNepali
-                                      ? const Locale('en')
-                                      : const Locale('ne');
-                                },
-                                activeThumbColor: Colors.white,
-                                activeTrackColor: Colors.white.withValues(
-                                  alpha: 0.35,
-                                ),
-                                inactiveThumbColor: Colors.white,
-                                inactiveTrackColor: Colors.white.withValues(
-                                  alpha: 0.35,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              'NP',
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                color: isNepali
-                                    ? Colors.white
-                                    : Colors.white.withValues(alpha: 0.45),
-                                fontWeight: isNepali
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
                     /// ── User Info + Avatar ────────────────────────────
                     Row(
                       children: [
@@ -146,21 +79,33 @@ class HomePage extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 16),
-                        Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.5),
-                              width: 2,
+
+                        /// ── Profile Avatar (Tappable) ─────────────────
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ProfilePage(),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.5),
+                                width: 2,
+                              ),
+                              color: Colors.white.withValues(alpha: 0.15),
                             ),
-                            color: Colors.white.withValues(alpha: 0.15),
-                          ),
-                          child: const Icon(
-                            Icons.person_rounded,
-                            color: Colors.white,
-                            size: 38,
+                            child: const Icon(
+                              Icons.person_rounded,
+                              color: Colors.white,
+                              size: 38,
+                            ),
                           ),
                         ),
                       ],

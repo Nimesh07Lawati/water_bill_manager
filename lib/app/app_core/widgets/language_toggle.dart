@@ -1,5 +1,4 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
-import 'package:water_bill_manager/app/app_core/providers/locale_notifiers.dart';
 
 class LanguageToggle extends ConsumerWidget {
   const LanguageToggle({super.key});

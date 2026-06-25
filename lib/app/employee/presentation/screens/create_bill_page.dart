@@ -32,8 +32,9 @@ class _CreateBillPageState extends State<CreateBillPage> {
     super.initState();
     final a = widget.args;
     if (a != null) {
-      if (a.customerName != null)
+      if (a.customerName != null) {
         _customerNameController.text = a.customerName!;
+      }
       if (a.meterNumber != null) _meterNumberController.text = a.meterNumber!;
       if (a.billMonth != null) _billMonthController.text = a.billMonth!;
       if (a.previousReading != null) {
@@ -102,8 +103,9 @@ class _CreateBillPageState extends State<CreateBillPage> {
     String? previousReadingErr;
     String? currentReadingErr;
 
-    if (_customerNameController.text.trim().isEmpty)
+    if (_customerNameController.text.trim().isEmpty) {
       customerNameErr = 'Required';
+    }
     if (_meterNumberController.text.trim().isEmpty) meterNumberErr = 'Required';
     if (_billMonthController.text.trim().isEmpty) billMonthErr = 'Required';
     if (_previousReadingController.text.trim().isEmpty) {
