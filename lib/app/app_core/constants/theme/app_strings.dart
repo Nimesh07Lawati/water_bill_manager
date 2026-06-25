@@ -42,6 +42,27 @@ class AppStrings {
   final String netBalance;
   final String billHistory;
 
+  // ── Admin Profile ────────────────────────────────────────────────────────
+  final String adminProfile;
+  final String totalEmployees;
+  final String manageEmployees;
+  final String viewAndManageEmployees;
+  final String generateQRCodesForConsumers;
+  final String viewReports;
+  final String accessAllReportsAndAnalytics;
+  final String languagePreference;
+  final String updateSecurityCredentials;
+  final String manageNotificationPreferences;
+  final String getAssistanceOrContactSupport;
+  final String signOutFromYourAccount;
+  final String logout;
+  final String notifications;
+  final String helpAndSupport;
+  final String editProfile;
+  final String updatePersonalInfo;
+  final String changePassword;
+  final String employeesManagement;
+
   // ── Reports ───────────────────────────────────────────────────────────────
   final String reports;
   final String reportType;
@@ -96,6 +117,26 @@ class AppStrings {
     required this.monthlyExpense,
     required this.netBalance,
     required this.billHistory,
+    // Admin Profile
+    required this.adminProfile,
+    required this.totalEmployees,
+    required this.manageEmployees,
+    required this.viewAndManageEmployees,
+    required this.generateQRCodesForConsumers,
+    required this.viewReports,
+    required this.accessAllReportsAndAnalytics,
+    required this.languagePreference,
+    required this.updateSecurityCredentials,
+    required this.manageNotificationPreferences,
+    required this.getAssistanceOrContactSupport,
+    required this.signOutFromYourAccount,
+    required this.logout,
+    required this.notifications,
+    required this.helpAndSupport,
+    required this.editProfile,
+    required this.updatePersonalInfo,
+    required this.changePassword,
+    required this.employeesManagement,
     // Reports
     required this.reports,
     required this.reportType,
@@ -147,10 +188,30 @@ class AppStrings {
     income: 'Income',
     expense: 'Expense',
     thisMonthSummary: 'This Month',
-    monthlyIncome: 'Income',
-    monthlyExpense: 'Expense',
+    monthlyIncome: 'Monthly Income',
+    monthlyExpense: 'Monthly Expense',
     netBalance: 'Net Balance',
     billHistory: 'Bill History',
+    // Admin Profile
+    adminProfile: 'Admin Profile',
+    totalEmployees: 'Total Employees',
+    manageEmployees: 'Manage Employees',
+    viewAndManageEmployees: 'View and manage all employees',
+    generateQRCodesForConsumers: 'Generate QR codes for consumers',
+    viewReports: 'View Reports',
+    accessAllReportsAndAnalytics: 'Access all reports and analytics',
+    languagePreference: 'Language Preference',
+    updateSecurityCredentials: 'Update your security credentials',
+    manageNotificationPreferences: 'Manage notification preferences',
+    getAssistanceOrContactSupport: 'Get assistance or contact support',
+    signOutFromYourAccount: 'Sign out from your account',
+    logout: 'Logout',
+    notifications: 'Notifications',
+    helpAndSupport: 'Help & Support',
+    editProfile: 'Edit Profile',
+    updatePersonalInfo: 'Update your personal information',
+    changePassword: 'Change Password',
+    employeesManagement: 'Employees Management',
     // Reports
     reports: 'Reports',
     reportType: 'Report Type',
@@ -161,71 +222,92 @@ class AppStrings {
     noDateSelected: 'No date selected',
     downloadPdf: 'Download PDF',
     printReport: 'Print Report',
-    billCollectionReport: 'Bill Collection',
-    incomeReport: 'Income',
-    expenseReport: 'Expense',
-    annualSummaryReport: 'Annual Summary',
-    consumerReport: 'Consumer',
-    meterReadingsReport: 'Meter Readings',
+    billCollectionReport: 'Bill Collection Report',
+    incomeReport: 'Income Report',
+    expenseReport: 'Expense Report',
+    annualSummaryReport: 'Annual Summary Report',
+    consumerReport: 'Consumer Report',
+    meterReadingsReport: 'Meter Readings Report',
   );
 
   static final ne = AppStrings(
     // Shared
     welcomeBack: 'फिर्ता स्वागत छ!',
-    recentActivity: 'हालैका गतिविधि',
-    viewAll: 'सबै हेर्नुस्',
-    readings: 'रिडिङ',
+    recentActivity: 'हालैका गतिविधिहरू',
+    viewAll: 'सबै हेर्नुहोस्',
+    readings: 'रिडिङहरू',
     bills: 'बिलहरू',
     collection: 'संकलन',
     pending: 'बाँकी',
-    billsGenerated: 'बिल बनाइएको',
-    settings: 'सेटिङ',
+    billsGenerated: 'बिलहरू बनाइएको',
+    settings: 'सेटिङहरू',
     consumer: 'उपभोक्ता',
     // Meter Reader
     meterReader: 'मिटर रिडर',
     todaysOverview: 'आजको सारांश',
     readingsDone: 'रिडिङ सकिएको',
     thisWeek: 'यो हप्ता',
-    pendingConsumers: 'बाँकी उपभोक्ता',
+    pendingConsumers: 'बाँकी उपभोक्ताहरू',
     leftCount: (n) => '$n बाँकी',
     // Admin
     administrator: 'प्रशासक',
     dashboardOverview: 'ड्यासबोर्ड सारांश',
-    totalConsumers: 'जम्मा उपभोक्ता',
-    activeConsumers: 'सक्रिय उपभोक्ता',
+    totalConsumers: 'कुल उपभोक्ताहरू',
+    activeConsumers: 'सक्रिय उपभोक्ताहरू',
     totalBillCollection: 'बिल संकलन',
     pendingDues: 'बाँकी रकम',
-    quickActions: 'छिटो कार्यहरू',
-    addConsumer: 'उपभोक्ता थप्नुस्',
-    employees: 'कर्मचारी',
-    qrGenerator: 'QR जनरेटर',
+    quickActions: 'द्रुत कार्यहरू',
+    addConsumer: 'उपभोक्ता थप्नुहोस्',
+    employees: 'कर्मचारीहरू',
+    qrGenerator: 'QR जेनरेटर',
     income: 'आम्दानी',
     expense: 'खर्च',
     thisMonthSummary: 'यो महिना',
-    monthlyIncome: 'आम्दानी',
-    monthlyExpense: 'खर्च',
+    monthlyIncome: 'मासिक आम्दानी',
+    monthlyExpense: 'मासिक खर्च',
     netBalance: 'खुद मौज्दात',
     billHistory: 'बिल इतिहास',
+    // Admin Profile
+    adminProfile: 'प्रशासक प्रोफाइल',
+    totalEmployees: 'कुल कर्मचारीहरू',
+    manageEmployees: 'कर्मचारी व्यवस्थापन',
+    viewAndManageEmployees: 'सबै कर्मचारीहरू हेर्नुहोस् र व्यवस्थापन गर्नुहोस्',
+    generateQRCodesForConsumers: 'उपभोक्ताहरूको लागि QR कोड जेनरेट गर्नुहोस्',
+    viewReports: 'प्रतिवेदन हेर्नुहोस्',
+    accessAllReportsAndAnalytics: 'सबै प्रतिवेदन र विश्लेषणहरू पहुँच गर्नुहोस्',
+    languagePreference: 'भाषा प्राथमिकता',
+    updateSecurityCredentials: 'तपाईंको सुरक्षा प्रमाणहरू अपडेट गर्नुहोस्',
+    manageNotificationPreferences: 'सूचना प्राथमिकताहरू व्यवस्थापन गर्नुहोस्',
+    getAssistanceOrContactSupport:
+        'सहायता प्राप्त गर्नुहोस् वा समर्थन सम्पर्क गर्नुहोस्',
+    signOutFromYourAccount: 'तपाईंको खाताबाट साइन आउट गर्नुहोस्',
+    logout: 'लगआउट',
+    notifications: 'सूचनाहरू',
+    helpAndSupport: 'सहायता र समर्थन',
+    editProfile: 'प्रोफाइल सम्पादन',
+    updatePersonalInfo: 'तपाईंको व्यक्तिगत जानकारी अपडेट गर्नुहोस्',
+    changePassword: 'पासवर्ड परिवर्तन',
+    employeesManagement: 'कर्मचारी व्यवस्थापन',
     // Reports
-    reports: 'प्रतिवेदन',
+    reports: 'प्रतिवेदनहरू',
     reportType: 'प्रतिवेदन प्रकार',
-    filters: 'फिल्टर',
+    filters: 'फिल्टरहरू',
     dateRange: 'मिति दायरा',
-    selectDateRange: 'मिति दायरा छान्नुस्',
-    allConsumers: 'सबै उपभोक्ता',
-    noDateSelected: 'मिति छानिएको छैन',
-    downloadPdf: 'PDF डाउनलोड',
-    printReport: 'प्रतिवेदन प्रिन्ट',
-    billCollectionReport: 'बिल संकलन',
-    incomeReport: 'आम्दानी',
-    expenseReport: 'खर्च',
-    annualSummaryReport: 'वार्षिक सारांश',
-    consumerReport: 'उपभोक्ता',
-    meterReadingsReport: 'मिटर रिडिङ',
+    selectDateRange: 'मिति दायरा चयन गर्नुहोस्',
+    allConsumers: 'सबै उपभोक्ताहरू',
+    noDateSelected: 'कुनै मिति चयन गरिएको छैन',
+    downloadPdf: 'PDF डाउनलोड गर्नुहोस्',
+    printReport: 'प्रतिवेदन प्रिन्ट गर्नुहोस्',
+    billCollectionReport: 'बिल संकलन प्रतिवेदन',
+    incomeReport: 'आम्दानी प्रतिवेदन',
+    expenseReport: 'खर्च प्रतिवेदन',
+    annualSummaryReport: 'वार्षिक सारांश प्रतिवेदन',
+    consumerReport: 'उपभोक्ता प्रतिवेदन',
+    meterReadingsReport: 'मिटर रिडिङ प्रतिवेदन',
   );
 }
 
-// lib/app/app_core/l10n/strings_provider.dart
+//provider
 final stringsProvider = Provider<AppStrings>((ref) {
   final locale = ref.watch(localeProvider);
   return locale.languageCode == 'ne' ? AppStrings.ne : AppStrings.en;
