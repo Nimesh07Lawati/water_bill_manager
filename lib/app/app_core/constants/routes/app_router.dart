@@ -27,14 +27,14 @@ class AppRouter {
     initialLocation: AppRoutes.splash,
     debugLogDiagnostics: true,
     routes: [
-      GoRoute(path: AppRoutes.splash, builder: (_, __) => const SplashScreen()),
-      GoRoute(path: AppRoutes.login, builder: (_, __) => const LoginScreen()),
+      GoRoute(path: AppRoutes.splash, builder: (_, _) => const SplashScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
 
       // ── Root-level full-screen routes ──────────────────────
       GoRoute(
         path: AppRoutes.employeeQrscanner,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, __) => const QrScannerPage(),
+        builder: (_, _) => const QrScannerPage(),
       ),
       GoRoute(
         path: AppRoutes.employeeCreateBill,
@@ -48,7 +48,7 @@ class AppRouter {
         // 👈 moved outside ShellRoute
         path: AppRoutes.adminAddConsumer,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, __) => const AdminAddConsumerPage(),
+        builder: (_, _) => const AdminAddConsumerPage(),
       ),
 
       // ── Employee Shell ─────────────────────────────────────
@@ -58,11 +58,11 @@ class AppRouter {
         routes: [
           GoRoute(
             path: AppRoutes.employeeHome,
-            builder: (_, __) => const HomePage(),
+            builder: (_, _) => const HomePage(),
           ),
           GoRoute(
             path: AppRoutes.employeeConsumer,
-            builder: (_, __) => const ConsumersPage(),
+            builder: (_, _) => const ConsumersPage(),
           ),
           GoRoute(
             path: AppRoutes.employeeConsumerDetails,
@@ -81,19 +81,19 @@ class AppRouter {
         routes: [
           GoRoute(
             path: AppRoutes.adminHome,
-            builder: (_, __) => const AdminHomeScreen(),
+            builder: (_, _) => const AdminHomeScreen(),
           ),
           GoRoute(
             path: AppRoutes.adminConsumer,
-            builder: (_, __) => const AdminConsumersScreen(),
+            builder: (_, _) => const AdminConsumersScreen(),
           ),
           GoRoute(
             path: AppRoutes.adminFinance,
-            builder: (_, __) => const AdminFinanceScreen(),
+            builder: (_, _) => const AdminFinanceScreen(),
           ),
           GoRoute(
             path: AppRoutes.adminReports,
-            builder: (_, __) => const AdminReportsScreen(),
+            builder: (_, _) => const AdminReportScreen(),
           ),
           // 👆 adminAddConsumer removed from here
         ],
