@@ -14,6 +14,9 @@ class AppStrings {
   final String billsGenerated;
   final String settings;
   final String consumer;
+  final String all;
+  final String active;
+  final String inactive;
 
   // ── Meter Reader ─────────────────────────────────────────────────────────
   final String meterReader;
@@ -80,6 +83,18 @@ class AppStrings {
   final String consumerReport;
   final String meterReadingsReport;
 
+  // ── Consumers ─────────────────────────────────────────────────────────────
+  final String consumers;
+  final String searchConsumers;
+  final String noConsumersFound;
+  final String Function(int) showingCount;
+
+  // ── Finance ───────────────────────────────────────────────────────────────
+  final String finance;
+  final String summary;
+  final String addIncome;
+  final String addExpense;
+
   const AppStrings({
     // Shared
     required this.welcomeBack,
@@ -92,6 +107,9 @@ class AppStrings {
     required this.billsGenerated,
     required this.settings,
     required this.consumer,
+    required this.all,
+    required this.active,
+    required this.inactive,
     // Meter Reader
     required this.meterReader,
     required this.todaysOverview,
@@ -153,6 +171,16 @@ class AppStrings {
     required this.annualSummaryReport,
     required this.consumerReport,
     required this.meterReadingsReport,
+    // Consumers
+    required this.consumers,
+    required this.searchConsumers,
+    required this.noConsumersFound,
+    required this.showingCount,
+    // Finance
+    required this.finance,
+    required this.summary,
+    required this.addIncome,
+    required this.addExpense,
   });
 
   static final en = AppStrings(
@@ -167,6 +195,9 @@ class AppStrings {
     billsGenerated: 'Bills Generated',
     settings: 'Settings',
     consumer: 'Consumer',
+    all: 'All',
+    active: 'Active',
+    inactive: 'Inactive',
     // Meter Reader
     meterReader: 'Meter Reader',
     todaysOverview: "Today's Overview",
@@ -228,6 +259,16 @@ class AppStrings {
     annualSummaryReport: 'Annual Summary Report',
     consumerReport: 'Consumer Report',
     meterReadingsReport: 'Meter Readings Report',
+    // Consumers
+    consumers: 'Consumers',
+    searchConsumers: 'Search by name, ID, meter or address…',
+    noConsumersFound: 'No consumers found',
+    showingCount: (n) => 'Showing $n consumers',
+    // Finance
+    finance: 'Finance',
+    summary: 'Summary',
+    addIncome: 'Add Income',
+    addExpense: 'Add Expense',
   );
 
   static final ne = AppStrings(
@@ -242,6 +283,9 @@ class AppStrings {
     billsGenerated: 'बिलहरू बनाइएको',
     settings: 'सेटिङहरू',
     consumer: 'उपभोक्ता',
+    all: 'सबै',
+    active: 'सक्रिय',
+    inactive: 'निष्क्रिय',
     // Meter Reader
     meterReader: 'मिटर रिडर',
     todaysOverview: 'आजको सारांश',
@@ -304,10 +348,20 @@ class AppStrings {
     annualSummaryReport: 'वार्षिक सारांश प्रतिवेदन',
     consumerReport: 'उपभोक्ता प्रतिवेदन',
     meterReadingsReport: 'मिटर रिडिङ प्रतिवेदन',
+    // Consumers
+    consumers: 'उपभोक्ताहरू',
+    searchConsumers: 'नाम, ID, मिटर वा ठेगानाले खोज्नुहोस्…',
+    noConsumersFound: 'कुनै उपभोक्ता फेला परेन',
+    showingCount: (n) => '$n उपभोक्ताहरू देखाइँदै',
+    // Finance
+    finance: 'वित्त',
+    summary: 'सारांश',
+    addIncome: 'आम्दानी थप्नुहोस्',
+    addExpense: 'खर्च थप्नुहोस्',
   );
 }
 
-//provider
+// lib/app/app_core/l10n/strings_provider.dart
 final stringsProvider = Provider<AppStrings>((ref) {
   final locale = ref.watch(localeProvider);
   return locale.languageCode == 'ne' ? AppStrings.ne : AppStrings.en;

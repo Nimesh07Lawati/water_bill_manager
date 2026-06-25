@@ -3,8 +3,8 @@ import 'package:water_bill_manager/app/app_core/extension/import_extension.dart'
 import 'package:water_bill_manager/app/comitee/core/application_shell/main_shell_comitee.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_add_consumer_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_reports_page.dart';
-import 'package:water_bill_manager/app/comitee/presentation/consumers_page.dart';
-import 'package:water_bill_manager/app/comitee/presentation/finance_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/admin_consumers_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/admin_finance_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/home_page.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';

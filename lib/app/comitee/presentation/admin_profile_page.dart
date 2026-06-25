@@ -385,7 +385,9 @@ class AdminProfilePage extends ConsumerWidget {
               subtitle: s.signOutFromYourAccount,
               isDestructive: true,
               onTap: () {
-                // TODO: Handle logout
+                if (context.mounted) {
+                  context.go(AppRoutes.login);
+                }
               },
             ),
           ],
