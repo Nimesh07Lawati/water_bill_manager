@@ -50,7 +50,7 @@ class HomePage extends ConsumerWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Raman Upanya',
+                                'Raman Raghav',
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w500,
