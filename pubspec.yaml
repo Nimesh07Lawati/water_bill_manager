@@ -41,4 +41,4 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/app_icons/water-tap.png"
-  adaptive_icon_background: "#0288D1"
+  adaptive_icon_background: "#FFFFFF"

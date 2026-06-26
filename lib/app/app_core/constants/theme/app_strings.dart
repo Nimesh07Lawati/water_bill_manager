@@ -1,9 +1,9 @@
-// lib/app/app_core/l10n/app_strings.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/providers/locale_notifiers.dart';
 
 class AppStrings {
   // ── Shared ──────────────────────────────────────────────────────────────
+  final bool isNepali;
   final String welcomeBack;
   final String recentActivity;
   final String viewAll;
@@ -112,6 +112,8 @@ class AppStrings {
   final String enterValidNumber;
 
   const AppStrings({
+    // Meta
+    required this.isNepali,
     // Shared
     required this.welcomeBack,
     required this.recentActivity,
@@ -214,7 +216,61 @@ class AppStrings {
     required this.enterValidNumber,
   });
 
-  static final en = AppStrings(
+  // ── Number formatting ─────────────────────────────────────────────────────
+
+  static const _nepaliDigits = [
+    '०',
+    '१',
+    '२',
+    '३',
+    '४',
+    '५',
+    '६',
+    '७',
+    '८',
+    '९',
+  ];
+
+  String _toNepaliDigits(String input) {
+    return input.split('').map((ch) {
+      final digit = int.tryParse(ch);
+      return digit != null ? _nepaliDigits[digit] : ch;
+    }).join();
+  }
+
+  /// Formats an integer or whole number — e.g. 648 → '६४८'
+  String formatNumber(num value) {
+    final str = value.toStringAsFixed(0);
+    return isNepali ? _toNepaliDigits(str) : str;
+  }
+
+  /// Formats a decimal number — e.g. 3.5 → '३.५'
+  String formatDecimal(num value, {int decimals = 2}) {
+    final str = value.toStringAsFixed(decimals);
+    return isNepali ? _toNepaliDigits(str) : str;
+  }
+
+  /// Formats a currency amount — e.g. 1200 → 'Rs. १,२००'
+  String formatAmount(num value) {
+    final str = value.toStringAsFixed(0);
+    // Add comma separators
+    final withCommas = str.replaceAllMapped(
+      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]},',
+    );
+    return isNepali ? 'Rs. ${_toNepaliDigits(withCommas)}' : 'Rs. $withCommas';
+  }
+
+  /// Formats a percentage — e.g. 0.75 → '७५%'
+  String formatPercent(double value) {
+    final str = '${(value * 100).toStringAsFixed(0)}%';
+    return isNepali ? _toNepaliDigits(str) : str;
+  }
+
+  // ── Factories ─────────────────────────────────────────────────────────────
+
+  factory AppStrings.en() => const AppStrings(
+    isNepali: false,
     // Shared
     welcomeBack: 'Welcome back!',
     recentActivity: 'Recent Activity',
@@ -235,7 +291,7 @@ class AppStrings {
     readingsDone: 'Readings Done',
     thisWeek: 'This Week',
     pendingConsumers: 'Pending Consumers',
-    leftCount: (n) => '$n left',
+    leftCount: _enLeftCount,
     // Admin
     administrator: 'Administrator',
     dashboardOverview: 'Dashboard Overview',
@@ -294,7 +350,7 @@ class AppStrings {
     consumers: 'Consumers',
     searchConsumers: 'Search by name, ID, meter or address…',
     noConsumersFound: 'No consumers found',
-    showingCount: (n) => 'Showing $n consumers',
+    showingCount: _enShowingCount,
     // Finance
     finance: 'Finance',
     summary: 'Summary',
@@ -318,7 +374,8 @@ class AppStrings {
     enterValidNumber: 'Enter a valid number',
   );
 
-  static final ne = AppStrings(
+  factory AppStrings.ne() => const AppStrings(
+    isNepali: true,
     // Shared
     welcomeBack: 'फिर्ता स्वागत छ!',
     recentActivity: 'हालैका गतिविधिहरू',
@@ -339,7 +396,7 @@ class AppStrings {
     readingsDone: 'रिडिङ सकिएको',
     thisWeek: 'यो हप्ता',
     pendingConsumers: 'बाँकी उपभोक्ताहरू',
-    leftCount: (n) => '$n बाँकी',
+    leftCount: _neLeftCount,
     // Admin
     administrator: 'प्रशासक',
     dashboardOverview: 'ड्यासबोर्ड सारांश',
@@ -399,7 +456,7 @@ class AppStrings {
     consumers: 'उपभोक्ताहरू',
     searchConsumers: 'नाम, ID, मिटर वा ठेगानाले खोज्नुहोस्…',
     noConsumersFound: 'कुनै उपभोक्ता फेला परेन',
-    showingCount: (n) => '$n उपभोक्ताहरू देखाइँदै',
+    showingCount: _neShowingCount,
     // Finance
     finance: 'वित्त',
     summary: 'सारांश',
@@ -423,8 +480,17 @@ class AppStrings {
   );
 }
 
-// lib/app/app_core/l10n/strings_provider.dart
+// ── Top-level functions for const factory compatibility ───────────────────────
+// (lambdas inside const constructors must be top-level or static functions)
+
+String _enLeftCount(int n) => '$n left';
+String _neLeftCount(int n) => '$n बाँकी';
+String _enShowingCount(int n) => 'Showing $n consumers';
+String _neShowingCount(int n) => '$n उपभोक्ताहरू देखाइँदै';
+
+// ── Provider ──────────────────────────────────────────────────────────────────
+
 final stringsProvider = Provider<AppStrings>((ref) {
   final locale = ref.watch(localeProvider);
-  return locale.languageCode == 'ne' ? AppStrings.ne : AppStrings.en;
+  return locale.languageCode == 'ne' ? AppStrings.ne() : AppStrings.en();
 });

@@ -58,15 +58,7 @@ class MainShellAdmin extends StatelessWidget {
         notchMargin: 8,
         color: theme.colorScheme.surface,
         elevation: 0,
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(
-                color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                width: 0.5,
-              ),
-            ),
-          ),
+        child: SizedBox(
           height: 64,
           child: Row(
             children: [
