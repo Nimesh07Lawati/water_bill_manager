@@ -12,9 +12,6 @@ class AdminHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
-    final locale = ref.watch(localeProvider);
-    final isNepali = locale.languageCode == 'ne';
-
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -130,7 +127,7 @@ class AdminHomeScreen extends ConsumerWidget {
                         children: [
                           _HeaderFinanceStat(
                             label: s.monthlyIncome,
-                            value: 'Rs. 1,24,500',
+                            value: s.formatAmount(124500),
                             icon: Icons.arrow_upward_rounded,
                             color: Colors.greenAccent,
                           ),
@@ -142,7 +139,7 @@ class AdminHomeScreen extends ConsumerWidget {
                           ),
                           _HeaderFinanceStat(
                             label: s.monthlyExpense,
-                            value: 'Rs. 42,300',
+                            value: s.formatAmount(42300),
                             icon: Icons.arrow_downward_rounded,
                             color: Colors.redAccent.shade100,
                           ),
@@ -154,7 +151,7 @@ class AdminHomeScreen extends ConsumerWidget {
                           ),
                           _HeaderFinanceStat(
                             label: s.netBalance,
-                            value: 'Rs. 82,200',
+                            value: s.formatAmount(124500),
                             icon: Icons.account_balance_rounded,
                             color: Colors.amberAccent,
                           ),
