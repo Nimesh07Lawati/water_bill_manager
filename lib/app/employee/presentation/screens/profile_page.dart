@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/widgets/app_logout_dialogue.dart';
 
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key});
@@ -242,27 +243,8 @@ class ProfilePage extends ConsumerWidget {
   }
 
   Future<void> _handleLogout(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Log out?'),
-        content: const Text('You will be signed out of your account.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Log out'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && context.mounted) {
+    final confirmed = await AppLogoutDialog.show(context);
+    if (confirmed && context.mounted) {
       context.go(AppRoutes.login);
     }
   }

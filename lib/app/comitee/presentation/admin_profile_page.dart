@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/widgets/app_logout_dialogue.dart';
 
 class AdminProfilePage extends ConsumerWidget {
   const AdminProfilePage({super.key});
@@ -384,8 +385,9 @@ class AdminProfilePage extends ConsumerWidget {
               title: s.logout,
               subtitle: s.signOutFromYourAccount,
               isDestructive: true,
-              onTap: () {
-                if (context.mounted) {
+              onTap: () async {
+                final confirmed = await AppLogoutDialog.show(context);
+                if (confirmed && context.mounted) {
                   context.go(AppRoutes.login);
                 }
               },

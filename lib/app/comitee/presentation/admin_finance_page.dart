@@ -172,11 +172,11 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  List<FinanceEntry> _entries = List.from(_stubEntries);
+  final List<FinanceEntry> _entries = List.from(_stubEntries);
 
   // Filter state
   int? _selectedMonth; // null = all months
-  int _selectedYear = 2025;
+  final int _selectedYear = 2025;
   DateTimeRange? _dateRange;
 
   @override
@@ -232,10 +232,11 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
       double inc = 0, exp = 0;
       for (final e in _entries) {
         if (e.date.year == month.year && e.date.month == month.month) {
-          if (e.type == TransactionType.income)
+          if (e.type == TransactionType.income) {
             inc += e.amount;
-          else
+          } else {
             exp += e.amount;
+          }
         }
       }
       return _MonthBar(
@@ -1242,10 +1243,12 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
                   decimal: true,
                 ),
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty)
+                  if (v == null || v.trim().isEmpty) {
                     return 'Amount is required';
-                  if (double.tryParse(v.trim()) == null)
+                  }
+                  if (double.tryParse(v.trim()) == null) {
                     return 'Enter a valid amount';
+                  }
                   return null;
                 },
                 decoration: _inputDeco('e.g. 5000', Icons.payments_rounded),
@@ -1256,7 +1259,7 @@ class _AddEntrySheetState extends State<_AddEntrySheet> {
               _FormLabel(label: 'Category'),
               const SizedBox(height: 6),
               DropdownButtonFormField<String>(
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 hint: const Text('Select category'),
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.category_rounded, size: 20),

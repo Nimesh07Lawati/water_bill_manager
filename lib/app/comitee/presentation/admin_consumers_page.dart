@@ -16,7 +16,7 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen>
   final _searchController = TextEditingController();
   late TabController _tabController;
 
-  List<ConsumerModel> _consumers = List.from(stubConsumers);
+  final List<ConsumerModel> _consumers = List.from(stubConsumers);
   String _query = '';
 
   @override
@@ -42,10 +42,12 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen>
     List<ConsumerModel> list = _consumers;
 
     // Tab filter
-    if (_tabController.index == 1)
+    if (_tabController.index == 1) {
       list = list.where((c) => c.isActive).toList();
-    if (_tabController.index == 2)
+    }
+    if (_tabController.index == 2) {
       list = list.where((c) => !c.isActive).toList();
+    }
 
     // Search
     if (_query.isNotEmpty) {
@@ -182,7 +184,7 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen>
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
                     itemCount: filtered.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (_, i) => _ConsumerCard(
                       consumer: filtered[i],
                       onTap: () => _openDetail(filtered[i]),
