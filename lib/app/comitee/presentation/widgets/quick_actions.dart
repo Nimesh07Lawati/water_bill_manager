@@ -27,14 +27,6 @@ class QuickActionsSection extends ConsumerWidget {
           mainAxisSpacing: 10,
           children: [
             QuickActionItem(
-              icon: Icons.person_add_rounded,
-              label: s.addConsumer,
-              color: theme.colorScheme.primary,
-              onTap: () {
-                // TODO: navigate to add consumer
-              },
-            ),
-            QuickActionItem(
               icon: Icons.receipt_long_rounded,
               label: s.billHistory,
               color: Colors.teal,
@@ -58,36 +50,13 @@ class QuickActionsSection extends ConsumerWidget {
                 // TODO: navigate to expense management
               },
             ),
-            QuickActionItem(
-              icon: Icons.bar_chart_rounded,
-              label: s.reports,
-              color: Colors.purple,
-              onTap: () {
-                // TODO: navigate to reports
-              },
-            ),
+
             QuickActionItem(
               icon: Icons.manage_accounts_rounded,
               label: s.employees,
               color: Colors.indigo,
               onTap: () {
                 // TODO: navigate to employee management
-              },
-            ),
-            QuickActionItem(
-              icon: Icons.qr_code_scanner_rounded,
-              label: s.qrGenerator,
-              color: Colors.blueGrey,
-              onTap: () {
-                // TODO: navigate to QR generator
-              },
-            ),
-            QuickActionItem(
-              icon: Icons.settings_rounded,
-              label: s.settings,
-              color: Colors.grey,
-              onTap: () {
-                // TODO: navigate to settings
               },
             ),
           ],

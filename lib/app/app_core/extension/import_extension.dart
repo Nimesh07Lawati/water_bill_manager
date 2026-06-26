@@ -10,3 +10,4 @@ export 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart'
 export 'package:water_bill_manager/app/app_core/constants/theme/app_strings.dart';
 export 'package:water_bill_manager/app/app_core/providers/locale_notifiers.dart';
 export 'package:water_bill_manager/app/app_core/widgets/app_button.dart';
+export 'package:water_bill_manager/app/app_core/widgets/app_logout_dialogue.dart';

@@ -9,8 +9,6 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
-    final locale = ref.watch(localeProvider);
-    final isNepali = locale.languageCode == 'ne';
 
     return Scaffold(
       body: SafeArea(
