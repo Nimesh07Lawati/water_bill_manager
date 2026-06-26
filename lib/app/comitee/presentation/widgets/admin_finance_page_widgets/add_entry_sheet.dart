@@ -177,10 +177,14 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
                   decimal: true,
                 ),
                 validator: (v) {
-                  if (v == null || v.trim().isEmpty)
+                  if (v == null || v.trim().isEmpty) {
                     return 'Amount is required';
-                  if (double.tryParse(v.trim()) == null)
+                  }
+
+                  if (double.tryParse(v.trim()) == null) {
                     return 'Enter a valid amount';
+                  }
+
                   return null;
                 },
                 decoration: _inputDeco('e.g. 5000', Icons.payments_rounded),

@@ -101,6 +101,13 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen>
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
+          // Selected tab label — white so it stands out on the primary-colored AppBar
+          labelColor: Colors.white,
+          // Unselected tabs slightly dimmed
+          unselectedLabelColor: Colors.white.withValues(alpha: 0.55),
+          // Indicator line under the active tab
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
           tabs: [
             Tab(text: '${s.all} (${_consumers.length})'),
             Tab(text: '${s.active} ($_activeCount)'),

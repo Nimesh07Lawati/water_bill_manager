@@ -81,8 +81,9 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
 
   Map<String, double> _breakdown(TransactionType type) {
     final map = <String, double>{};
-    for (final e in _filtered(type))
+    for (final e in _filtered(type)) {
       map[e.category] = (map[e.category] ?? 0) + e.amount;
+    }
     return Map.fromEntries(
       map.entries.toList()..sort((a, b) => b.value.compareTo(a.value)),
     );
@@ -128,21 +129,6 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
     _dateRange = null;
   });
 
-  void _openAddEntry(TransactionType type) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AddEntrySheet(
-        type: type,
-        categories: type == TransactionType.income
-            ? _incomeCategories
-            : _expenseCategories,
-        onAdd: (entry) => setState(() => _entries.insert(0, entry)),
-      ),
-    );
-  }
-
   String _formattedDate(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
@@ -184,6 +170,10 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
         ],
         bottom: TabBar(
           controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white.withValues(alpha: 0.55),
+          indicatorColor: Colors.white,
+          indicatorWeight: 3,
           tabs: [
             Tab(text: s.summary),
             Tab(text: s.income),
@@ -191,21 +181,7 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
           ],
         ),
       ),
-      floatingActionButton: _tabController.index == 1
-          ? FloatingActionButton.extended(
-              onPressed: () => _openAddEntry(TransactionType.income),
-              icon: const Icon(Icons.add_rounded),
-              label: Text(s.addIncome),
-              backgroundColor: const Color(0xFF2E7D32),
-            )
-          : _tabController.index == 2
-          ? FloatingActionButton.extended(
-              onPressed: () => _openAddEntry(TransactionType.expense),
-              icon: const Icon(Icons.add_rounded),
-              label: Text(s.addExpense),
-              backgroundColor: const Color(0xFFC62828),
-            )
-          : null,
+
       body: TabBarView(
         controller: _tabController,
         children: [

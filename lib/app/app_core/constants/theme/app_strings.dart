@@ -95,6 +95,22 @@ class AppStrings {
   final String addIncome;
   final String addExpense;
 
+  // ── Add Consumer Form ─────────────────────────────────────────────────────
+  final String fillInConsumerDetails;
+  final String personalInformation;
+  final String fullName;
+  final String phoneNumber;
+  final String consumerDetails;
+  final String consumerId;
+  final String meterNumber;
+  final String address;
+  final String initialMeterReading;
+  final String accountStatus;
+  final String connectionStatus;
+  final String saveConsumer;
+  final String fieldRequired;
+  final String enterValidNumber;
+
   const AppStrings({
     // Shared
     required this.welcomeBack,
@@ -181,6 +197,21 @@ class AppStrings {
     required this.summary,
     required this.addIncome,
     required this.addExpense,
+    // Add Consumer Form
+    required this.fillInConsumerDetails,
+    required this.personalInformation,
+    required this.fullName,
+    required this.phoneNumber,
+    required this.consumerDetails,
+    required this.consumerId,
+    required this.meterNumber,
+    required this.address,
+    required this.initialMeterReading,
+    required this.accountStatus,
+    required this.connectionStatus,
+    required this.saveConsumer,
+    required this.fieldRequired,
+    required this.enterValidNumber,
   });
 
   static final en = AppStrings(
@@ -269,6 +300,22 @@ class AppStrings {
     summary: 'Summary',
     addIncome: 'Add Income',
     addExpense: 'Add Expense',
+    // Add Consumer Form
+    fillInConsumerDetails:
+        'Fill in the details below to register a new consumer',
+    personalInformation: 'Personal Information',
+    fullName: 'Full Name',
+    phoneNumber: 'Phone Number',
+    consumerDetails: 'Consumer Details',
+    consumerId: 'Consumer ID',
+    meterNumber: 'Meter Number',
+    address: 'Address',
+    initialMeterReading: 'Initial Meter Reading',
+    accountStatus: 'Account Status',
+    connectionStatus: 'Connection Status',
+    saveConsumer: 'Save Consumer',
+    fieldRequired: 'This field is required',
+    enterValidNumber: 'Enter a valid number',
   );
 
   static final ne = AppStrings(
@@ -358,6 +405,21 @@ class AppStrings {
     summary: 'सारांश',
     addIncome: 'आम्दानी थप्नुहोस्',
     addExpense: 'खर्च थप्नुहोस्',
+    // Add Consumer Form
+    fillInConsumerDetails: 'नयाँ उपभोक्ता दर्ता गर्न तलको विवरण भर्नुहोस्',
+    personalInformation: 'व्यक्तिगत जानकारी',
+    fullName: 'पूरा नाम',
+    phoneNumber: 'फोन नम्बर',
+    consumerDetails: 'उपभोक्ता विवरण',
+    consumerId: 'उपभोक्ता ID',
+    meterNumber: 'मिटर नम्बर',
+    address: 'ठेगाना',
+    initialMeterReading: 'प्रारम्भिक मिटर रिडिङ',
+    accountStatus: 'खाता स्थिति',
+    connectionStatus: 'जडान स्थिति',
+    saveConsumer: 'उपभोक्ता सुरक्षित गर्नुहोस्',
+    fieldRequired: 'यो फिल्ड आवश्यक छ',
+    enterValidNumber: 'मान्य नम्बर प्रविष्ट गर्नुहोस्',
   );
 }
 
