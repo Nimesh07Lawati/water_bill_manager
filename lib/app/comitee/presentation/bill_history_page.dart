@@ -241,7 +241,7 @@ class _BillHistoryPageState extends ConsumerState<BillHistoryPage> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                     sliver: SliverList.separated(
                       itemCount: _filtered.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) =>
                           _BillCard(bill: _filtered[index]),
                     ),
@@ -330,7 +330,7 @@ class _BillCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final meta = _statusMeta[bill.status]!;
-    final color = meta.color as Color;
+    final color = meta.color;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -397,10 +397,10 @@ class _BillCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(meta.icon as IconData, size: 12, color: color),
+                    Icon(meta.icon, size: 12, color: color),
                     const SizedBox(width: 4),
                     Text(
-                      meta.label as String,
+                      meta.label,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: color,
                         fontWeight: FontWeight.w600,
