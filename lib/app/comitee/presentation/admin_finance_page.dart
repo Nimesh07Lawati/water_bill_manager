@@ -1,17 +1,17 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
-import 'package:water_bill_manager/app/comitee/presentation/data/admin_finance_model.dart';
-import 'package:water_bill_manager/app/comitee/presentation/widgets/admin_finance_page_widgets/add_entry_sheet.dart';
+import 'package:water_bill_manager/app/comitee/data/finance/admin_finance_model.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/admin_finance_page_widgets/summary_tab.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/admin_finance_page_widgets/transaction_tab.dart';
 
-final _incomeCategories = [
+final incomeCategories = [
   'Water Bill',
   'Connection Fee',
   'Reconnection Fee',
   'Fine',
   'Other',
 ];
-final _expenseCategories = [
+
+final expenseCategories = [
   'Staff Salary',
   'Pipe Repair',
   'Equipment',
@@ -35,10 +35,9 @@ const _months = [
   'December',
 ];
 
-final List<FinanceEntry> _stubEntries = [/* ...unchanged... */];
-
 class AdminFinanceScreen extends ConsumerStatefulWidget {
   const AdminFinanceScreen({super.key});
+
   @override
   ConsumerState<AdminFinanceScreen> createState() => _AdminFinanceScreenState();
 }
@@ -46,7 +45,10 @@ class AdminFinanceScreen extends ConsumerStatefulWidget {
 class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  final List<FinanceEntry> _entries = List.from(_stubEntries);
+
+  // Use the stub data from the model file
+  final List<FinanceEntry> _entries = List.from(stubFinanceEntries);
+
   int? _selectedMonth;
   final int _selectedYear = 2025;
   DateTimeRange? _dateRange;
@@ -67,11 +69,13 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
   List<FinanceEntry> _filtered(TransactionType? type) {
     return _entries.where((e) {
       if (type != null && e.type != type) return false;
-      if (_dateRange != null)
+      if (_dateRange != null) {
         return !e.date.isBefore(_dateRange!.start) &&
             !e.date.isAfter(_dateRange!.end);
-      if (_selectedMonth != null)
+      }
+      if (_selectedMonth != null) {
         return e.date.year == _selectedYear && e.date.month == _selectedMonth;
+      }
       return e.date.year == _selectedYear;
     }).toList()..sort((a, b) => b.date.compareTo(a.date));
   }
@@ -96,10 +100,11 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
       double inc = 0, exp = 0;
       for (final e in _entries) {
         if (e.date.year == month.year && e.date.month == month.month) {
-          if (e.type == TransactionType.income)
+          if (e.type == TransactionType.income) {
             inc += e.amount;
-          else
+          } else {
             exp += e.amount;
+          }
         }
       }
       return MonthBar(
@@ -117,11 +122,12 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
       lastDate: DateTime.now(),
       initialDateRange: _dateRange,
     );
-    if (picked != null)
+    if (picked != null) {
       setState(() {
         _dateRange = picked;
         _selectedMonth = null;
       });
+    }
   }
 
   void _clearFilters() => setState(() {
@@ -181,7 +187,6 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
           ],
         ),
       ),
-
       body: TabBarView(
         controller: _tabController,
         children: [
