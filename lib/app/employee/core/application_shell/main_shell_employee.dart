@@ -1,4 +1,3 @@
-// lib/app/employee/presentation/shell/main_shell_employee.dart
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
@@ -13,6 +12,18 @@ class MainShellEmployee extends StatelessWidget {
       activeIcon: Icons.home_rounded,
       label: 'Home',
       path: AppRoutes.employeeHome,
+    ),
+    _NavItem(
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+      label: 'Billing',
+      path: AppRoutes.employeeBilling,
+    ),
+    _NavItem(
+      icon: Icons.payments_outlined,
+      activeIcon: Icons.payments_rounded,
+      label: 'Payments',
+      path: AppRoutes.employeePayment,
     ),
     _NavItem(
       icon: Icons.person_outline_rounded,
@@ -30,7 +41,6 @@ class MainShellEmployee extends StatelessWidget {
     return Scaffold(
       body: child,
 
-      // Notched shape so the FAB punches into the nav bar
       floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push(AppRoutes.employeeQrscanner),
@@ -50,14 +60,16 @@ class MainShellEmployee extends StatelessWidget {
           height: 64,
           child: Row(
             children: [
-              // Left item (Home)
+              // Left two items
               _buildNavItem(context, theme, _navItems[0], location),
-
-              // Center spacer for the FAB notch
-              const Expanded(child: SizedBox()),
-
-              // Right item (Profile)
               _buildNavItem(context, theme, _navItems[1], location),
+
+              // Centre spacer for FAB notch
+              const SizedBox(width: 80),
+
+              // Right two items
+              _buildNavItem(context, theme, _navItems[2], location),
+              _buildNavItem(context, theme, _navItems[3], location),
             ],
           ),
         ),

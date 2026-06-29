@@ -10,6 +10,8 @@ import 'package:water_bill_manager/app/comitee/presentation/home_page.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/employe_billing_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/employee_payment_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
@@ -46,7 +48,7 @@ class AppRouter {
         },
       ),
       GoRoute(
-        // 👈 moved outside ShellRoute
+        // 👈moved outside ShellRoute
         path: AppRoutes.adminAddConsumer,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const AdminAddConsumerPage(),
@@ -77,6 +79,14 @@ class AppRouter {
               final consumer = state.extra as Consumer;
               return ConsumerDetailPage(consumer: consumer);
             },
+          ),
+          GoRoute(
+            path: AppRoutes.employeeBilling,
+            builder: (_, _) => const EmployeeBillingPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.employeePayment,
+            builder: (_, _) => const EmployeePaymentPage(),
           ),
         ],
       ),
