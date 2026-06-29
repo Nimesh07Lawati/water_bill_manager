@@ -20,7 +20,6 @@ class MainShellAdmin extends StatelessWidget {
       label: 'Consumers',
       path: AppRoutes.adminConsumer,
     ),
-    // center gap for FAB — handled in layout, not a real nav item
     _NavItem(
       icon: Icons.account_balance_wallet_outlined,
       activeIcon: Icons.account_balance_wallet_rounded,
@@ -40,39 +39,43 @@ class MainShellAdmin extends StatelessWidget {
     final theme = Theme.of(context);
     final location = GoRouterState.of(context).matchedLocation;
 
-    return Scaffold(
-      body: child,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (!location.startsWith(AppRoutes.adminHome)) {
+          context.go(AppRoutes.adminHome);
+        }
+      },
+      child: Scaffold(
+        body: child,
 
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push(AppRoutes.adminAddConsumer),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: theme.colorScheme.onPrimary,
-        elevation: 4,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.person_add_rounded, size: 26),
-      ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        floatingActionButton: FloatingActionButton(
+          onPressed: () => context.push(AppRoutes.adminAddConsumer),
+          backgroundColor: theme.colorScheme.primary,
+          foregroundColor: theme.colorScheme.onPrimary,
+          elevation: 4,
+          shape: const CircleBorder(),
+          child: const Icon(Icons.person_add_rounded, size: 26),
+        ),
 
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        color: theme.colorScheme.surface,
-        elevation: 0,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              // Left two: Home, Consumers
-              _buildNavItem(context, theme, _navItems[0], location),
-              _buildNavItem(context, theme, _navItems[1], location),
-
-              // Center gap for FAB notch
-              const Expanded(child: SizedBox()),
-
-              // Right two: Finance, Reports
-              _buildNavItem(context, theme, _navItems[2], location),
-              _buildNavItem(context, theme, _navItems[3], location),
-            ],
+        bottomNavigationBar: BottomAppBar(
+          shape: const CircularNotchedRectangle(),
+          notchMargin: 8,
+          color: theme.colorScheme.surface,
+          elevation: 0,
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                _buildNavItem(context, theme, _navItems[0], location),
+                _buildNavItem(context, theme, _navItems[1], location),
+                const Expanded(child: SizedBox()),
+                _buildNavItem(context, theme, _navItems[2], location),
+                _buildNavItem(context, theme, _navItems[3], location),
+              ],
+            ),
           ),
         ),
       ),

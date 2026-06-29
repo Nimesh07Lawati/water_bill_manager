@@ -1,3 +1,4 @@
+// lib/app/employee/presentation/shell/main_shell_employee.dart
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
@@ -38,39 +39,43 @@ class MainShellEmployee extends StatelessWidget {
     final theme = Theme.of(context);
     final location = GoRouterState.of(context).matchedLocation;
 
-    return Scaffold(
-      body: child,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (!location.startsWith(AppRoutes.employeeHome)) {
+          context.go(AppRoutes.employeeHome);
+        }
+      },
+      child: Scaffold(
+        body: child,
 
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push(AppRoutes.employeeQrscanner),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: theme.colorScheme.onPrimary,
-        elevation: 4,
-        shape: const CircleBorder(),
-        child: const Icon(Icons.qr_code_scanner_rounded, size: 28),
-      ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+        floatingActionButton: FloatingActionButton(
+          onPressed: () => context.push(AppRoutes.employeeQrscanner),
+          backgroundColor: theme.colorScheme.primary,
+          foregroundColor: theme.colorScheme.onPrimary,
+          elevation: 4,
+          shape: const CircleBorder(),
+          child: const Icon(Icons.qr_code_scanner_rounded, size: 28),
+        ),
 
-      bottomNavigationBar: BottomAppBar(
-        shape: const CircularNotchedRectangle(),
-        notchMargin: 8,
-        color: theme.colorScheme.surface,
-        elevation: 0,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              // Left two items
-              _buildNavItem(context, theme, _navItems[0], location),
-              _buildNavItem(context, theme, _navItems[1], location),
-
-              // Centre spacer for FAB notch
-              const SizedBox(width: 80),
-
-              // Right two items
-              _buildNavItem(context, theme, _navItems[2], location),
-              _buildNavItem(context, theme, _navItems[3], location),
-            ],
+        bottomNavigationBar: BottomAppBar(
+          shape: const CircularNotchedRectangle(),
+          notchMargin: 8,
+          color: theme.colorScheme.surface,
+          elevation: 0,
+          child: SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                _buildNavItem(context, theme, _navItems[0], location),
+                _buildNavItem(context, theme, _navItems[1], location),
+                const SizedBox(width: 80),
+                _buildNavItem(context, theme, _navItems[2], location),
+                _buildNavItem(context, theme, _navItems[3], location),
+              ],
+            ),
           ),
         ),
       ),
