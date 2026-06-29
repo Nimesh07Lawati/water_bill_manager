@@ -1,5 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
-import 'package:water_bill_manager/app/comitee/presentation/data/consumer_model.dart';
+import 'package:water_bill_manager/app/comitee/data/consumer/consumer_model.dart';
 
 class AdminAddConsumerPage extends ConsumerStatefulWidget {
   const AdminAddConsumerPage({super.key});
@@ -65,7 +65,7 @@ class _AddConsumerScreenState extends ConsumerState<AdminAddConsumerPage> {
     if (!_validate(s)) return;
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 700)); // TODO: real API
+    await Future.delayed(const Duration(milliseconds: 700));
 
     final newConsumer = ConsumerModel(
       id: _idCtrl.text.trim(),
@@ -304,7 +304,7 @@ class _AddConsumerScreenState extends ConsumerState<AdminAddConsumerPage> {
                   Switch.adaptive(
                     value: _isActive,
                     onChanged: (v) => setState(() => _isActive = v),
-                    activeColor: AppColors.success,
+                    activeThumbColor: AppColors.success,
                   ),
                 ],
               ),

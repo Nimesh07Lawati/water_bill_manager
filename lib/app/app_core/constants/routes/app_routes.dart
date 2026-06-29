@@ -19,4 +19,5 @@ abstract class AppRoutes {
   static const adminFinance = '/admin/finance';
   static const adminReports = '/admin/reports';
   static const adminAddConsumer = '/admin/addConsumer';
+  static const adminBillHistory = '/admin/bill-history';
 }

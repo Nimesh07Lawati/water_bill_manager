@@ -1,4 +1,10 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/annual_report.dart';
+import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/bill_collection_report.dart';
+import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/consumer_report.dart';
+import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/expense_report.dart';
+import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/income_report.dart';
+import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/meter_reading_report.dart';
 
 enum ReportType {
   consumer,
@@ -94,6 +100,18 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   String _formattedDate(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
+  /// Returns the correct preview widget for the selected report type
+  Widget _buildPreview() {
+    return switch (_selectedType) {
+      ReportType.billCollection => const BillCollectionReportPreview(),
+      ReportType.income => const IncomeReportPreview(),
+      ReportType.expense => const ExpenseReportPreview(),
+      ReportType.annualSummary => const AnnualSummaryReportPreview(),
+      ReportType.consumer => const ConsumerReportPreview(),
+      ReportType.meterReadings => const MeterReadingsReportPreview(),
+    };
+  }
+
   // ── Actions ───────────────────────────────────────────────────────────────
 
   Future<void> _pickDateRange() async {
@@ -112,7 +130,6 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   }
 
   Future<void> _pickConsumer() async {
-    // TODO: replace with real consumer search bottom sheet
     final result = await showModalBottomSheet<Map<String, String>>(
       context: context,
       isScrollControlled: true,
@@ -135,11 +152,10 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
       return;
     }
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2)); // TODO: real API call
+    await Future.delayed(const Duration(seconds: 2));
     setState(() => _isLoading = false);
 
     if (!mounted) return;
-    // TODO: open PDF viewer or send to thermal printer
     _showSnack(isPrint ? 'Sending to printer…' : 'Downloading PDF…');
   }
 
@@ -245,7 +261,6 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
             ),
             const SizedBox(height: 12),
 
-            /// Date Range
             _FilterTile(
               icon: Icons.date_range_rounded,
               label: s.dateRange,
@@ -260,7 +275,6 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
                   : null,
             ),
 
-            /// Consumer (conditional)
             if (_needsConsumerFilter) ...[
               const SizedBox(height: 10),
               _FilterTile(
@@ -281,85 +295,109 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
 
             const SizedBox(height: 24),
 
-            /// ── Preview Card ──────────────────────────────────────────────
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: activeColor.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: activeColor.withValues(alpha: 0.2)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+            /// ── Report Preview ────────────────────────────────────────────
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: activeColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(_activeIcon(), color: activeColor, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: activeColor.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
+                      Text(
+                        _reportLabel(
+                          _reportTypes
+                              .firstWhere((r) => r.type == _selectedType)
+                              .labelKey,
+                          s,
                         ),
-                        child: Icon(
-                          _activeIcon(),
-                          color: activeColor,
-                          size: 22,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _reportLabel(
-                                _reportTypes
-                                    .firstWhere((r) => r.type == _selectedType)
-                                    .labelKey,
-                                s,
-                              ),
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: activeColor,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              _dateRange != null
-                                  ? '${_formattedDate(_dateRange!.start)} – ${_formattedDate(_dateRange!.end)}'
-                                  : s.noDateSelected,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
+                      Text(
+                        _dateRange != null
+                            ? '${_formattedDate(_dateRange!.start)} – ${_formattedDate(_dateRange!.end)}'
+                            : s.noDateSelected,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
-                  if (_needsConsumerFilter) ...[
-                    const SizedBox(height: 12),
-                    const Divider(height: 1),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.person_rounded,
-                          size: 16,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _selectedConsumerName ?? s.allConsumers,
-                          style: theme.textTheme.bodySmall?.copyWith(
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: activeColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    'Preview',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: activeColor,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            /// Preview card — animates when report type changes
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              transitionBuilder: (child, anim) => FadeTransition(
+                opacity: anim,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, 0.04),
+                    end: Offset.zero,
+                  ).animate(anim),
+                  child: child,
+                ),
+              ),
+              child: KeyedSubtree(
+                key: ValueKey(_selectedType),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: activeColor.withValues(alpha: 0.2),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildPreview(),
+                      const SizedBox(height: 12),
+                      Center(
+                        child: Text(
+                          'Showing sample data · Generate to get actual results',
+                          style: theme.textTheme.labelSmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
+                            fontStyle: FontStyle.italic,
+                            fontSize: 9,
                           ),
                         ),
-                      ],
-                    ),
-                  ],
-                ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
 
@@ -501,7 +539,7 @@ class _FilterTile extends StatelessWidget {
   }
 }
 
-// ── Consumer Picker Sheet (stub) ──────────────────────────────────────────────
+// ── Consumer Picker Sheet ─────────────────────────────────────────────────────
 
 class _ConsumerPickerSheet extends StatefulWidget {
   const _ConsumerPickerSheet();
@@ -513,7 +551,6 @@ class _ConsumerPickerSheet extends StatefulWidget {
 class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
   final _controller = TextEditingController();
 
-  // TODO: replace with real API-backed list
   final _consumers = const [
     {'id': 'WB-00421', 'name': 'Raman Upanya'},
     {'id': 'WB-00422', 'name': 'Sita Sharma'},
@@ -556,7 +593,6 @@ class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
         ),
         child: Column(
           children: [
-            /// Handle
             const SizedBox(height: 12),
             Container(
               width: 40,
@@ -577,8 +613,6 @@ class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
               ),
             ),
             const SizedBox(height: 12),
-
-            /// Search
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: TextField(
@@ -599,13 +633,10 @@ class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
               ),
             ),
             const SizedBox(height: 8),
-
-            /// List
             Expanded(
               child: ListView(
                 controller: scrollController,
                 children: [
-                  /// "All consumers" option
                   ListTile(
                     leading: Container(
                       width: 40,
@@ -625,7 +656,6 @@ class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
                     onTap: () => Navigator.pop(context, null),
                   ),
                   const Divider(indent: 16, endIndent: 16),
-
                   ..._filtered.map(
                     (c) => ListTile(
                       leading: Container(

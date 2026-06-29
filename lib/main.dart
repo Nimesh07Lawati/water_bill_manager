@@ -28,7 +28,7 @@ class MyApp extends ConsumerWidget {
       routerConfig: AppRouter.router,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.dark,
       locale: locale,
       supportedLocales: const [Locale('en'), Locale('ne')],
       localizationsDelegates: const [
