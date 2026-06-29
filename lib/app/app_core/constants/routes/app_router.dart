@@ -5,6 +5,7 @@ import 'package:water_bill_manager/app/comitee/presentation/admin_add_consumer_p
 import 'package:water_bill_manager/app/comitee/presentation/admin_reports_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_consumers_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_finance_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/bill_history_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/home_page.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
@@ -49,6 +50,12 @@ class AppRouter {
         path: AppRoutes.adminAddConsumer,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const AdminAddConsumerPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminBillHistory,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const BillHistoryPage(),
       ),
 
       // ── Employee Shell ─────────────────────────────────────
