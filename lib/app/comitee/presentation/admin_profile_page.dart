@@ -1,5 +1,4 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
-import 'package:water_bill_manager/app/app_core/widgets/app_logout_dialogue.dart';
 
 class AdminProfilePage extends ConsumerWidget {
   const AdminProfilePage({super.key});
