@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/app_core/utility/app_validators.dart';
 import 'package:water_bill_manager/app/employee/core/services/auth_service.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
@@ -28,26 +29,10 @@ class _LoginPageState extends State<LoginScreen> {
   /// AppInput uses its own error display (not Form/FormField),
   /// so we validate manually and drive errorText from state
   bool _validate() {
-    String? emailErr;
-    String? passwordErr;
-
-    final email = _emailController.text.trim();
-    final password = _passwordController.text;
-
-    if (email.isEmpty) {
-      emailErr = 'Required';
-    } else {
-      final isValid = RegExp(
-        r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$',
-      ).hasMatch(email);
-      if (!isValid) emailErr = 'Enter a valid email';
-    }
-
-    if (password.isEmpty) {
-      passwordErr = 'Required';
-    } else if (password.length < 6) {
-      passwordErr = 'Minimum 6 characters';
-    }
+    final emailErr = AppValidators.validateEmail(_emailController.text);
+    final passwordErr = AppValidators.validatePassword(
+      _passwordController.text,
+    );
 
     setState(() {
       _emailError = emailErr;
