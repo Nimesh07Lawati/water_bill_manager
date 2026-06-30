@@ -1,18 +1,19 @@
+import 'package:dio/dio.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/utility/app_validators.dart';
-import 'package:water_bill_manager/app/employee/core/services/auth_service.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/data/model/login_request_model.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginPageState();
+  ConsumerState<LoginScreen> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginScreen> {
+class _LoginPageState extends ConsumerState<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _authService = const AuthService();
 
   bool _obscurePassword = true;
   bool _isLoading = false;
@@ -26,8 +27,6 @@ class _LoginPageState extends State<LoginScreen> {
     super.dispose();
   }
 
-  /// AppInput uses its own error display (not Form/FormField),
-  /// so we validate manually and drive errorText from state
   bool _validate() {
     final emailErr = AppValidators.validateEmail(_emailController.text);
     final passwordErr = AppValidators.validatePassword(
@@ -47,23 +46,44 @@ class _LoginPageState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    final role = await _authService.login(
-      email: _emailController.text,
-      password: _passwordController.text,
-    );
+    try {
+      final repository = ref.read(authRepositoryProvider);
+      final response = await repository.login(
+        LoginRequest(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        ),
+      );
 
-    if (!mounted) return;
-    setState(() => _isLoading = false);
+      if (!mounted) return;
 
-    if (role == 'admin') {
-      context.go(AppRoutes.adminHome);
-    } else if (role == 'employee') {
-      context.go(AppRoutes.employeeHome);
-    } else {
+      // TODO: persist response.token / response.refreshToken
+      // (e.g. flutter_secure_storage) before navigating, so an
+      // AuthInterceptor can attach the token to future requests.
+
+      final role = response.claims.role;
+
+      if (role == 'khaneypani') {
+        context.go(AppRoutes.adminHome);
+      } else if (role == 'meterreader') {
+        context.go(AppRoutes.employeeHome);
+      } else {
+        setState(() {
+          _emailError = ' ';
+          _passwordError = 'Invalid email or password';
+        });
+      }
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final message = e.response?.statusCode == 401
+          ? 'Invalid email or password'
+          : 'Something went wrong. Please try again.';
       setState(() {
         _emailError = ' ';
-        _passwordError = 'Invalid email or password';
+        _passwordError = message;
       });
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -79,8 +99,6 @@ class _LoginPageState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 40),
-
-              /// Top icon
               Center(
                 child: Container(
                   width: 80,
@@ -100,10 +118,7 @@ class _LoginPageState extends State<LoginScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 32),
-
-              /// Title
               Center(
                 child: Column(
                   children: [
@@ -113,7 +128,6 @@ class _LoginPageState extends State<LoginScreen> {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-
                     const SizedBox(height: 6),
                     Text(
                       'Sign in to manage your water bills',
@@ -126,10 +140,7 @@ class _LoginPageState extends State<LoginScreen> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 36),
-
-              /// Email
               AppInput(
                 label: 'Email address',
                 hintText: 'you@example.com',
@@ -143,10 +154,7 @@ class _LoginPageState extends State<LoginScreen> {
                   }
                 },
               ),
-
               const SizedBox(height: 16),
-
-              /// Password
               AppInput(
                 label: 'Password',
                 hintText: '••••••••',
@@ -171,10 +179,7 @@ class _LoginPageState extends State<LoginScreen> {
                       setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
-
               const SizedBox(height: 12),
-
-              /// Forgot password
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
@@ -195,19 +200,13 @@ class _LoginPageState extends State<LoginScreen> {
                   ),
                 ),
               ),
-
               const SizedBox(height: 32),
-
-              /// Login button
               AppButton(
                 label: 'Sign in',
                 onPressed: _isLoading ? null : _login,
                 isLoading: _isLoading,
               ),
-
               const SizedBox(height: 24),
-
-              /// Divider
               Row(
                 children: [
                   Expanded(
@@ -233,9 +232,7 @@ class _LoginPageState extends State<LoginScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 24),
-
               AppButton.outlined(
                 label: 'Continue with Google',
                 onPressed: () {
@@ -247,10 +244,7 @@ class _LoginPageState extends State<LoginScreen> {
                   height: 20,
                 ),
               ),
-
               const SizedBox(height: 40),
-
-              /// Sign up prompt
               Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
