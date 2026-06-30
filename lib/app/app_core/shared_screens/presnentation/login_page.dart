@@ -1,7 +1,6 @@
-import 'package:dio/dio.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 import 'package:water_bill_manager/app/app_core/utility/app_validators.dart';
-import 'package:water_bill_manager/app/app_core/shared_screens/data/model/login_request_model.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -46,44 +45,38 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
 
     setState(() => _isLoading = true);
 
-    try {
-      final repository = ref.read(authRepositoryProvider);
-      final response = await repository.login(
-        LoginRequest(
+    await ref
+        .read(authNotifierProvider.notifier)
+        .login(
           email: _emailController.text.trim(),
           password: _passwordController.text,
-        ),
-      );
+        );
 
-      if (!mounted) return;
+    if (!mounted) return;
+    setState(() => _isLoading = false);
 
-      // TODO: persist response.token / response.refreshToken
-      // (e.g. flutter_secure_storage) before navigating, so an
-      // AuthInterceptor can attach the token to future requests.
+    final state = ref.read(authNotifierProvider);
 
-      final role = response.claims.role;
-
-      if (role == 'khaneypani') {
-        context.go(AppRoutes.adminHome);
-      } else if (role == 'metereader') {
-        context.go(AppRoutes.employeeHome);
-      } else {
+    switch (state) {
+      case AuthAuthenticated(:final session):
+        final role = session.claims.role;
+        if (role == 'khaneypani') {
+          context.go(AppRoutes.adminHome);
+        } else if (role == 'metereader') {
+          context.go(AppRoutes.employeeHome);
+        } else {
+          setState(() {
+            _emailError = ' ';
+            _passwordError = 'Invalid email or password';
+          });
+        }
+      case AuthError(:final message):
         setState(() {
           _emailError = ' ';
-          _passwordError = 'Invalid email or password';
+          _passwordError = message;
         });
-      }
-    } on DioException catch (e) {
-      if (!mounted) return;
-      final message = e.response?.statusCode == 401
-          ? 'Invalid email or password'
-          : 'Something went wrong. Please try again.';
-      setState(() {
-        _emailError = ' ';
-        _passwordError = message;
-      });
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      default:
+        break;
     }
   }
 
