@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:water_bill_manager/app/app_core/shared_screens/login_page.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/login_page.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

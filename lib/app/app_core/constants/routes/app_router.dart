@@ -15,10 +15,10 @@ import 'package:water_bill_manager/app/employee/presentation/screens/employee_pa
 import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
-import 'package:water_bill_manager/app/app_core/shared_screens/login_page.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/login_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/qr_scanner_page.dart';
-import 'package:water_bill_manager/app/app_core/shared_screens/splash_screen.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/splash_screen.dart';
 
 class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
