@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/login_page.dart';
+import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fadeIn;
@@ -30,23 +31,41 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
-
     _fadeIn = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
-
     _slideUp = Tween<Offset>(
       begin: const Offset(0, 0.12),
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
-
     _controller.forward();
 
-    Future.delayed(const Duration(seconds: 3), () {
-      if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
-    });
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    // Run the session check and the minimum splash delay concurrently,
+    // so a fast token check doesn't make the splash feel like it flickers.
+    final results = await Future.wait([
+      ref.read(authNotifierProvider.notifier).restoreSession(),
+      Future.delayed(const Duration(seconds: 2)),
+    ]);
+
+    if (!mounted) return;
+
+    final state = ref.read(authNotifierProvider);
+
+    switch (state) {
+      case AuthAuthenticated(:final session):
+        final role = session.claims.role;
+        if (role == 'khaneypani') {
+          context.go(AppRoutes.adminHome);
+        } else if (role == 'meterreader') {
+          context.go(AppRoutes.employeeHome);
+        } else {
+          context.go(AppRoutes.login);
+        }
+      default:
+        context.go(AppRoutes.login);
+    }
   }
 
   @override
@@ -72,8 +91,6 @@ class _SplashScreenState extends State<SplashScreen>
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Spacer(flex: 3),
-
-                  /// Icon container
                   Container(
                     width: 110,
                     height: 110,
@@ -91,10 +108,7 @@ class _SplashScreenState extends State<SplashScreen>
                       color: Colors.white,
                     ),
                   ),
-
                   const SizedBox(height: 28),
-
-                  /// App name
                   Text(
                     'Water Bill Manager',
                     style: theme.textTheme.headlineSmall?.copyWith(
@@ -104,10 +118,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     textAlign: TextAlign.center,
                   ),
-
                   const SizedBox(height: 10),
-
-                  /// Tagline
                   Text(
                     'Manage your water bills easily',
                     style: theme.textTheme.bodyMedium?.copyWith(
@@ -116,10 +127,7 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                     textAlign: TextAlign.center,
                   ),
-
                   const Spacer(flex: 3),
-
-                  /// Loading indicator
                   SizedBox(
                     width: 22,
                     height: 22,
@@ -130,16 +138,13 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 14),
-
                   Text(
                     'Loading...',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: Colors.white.withOpacity(0.5),
                     ),
                   ),
-
                   const Spacer(flex: 1),
                 ],
               ),
