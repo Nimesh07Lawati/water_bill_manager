@@ -15,7 +15,7 @@ class AdminHomeScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
     final authState = ref.watch(authNotifierProvider);
-    final _userName = switch (authState) {
+    final userName = switch (authState) {
       AuthAuthenticated(:final session) => session.claims.name,
       _ => '',
     };
@@ -58,7 +58,7 @@ class AdminHomeScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                _userName,
+                                userName,
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w500,

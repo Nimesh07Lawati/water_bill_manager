@@ -49,28 +49,28 @@ class ThisMonthSummarySection extends ConsumerWidget {
             children: [
               SummaryRow(
                 label: s.readings,
-                value: '612',
+                value: s.formatNumber(612),
                 icon: Icons.speed_rounded,
                 color: theme.colorScheme.primary,
               ),
               const Divider(height: 20),
               SummaryRow(
                 label: s.billsGenerated,
-                value: '598',
+                value: s.formatNumber(598),
                 icon: Icons.receipt_long_rounded,
                 color: AppColors.success,
               ),
               const Divider(height: 20),
               SummaryRow(
                 label: s.collection,
-                value: 'Rs. 1,24,500',
+                value: s.formatAmount(124500),
                 icon: Icons.payments_rounded,
                 color: Colors.teal,
               ),
               const Divider(height: 20),
               SummaryRow(
                 label: s.pending,
-                value: '50',
+                value: s.formatNumber(50),
                 icon: Icons.pending_actions_rounded,
                 color: AppColors.warning,
               ),

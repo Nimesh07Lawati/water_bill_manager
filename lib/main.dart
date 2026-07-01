@@ -1,18 +1,7 @@
-// main.dart
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_bill_manager/app/app_core/constants/routes/app_router.dart';
-import 'package:water_bill_manager/app/app_core/constants/theme/app_theme.dart';
-import 'package:water_bill_manager/app/app_core/providers/locale_notifiers.dart';
+import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
 void main() {
-  runApp(
-    const ProviderScope(
-      // 👈 wrap everything
-      child: MyApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends ConsumerWidget {
