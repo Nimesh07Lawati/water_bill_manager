@@ -251,14 +251,29 @@ class AppStrings {
   }
 
   /// Formats a currency amount — e.g. 1200 → 'Rs. १,२००'
+  /// Formats a currency amount using Nepali-style grouping (lakh/crore)
+  /// e.g. 124500 → 'Rs. १,२४,५००', 10000000 → 'Rs. १,००,००,०००'
   String formatAmount(num value) {
     final str = value.toStringAsFixed(0);
-    // Add comma separators
-    final withCommas = str.replaceAllMapped(
-      RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
-      (m) => '${m[1]},',
-    );
-    return isNepali ? 'Rs. ${_toNepaliDigits(withCommas)}' : 'Rs. $withCommas';
+    final isNegative = str.startsWith('-');
+    final digits = isNegative ? str.substring(1) : str;
+
+    String withCommas;
+    if (digits.length <= 3) {
+      withCommas = digits;
+    } else {
+      final lastThree = digits.substring(digits.length - 3);
+      var rest = digits.substring(0, digits.length - 3);
+      // Insert a comma every 2 digits from the right on the remaining part
+      rest = rest.replaceAllMapped(
+        RegExp(r'(\d)(?=(\d{2})+(?!\d))'),
+        (m) => '${m[1]},',
+      );
+      withCommas = '$rest,$lastThree';
+    }
+
+    final result = isNegative ? '-$withCommas' : withCommas;
+    return isNepali ? 'Rs. ${_toNepaliDigits(result)}' : 'Rs. $result';
   }
 
   /// Formats a percentage — e.g. 0.75 → '७५%'

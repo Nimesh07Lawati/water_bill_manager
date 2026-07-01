@@ -1,3 +1,5 @@
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
@@ -9,6 +11,11 @@ class HomePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
+    final authState = ref.watch(authNotifierProvider);
+    final userName = switch (authState) {
+      AuthAuthenticated(:final session) => session.claims.name,
+      _ => '',
+    };
 
     return Scaffold(
       body: SafeArea(
@@ -50,7 +57,7 @@ class HomePage extends ConsumerWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Raman Raghav',
+                                userName,
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w500,

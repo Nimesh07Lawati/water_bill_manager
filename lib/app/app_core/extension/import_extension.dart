@@ -11,3 +11,6 @@ export 'package:water_bill_manager/app/app_core/constants/theme/app_strings.dart
 export 'package:water_bill_manager/app/app_core/providers/locale_notifiers.dart';
 export 'package:water_bill_manager/app/app_core/widgets/app_button.dart';
 export 'package:water_bill_manager/app/app_core/widgets/app_logout_dialogue.dart';
+export 'package:water_bill_manager/app/app_core/constants/routes/app_router.dart';
+export 'package:water_bill_manager/app/app_core/constants/theme/app_theme.dart';
+export 'package:flutter_localizations/flutter_localizations.dart';

@@ -263,7 +263,7 @@ class _EmployeeBillingPageState extends State<EmployeeBillingPage> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               sliver: SliverList.separated(
                 itemCount: _bills.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (_, i) {
                   final b = _bills[i];
                   final (label, color, icon) = _statusMeta(b.status);

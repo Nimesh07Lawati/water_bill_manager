@@ -6,7 +6,7 @@ import 'package:water_bill_manager/app/comitee/presentation/admin_reports_page.d
 import 'package:water_bill_manager/app/comitee/presentation/admin_consumers_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_finance_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/bill_history_page.dart';
-import 'package:water_bill_manager/app/comitee/presentation/home_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/admin_home_page.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';

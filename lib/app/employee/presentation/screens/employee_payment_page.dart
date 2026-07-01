@@ -254,7 +254,7 @@ class _EmployeePaymentPageState extends State<EmployeePaymentPage> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               sliver: SliverList.separated(
                 itemCount: _payments.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (_, i) {
                   final p = _payments[i];
                   final color = _methodColor(p.method);

@@ -1,4 +1,6 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_profile_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/month_summary.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/quick_actions.dart';
@@ -12,6 +14,11 @@ class AdminHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
+    final authState = ref.watch(authNotifierProvider);
+    final userName = switch (authState) {
+      AuthAuthenticated(:final session) => session.claims.name,
+      _ => '',
+    };
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -51,7 +58,7 @@ class AdminHomeScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Jalayan Kanya WUSC',
+                                userName,
                                 style: theme.textTheme.titleLarge?.copyWith(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w500,
