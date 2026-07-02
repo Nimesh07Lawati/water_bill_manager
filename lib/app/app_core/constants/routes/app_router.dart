@@ -15,7 +15,7 @@ import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/employe_billing_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/employee_payment_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/employee_profile_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';

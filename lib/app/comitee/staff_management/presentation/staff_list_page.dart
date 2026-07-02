@@ -1,10 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:water_bill_manager/app/app_core/network/failure.dart'; // update path
-import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/comitee/staff_management/data/model/staff_model.dart';
 import 'package:water_bill_manager/app/comitee/staff_management/presentation/staff_list_provider.dart'; // update path
+import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
 class StaffListScreen extends ConsumerStatefulWidget {
   const StaffListScreen({super.key});
@@ -46,7 +42,6 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final staffListAsync = ref.watch(staffListProvider);
 
     return Scaffold(
