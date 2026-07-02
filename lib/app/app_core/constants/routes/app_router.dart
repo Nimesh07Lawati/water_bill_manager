@@ -18,7 +18,7 @@ import 'package:water_bill_manager/app/employee/presentation/screens/employee_pa
 import 'package:water_bill_manager/app/employee/presentation/screens/employee_profile_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/employee_home_page.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/login_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/qr_scanner_page.dart';
@@ -95,7 +95,7 @@ class AppRouter {
         routes: [
           GoRoute(
             path: AppRoutes.employeeHome,
-            builder: (_, _) => const HomePage(),
+            builder: (_, _) => const EmployeeHomePage(),
           ),
           GoRoute(
             path: AppRoutes.employeeConsumer,

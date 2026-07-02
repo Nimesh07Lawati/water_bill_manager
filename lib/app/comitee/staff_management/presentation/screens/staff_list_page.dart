@@ -16,6 +16,7 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    Future.microtask(() => ref.read(staffListProvider.notifier).refresh());
   }
 
   @override

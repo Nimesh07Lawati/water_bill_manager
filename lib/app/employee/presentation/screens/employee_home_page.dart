@@ -3,8 +3,8 @@ import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/pro
 import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
-class HomePage extends ConsumerWidget {
-  const HomePage({super.key});
+class EmployeeHomePage extends ConsumerWidget {
+  const EmployeeHomePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
