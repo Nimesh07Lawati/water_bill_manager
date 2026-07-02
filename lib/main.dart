@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
 
 void main() {
   runApp(const ProviderScope(child: MyApp()));
@@ -10,6 +11,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
+    final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
       title: 'Water Bill Manager',
@@ -17,7 +19,7 @@ class MyApp extends ConsumerWidget {
       routerConfig: AppRouter.router,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.dark,
+      themeMode: themeMode,
       locale: locale,
       supportedLocales: const [Locale('en'), Locale('ne')],
       localizationsDelegates: const [
