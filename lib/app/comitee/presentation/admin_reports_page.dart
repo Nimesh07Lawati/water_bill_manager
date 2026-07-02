@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/annual_report.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/bill_collection_report.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/consumer_report.dart';
@@ -160,9 +161,7 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   }
 
   void _showSnack(String msg) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(msg)));
+    SnackbarService.showTop(context, msg);
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
@@ -407,37 +406,18 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
             if (_isLoading)
               Center(child: CircularProgressIndicator(color: activeColor))
             else ...[
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => _generateReport(isPrint: false),
-                  icon: const Icon(Icons.picture_as_pdf_rounded),
-                  label: Text(s.downloadPdf),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: activeColor,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
+              AppButton(
+                label: s.downloadPdf,
+                icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
+                color: activeColor,
+                onPressed: () => _generateReport(isPrint: false),
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _generateReport(isPrint: true),
-                  icon: const Icon(Icons.print_rounded),
-                  label: Text(s.printReport),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: activeColor,
-                    side: BorderSide(color: activeColor),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
+              AppButton.outlined(
+                label: s.printReport,
+                icon: const Icon(Icons.print_rounded, size: 20),
+                color: activeColor,
+                onPressed: () => _generateReport(isPrint: true),
               ),
             ],
           ],

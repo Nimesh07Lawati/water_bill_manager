@@ -9,6 +9,7 @@ class AppButton extends StatelessWidget {
   final AppButtonVariant variant;
   final Widget? icon;
   final double verticalPadding;
+  final Color? color; // NEW
 
   const AppButton({
     super.key,
@@ -18,6 +19,7 @@ class AppButton extends StatelessWidget {
     this.variant = AppButtonVariant.filled,
     this.icon,
     this.verticalPadding = 16,
+    this.color, // NEW
   });
 
   const AppButton.outlined({
@@ -27,14 +29,18 @@ class AppButton extends StatelessWidget {
     this.isLoading = false,
     this.icon,
     this.verticalPadding = 14,
+    this.color, // NEW
   }) : variant = AppButtonVariant.outlined;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final effectiveColor = color ?? theme.colorScheme.primary;
 
     final buttonStyle = variant == AppButtonVariant.filled
         ? ElevatedButton.styleFrom(
+            backgroundColor: color != null ? effectiveColor : null,
+            foregroundColor: color != null ? theme.colorScheme.onPrimary : null,
             padding: EdgeInsets.symmetric(vertical: verticalPadding),
             textStyle: const TextStyle(
               fontSize: 15,
@@ -42,9 +48,12 @@ class AppButton extends StatelessWidget {
             ),
           )
         : OutlinedButton.styleFrom(
+            foregroundColor: color != null ? effectiveColor : null,
             padding: EdgeInsets.symmetric(vertical: verticalPadding),
             side: BorderSide(
-              color: theme.colorScheme.outline.withValues(alpha: 0.3),
+              color: color != null
+                  ? effectiveColor
+                  : theme.colorScheme.outline.withValues(alpha: 0.3),
             ),
             textStyle: const TextStyle(
               fontSize: 14,
@@ -60,8 +69,10 @@ class AppButton extends StatelessWidget {
               strokeWidth: 2.5,
               valueColor: AlwaysStoppedAnimation<Color>(
                 variant == AppButtonVariant.filled
-                    ? theme.colorScheme.onPrimary
-                    : theme.colorScheme.primary,
+                    ? (color != null
+                          ? theme.colorScheme.onPrimary
+                          : theme.colorScheme.onPrimary)
+                    : effectiveColor,
               ),
             ),
           )

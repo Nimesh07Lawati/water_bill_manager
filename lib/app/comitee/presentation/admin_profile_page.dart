@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
 
 class AdminProfilePage extends ConsumerWidget {
   const AdminProfilePage({super.key});
@@ -9,6 +10,13 @@ class AdminProfilePage extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final locale = ref.watch(localeProvider);
     final isNepali = locale.languageCode == 'ne';
+
+    final themeMode = ref.watch(themeModeProvider);
+    final isDarkMode = themeMode == ThemeMode.dark
+        ? true
+        : themeMode == ThemeMode.light
+        ? false
+        : theme.brightness == Brightness.dark; // fallback for "system"
 
     return Scaffold(
       appBar: AppBar(
@@ -312,6 +320,109 @@ class AdminProfilePage extends ConsumerWidget {
                                 ? FontWeight.bold
                                 : FontWeight.normal,
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            /// ── Theme Toggle Section ──────────────────────────────────
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      isDarkMode
+                          ? Icons.dark_mode_rounded
+                          : Icons.light_mode_rounded,
+                      color: theme.colorScheme.primary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Theme Preference',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
+                        Text(
+                          isDarkMode ? 'Dark' : 'Light',
+                          style: TextStyle(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: Colors.grey.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.light_mode_rounded,
+                          size: 16,
+                          color: !isDarkMode
+                              ? theme.colorScheme.primary
+                              : Colors.grey,
+                        ),
+                        Transform.scale(
+                          scale: 0.75,
+                          child: Switch(
+                            value: isDarkMode,
+                            onChanged: (_) {
+                              ref.read(themeModeProvider.notifier).toggle();
+                            },
+                            activeThumbColor: Colors.white,
+                            activeTrackColor: theme.colorScheme.primary
+                                .withValues(alpha: 0.5),
+                            inactiveThumbColor: Colors.white,
+                            inactiveTrackColor: Colors.grey.withValues(
+                              alpha: 0.3,
+                            ),
+                          ),
+                        ),
+                        Icon(
+                          Icons.dark_mode_rounded,
+                          size: 16,
+                          color: isDarkMode
+                              ? theme.colorScheme.primary
+                              : Colors.grey,
                         ),
                       ],
                     ),
