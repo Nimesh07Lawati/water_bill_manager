@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/staff_management/data/data_source/staff_repo.dart';
 import 'package:water_bill_manager/app/comitee/staff_management/data/model/add_staff_request.dart'; // update path
 
@@ -147,16 +148,20 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
     result.fold(
       (failure) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(failure.message)));
+        SnackbarService.showTop(
+          context,
+          failure.message,
+          icon: Icons.error_outline_rounded,
+          backgroundColor: Colors.red.shade600,
+        );
       },
       (staff) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(content: Text('${staff.fullName} added successfully')),
-          );
+        SnackbarService.showTop(
+          context,
+          '${staff.fullName} added successfully',
+          icon: Icons.check_circle_outline_rounded,
+          backgroundColor: Colors.green.shade600,
+        );
         context.pop(
           true,
         ); // pop with a result the list screen can use to refresh

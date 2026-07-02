@@ -88,12 +88,7 @@ class HomePage extends ConsumerWidget {
                         /// ── Profile Avatar (Tappable) ─────────────────
                         GestureDetector(
                           onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const ProfilePage(),
-                              ),
-                            );
+                            context.push(AppRoutes.employeeProfile);
                           },
                           child: Container(
                             width: 72,
