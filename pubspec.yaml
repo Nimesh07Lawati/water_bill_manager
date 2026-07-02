@@ -23,6 +23,8 @@ dependencies:
   jwt_decoder: ^2.0.1
   flutter_secure_storage: ^10.3.1
   shared_preferences: ^2.5.5
+  fpdart: ^1.2.0
+  nepali_date_picker: ^7.0.1
   
 
 dev_dependencies:

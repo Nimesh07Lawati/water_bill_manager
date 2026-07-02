@@ -2,16 +2,20 @@ import 'package:water_bill_manager/app/app_core/extension/import_extension.dart'
     hide Consumer;
 import 'package:water_bill_manager/app/comitee/core/application_shell/main_shell_comitee.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_add_consumer_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/admin_profile_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_reports_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_consumers_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_finance_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/bill_history_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_home_page.dart';
+import 'package:water_bill_manager/app/comitee/staff_management/presentation/admin_add_staff_page.dart';
+import 'package:water_bill_manager/app/comitee/staff_management/presentation/staff_list_page.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/employe_billing_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/employee_payment_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
@@ -58,6 +62,30 @@ class AppRouter {
         parentNavigatorKey:
             _rootNavigatorKey, // ← this is the key, keeps it outside the shell
         builder: (_, _) => const BillHistoryPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminAddStaff,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const AddStaffScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminStaffList,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const StaffListScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminProfile,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const AdminProfilePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.employeeProfile,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const EmployeeProfilePage(),
       ),
 
       // ── Employee Shell ─────────────────────────────────────
@@ -112,7 +140,7 @@ class AppRouter {
             path: AppRoutes.adminReports,
             builder: (_, _) => const AdminReportScreen(),
           ),
-          // 👆 adminAddConsumer removed from here
+          //  adminAddConsumer removed from here
         ],
       ),
     ],

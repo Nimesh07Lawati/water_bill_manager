@@ -53,9 +53,7 @@ class QuickActionsSection extends ConsumerWidget {
               icon: Icons.manage_accounts_rounded,
               label: s.employees,
               color: Colors.indigo,
-              onTap: () {
-                // TODO: navigate to employee management
-              },
+              onTap: () => context.push(AppRoutes.adminAddStaff),
             ),
           ],
         ),

@@ -6,6 +6,7 @@ abstract class AppRoutes {
 
   // Employee shell
   static const employeeShell = '/employee';
+  static const employeeProfile = '/employee/profile';
   static const employeeHome = '/employee/home';
   static const employeeConsumer = '/employee/consumerPage';
   static const employeeConsumerDetails = '/employee/consumerDetailPage';
@@ -16,10 +17,13 @@ abstract class AppRoutes {
 
   // comitee shell
   static const adminShell = '/admin';
+  static const adminProfile = '/admin/profile';
   static const adminHome = '/admin/home';
   static const adminConsumer = '/admin/consumers';
   static const adminFinance = '/admin/finance';
   static const adminReports = '/admin/reports';
   static const adminAddConsumer = '/admin/addConsumer';
   static const adminBillHistory = '/admin/bill-history';
+  static const adminAddStaff = '/admin/add-staff';
+  static const adminStaffList = '/admin/staff-list';
 }

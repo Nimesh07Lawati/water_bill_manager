@@ -78,141 +78,6 @@ class AdminProfilePage extends ConsumerWidget {
                       color: Colors.white.withValues(alpha: 0.85),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: const Text(
-                      'Admin ID: ADM-001',
-                      style: TextStyle(color: Colors.white, fontSize: 12),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      _buildAdminBadge(
-                        context,
-                        icon: Icons.business_center_rounded,
-                        label: 'WUSC',
-                      ),
-                      const SizedBox(width: 8),
-                      _buildAdminBadge(
-                        context,
-                        icon: Icons.verified_rounded,
-                        label: 'Verified',
-                        color: Colors.greenAccent,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildAdminBadge(
-                        context,
-                        icon: Icons.security_rounded,
-                        label: 'Admin',
-                        color: Colors.amberAccent,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            /// ── Admin Statistics ──────────────────────────────────────
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.12),
-                ),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _AdminStatItem(
-                          label: s.totalConsumers,
-                          value: '648',
-                          icon: Icons.people_rounded,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 40,
-                        color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                      ),
-                      Expanded(
-                        child: _AdminStatItem(
-                          label: s.totalBillCollection,
-                          value: 'Rs. 1.24L',
-                          icon: Icons.receipt_long_rounded,
-                          color: Colors.teal,
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 40,
-                        color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                      ),
-                      Expanded(
-                        child: _AdminStatItem(
-                          label: s.pendingDues,
-                          value: 'Rs. 18,400',
-                          icon: Icons.warning_amber_rounded,
-                          color: AppColors.warning,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _AdminStatItem(
-                          label: s.totalEmployees,
-                          value: '12',
-                          icon: Icons.people_outline_rounded,
-                          color: Colors.indigo,
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 40,
-                        color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                      ),
-                      Expanded(
-                        child: _AdminStatItem(
-                          label: s.monthlyIncome,
-                          value: 'Rs. 1,24,500',
-                          icon: Icons.trending_up_rounded,
-                          color: AppColors.success,
-                        ),
-                      ),
-                      Container(
-                        width: 1,
-                        height: 40,
-                        color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                      ),
-                      Expanded(
-                        child: _AdminStatItem(
-                          label: s.monthlyExpense,
-                          value: 'Rs. 42,300',
-                          icon: Icons.trending_down_rounded,
-                          color: Colors.orange,
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
@@ -455,25 +320,10 @@ class AdminProfilePage extends ConsumerWidget {
               title: s.manageEmployees,
               subtitle: s.viewAndManageEmployees,
               onTap: () {
-                // TODO: Navigate to employee management
+                context.push(AppRoutes.adminStaffList);
               },
             ),
-            _AdminSettingTile(
-              icon: Icons.qr_code_scanner_rounded,
-              title: s.qrGenerator,
-              subtitle: s.generateQRCodesForConsumers,
-              onTap: () {
-                // TODO: Navigate to QR generator
-              },
-            ),
-            _AdminSettingTile(
-              icon: Icons.bar_chart_rounded,
-              title: s.viewReports,
-              subtitle: s.accessAllReportsAndAnalytics,
-              onTap: () {
-                // TODO: Navigate to reports
-              },
-            ),
+
             _AdminSettingTile(
               icon: Icons.notifications_outlined,
               title: s.notifications,
@@ -502,87 +352,10 @@ class AdminProfilePage extends ConsumerWidget {
                 }
               },
             ),
+            const SizedBox(height: 24),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildAdminBadge(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    Color? color,
-  }) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            icon,
-            size: 14,
-            color: color ?? Colors.white.withValues(alpha: 0.8),
-          ),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: Colors.white.withValues(alpha: 0.9),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AdminStatItem extends StatelessWidget {
-  const _AdminStatItem({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 14, color: color),
-            const SizedBox(width: 4),
-            Text(
-              value,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
     );
   }
 }

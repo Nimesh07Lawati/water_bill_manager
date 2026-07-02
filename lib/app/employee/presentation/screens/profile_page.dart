@@ -1,7 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
-class ProfilePage extends ConsumerWidget {
-  const ProfilePage({super.key});
+class EmployeeProfilePage extends ConsumerWidget {
+  const EmployeeProfilePage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

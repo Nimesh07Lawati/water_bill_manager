@@ -90,12 +90,7 @@ class AdminHomeScreen extends ConsumerWidget {
                         GestureDetector(
                           onTap: () {
                             // Navigate to admin profile page
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const AdminProfilePage(),
-                              ),
-                            );
+                            context.push(AppRoutes.adminProfile);
                           },
                           child: Container(
                             width: 72,
