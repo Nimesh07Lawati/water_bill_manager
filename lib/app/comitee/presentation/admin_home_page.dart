@@ -1,7 +1,6 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
-import 'package:water_bill_manager/app/comitee/presentation/admin_profile_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/month_summary.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/quick_actions.dart';
 import 'package:water_bill_manager/app/comitee/presentation/widgets/recent_activities.dart';

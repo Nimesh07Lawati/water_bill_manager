@@ -1,6 +1,5 @@
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/employee_profile_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
