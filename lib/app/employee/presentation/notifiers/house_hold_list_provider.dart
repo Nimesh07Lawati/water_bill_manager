@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_bill_manager/app/app_core/network/failure.dart'; // update path // update path
 import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_state.dart';
 
@@ -72,10 +71,4 @@ class HouseholdListNotifier extends AsyncNotifier<HouseholdListState> {
       },
     );
   }
-}
-
-/// Exposes the current Failure message when the whole list errors out,
-/// for convenience in the UI's error state.
-extension FailureMessage on Failure {
-  String get displayMessage => message;
 }
