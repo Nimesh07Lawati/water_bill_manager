@@ -8,17 +8,21 @@ import 'package:water_bill_manager/app/comitee/presentation/admin_consumers_page
 import 'package:water_bill_manager/app/comitee/presentation/admin_finance_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/bill_history_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_home_page.dart';
-import 'package:water_bill_manager/app/comitee/staff_management/presentation/admin_add_staff_page.dart';
-import 'package:water_bill_manager/app/comitee/staff_management/presentation/staff_list_page.dart';
+import 'package:water_bill_manager/app/comitee/staff_management/presentation/screens/admin_add_staff_page.dart';
+import 'package:water_bill_manager/app/comitee/staff_management/presentation/screens/staff_list_page.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/add_house_hold_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/add_meter_reading.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/employe_billing_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/employee_payment_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/profile_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/see_meter_reading.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employe_billing_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employee_payment_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employee_profile_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/view_households.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/home_page.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employee_home_page.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/login_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/qr_scanner_page.dart';
@@ -87,6 +91,30 @@ class AppRouter {
             _rootNavigatorKey, // ← this is the key, keeps it outside the shell
         builder: (_, _) => const EmployeeProfilePage(),
       ),
+      GoRoute(
+        path: AppRoutes.employeeViewHousehold,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const ViewHouseholdsPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.employeeMeterReadingList,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const MeterReadingList(),
+      ),
+      GoRoute(
+        path: AppRoutes.employeeAddMeterReading,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const AddMeterReadingPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.employeeAddHousehold,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const AddHouseholdPage(),
+      ),
 
       // ── Employee Shell ─────────────────────────────────────
       ShellRoute(
@@ -95,7 +123,7 @@ class AppRouter {
         routes: [
           GoRoute(
             path: AppRoutes.employeeHome,
-            builder: (_, _) => const HomePage(),
+            builder: (_, _) => const EmployeeHomePage(),
           ),
           GoRoute(
             path: AppRoutes.employeeConsumer,

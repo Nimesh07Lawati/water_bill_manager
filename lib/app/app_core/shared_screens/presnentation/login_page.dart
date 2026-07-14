@@ -62,7 +62,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
         final role = session.claims.role;
         if (role == 'khaneypani') {
           context.go(AppRoutes.adminHome);
-        } else if (role == 'metereader') {
+        } else if (role == 'meteruser') {
           context.go(AppRoutes.employeeHome);
         } else {
           setState(() {
