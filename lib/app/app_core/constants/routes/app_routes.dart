@@ -14,6 +14,10 @@ abstract class AppRoutes {
   static const employeeCreateBill = '/employee/createBill';
   static const employeeBilling = '/employee/billing';
   static const employeePayment = '/employee/payment';
+  static const employeeAddMeterReading = '/employee/addMeterReading';
+  static const employeeAddHousehold = '/employee/addHousehold';
+  static const employeeViewHousehold = '/employee/viewHousehold';
+  static const employeeMeterReadingList = '/employee/consumerMeterReadingList';
 
   // comitee shell
   static const adminShell = '/admin';

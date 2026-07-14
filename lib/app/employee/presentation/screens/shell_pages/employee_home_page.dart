@@ -2,6 +2,7 @@ import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/pro
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/employee/presentation/widgets/quick_action_items.dart';
 
 class EmployeeHomePage extends ConsumerWidget {
   const EmployeeHomePage({super.key});
@@ -114,6 +115,52 @@ class EmployeeHomePage extends ConsumerWidget {
               ),
 
               const SizedBox(height: 20),
+              const SizedBox(height: 20),
+
+              /// ── Quick Actions ─────────────────────────────────────────
+              Text(
+                s.quickActions,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              const SizedBox(height: 12),
+              QuickActionsGrid(
+                actions: <QuickActionItem>[
+                  QuickActionItem(
+                    icon: Icons.person_add_alt_1_rounded,
+                    label: "add Household",
+                    color: theme.colorScheme.primary,
+                    onTap: () => {context.push(AppRoutes.employeeAddHousehold)},
+                  ),
+                  QuickActionItem(
+                    icon: Icons.groups_rounded,
+                    label: "view Household",
+                    color: AppColors.success,
+                    onTap: () => {
+                      context.push(AppRoutes.employeeViewHousehold),
+                    },
+                  ),
+                  QuickActionItem(
+                    icon: Icons.speed_rounded,
+                    label: "add Meter Reading",
+                    color: AppColors.warning,
+                    onTap: () => {
+                      context.push(AppRoutes.employeeAddMeterReading),
+                    },
+                  ),
+                  QuickActionItem(
+                    icon: Icons.receipt_long_rounded,
+                    label: "view Meter Reading",
+                    color: theme.colorScheme.secondary,
+                    onTap: () => {
+                      context.push(AppRoutes.employeeMeterReadingList),
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
 
               /// ── Today's Stats ─────────────────────────────────────────
               Text(
