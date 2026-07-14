@@ -1,5 +1,4 @@
 import 'package:water_bill_manager/app/app_core/widgets/app_bottom_sheet.dart';
-import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 
@@ -74,22 +73,27 @@ class _ScanBillPageState extends State<QrScannerPage>
         },
         onConfirm: () {
           Navigator.pop(context);
-          _openCreateBill(data);
+          _openMeterReading(data);
         },
       ),
     );
   }
 
-  void _openCreateBill(String rawJson) {
-    Map<String, dynamic> parsed;
-    try {
-      parsed = jsonDecode(rawJson) as Map<String, dynamic>;
-    } catch (_) {
-      // Not valid JSON — show error and allow rescan
+  /// The QR encodes the full API URL used to fetch a household's meter
+  /// reading, e.g.
+  /// ".../KhaneyPaniHouseHolds/MeterReading?HouseHoldId=<uuid>".
+  /// We don't call that URL directly — we just pull the id out of it and
+  /// let the app's own repository fetch the reading, so it goes through
+  /// the normal auth headers / base URL / error handling.
+  void _openMeterReading(String rawValue) {
+    final uri = Uri.tryParse(rawValue);
+    final householdId = uri?.queryParameters['HouseHoldId'];
+
+    if (uri == null || householdId == null || householdId.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Invalid QR code. Please scan a valid bill QR.'),
+          content: Text('Invalid QR code. Please scan a valid household QR.'),
         ),
       );
       setState(() => _hasScanned = false);
@@ -101,13 +105,8 @@ class _ScanBillPageState extends State<QrScannerPage>
     context.pop(); // pop scanner page
 
     context.push(
-      AppRoutes.employeeCreateBill,
-      extra: CreateBillArgs(
-        customerName: parsed['customerName'] as String?,
-        meterNumber: parsed['meterNumber'] as String?,
-        billMonth: parsed['billMonth'] as String?,
-        previousReading: parsed['previousReading'] as int?,
-      ),
+      AppRoutes.employeeMeterReadingList, // update to your actual route name
+      extra: householdId,
     );
   }
 

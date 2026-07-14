@@ -99,9 +99,11 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.employeeMeterReadingList,
-        parentNavigatorKey:
-            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
-        builder: (_, _) => const MeterReadingList(),
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final householdId = state.extra as String? ?? '';
+          return MeterReadingList(householdId: householdId);
+        },
       ),
       GoRoute(
         path: AppRoutes.employeeAddMeterReading,

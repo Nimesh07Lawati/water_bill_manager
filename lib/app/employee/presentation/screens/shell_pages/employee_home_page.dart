@@ -154,9 +154,7 @@ class EmployeeHomePage extends ConsumerWidget {
                     icon: Icons.receipt_long_rounded,
                     label: "view Meter Reading",
                     color: theme.colorScheme.secondary,
-                    onTap: () => {
-                      context.push(AppRoutes.employeeMeterReadingList),
-                    },
+                    onTap: () => {},
                   ),
                 ],
               ),
