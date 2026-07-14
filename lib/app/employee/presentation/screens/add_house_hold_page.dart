@@ -1,5 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/employee/data/model/add_house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart'; // update path to wherever you place household_repo.dart
 
 class AddHouseholdPage extends ConsumerStatefulWidget {
   const AddHouseholdPage({super.key});
@@ -72,7 +74,6 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
     if (!_validate(s)) return;
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
 
     final newHousehold = AddHouseholdRequest(
       consumerName: _nameCtrl.text.trim(),
@@ -88,10 +89,32 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
       registrationDate: _registrationDateCtrl.text.trim(),
     );
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      context.pop(newHousehold);
-    }
+    final result = await ref
+        .read(householdRepositoryProvider)
+        .addHousehold(newHousehold);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    result.fold(
+      (failure) {
+        SnackbarService.showTop(
+          context,
+          failure.message,
+          icon: Icons.error_outline_rounded,
+          backgroundColor: Colors.red.shade600,
+        );
+      },
+      (_) {
+        SnackbarService.showTop(
+          context,
+          '${newHousehold.consumerName} added successfully',
+          icon: Icons.check_circle_outline_rounded,
+          backgroundColor: Colors.green.shade600,
+        );
+        context.pop(newHousehold);
+      },
+    );
   }
 
   @override
