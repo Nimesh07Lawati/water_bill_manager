@@ -1,0 +1,55 @@
+import 'package:fpdart/fpdart.dart';
+import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/network/api_client.dart';
+import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
+import 'package:water_bill_manager/app/employee/data/model/add_house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
+
+abstract class HouseholdRepository {
+  /// Fetches a paginated list of households, optionally filtered by [search].
+  Future<Either<Failure, HouseholdData>> getHouseholdList({
+    int pageIndex = 1,
+    int pageSize = 10,
+    String? search,
+  });
+
+  /// Creates a new household/consumer record.
+  Future<Either<Failure, bool>> addHousehold(AddHouseholdRequest request);
+}
+
+final householdRepositoryProvider = Provider<HouseholdRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return HouseholdRepositoryImpl(apiClient);
+});
+
+class HouseholdRepositoryImpl implements HouseholdRepository {
+  final ApiClient _apiClient;
+  const HouseholdRepositoryImpl(this._apiClient);
+
+  @override
+  Future<Either<Failure, HouseholdData>> getHouseholdList({
+    int pageIndex = 1,
+    int pageSize = 10,
+    String? search,
+  }) {
+    return _apiClient.get<HouseholdData>(
+      ApiConstants.filterHousehold, // add this key to ApiConstants
+      queryParameters: {
+        'PageIndex': pageIndex,
+        'PageSize': pageSize,
+        if (search != null && search.isNotEmpty) 'Search': search,
+      },
+      parser: (data) =>
+          HouseholdData.fromJson(data['Data'] as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, bool>> addHousehold(AddHouseholdRequest request) {
+    return _apiClient.post<bool>(
+      ApiConstants.addHousehold, // add this key to ApiConstants
+      data: request.toJson(),
+      parser: (data) => true,
+    );
+  }
+}
