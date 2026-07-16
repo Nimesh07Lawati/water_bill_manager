@@ -21,6 +21,32 @@ final householdRepositoryProvider = Provider<HouseholdRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   return HouseholdRepositoryImpl(apiClient);
 });
+final householdByIdProvider = FutureProvider.family<HouseholdItem?, String>((
+  ref,
+  householdId,
+) async {
+  final repo = ref.watch(householdRepositoryProvider);
+
+  Future<HouseholdItem?> findIn(Either<Failure, HouseholdData> result) async {
+    return result.fold(
+      (_) => null,
+      (data) => data.items
+          .where((HouseholdItem item) => item.id == householdId)
+          .firstOrNull,
+    );
+  }
+
+  final searched = await repo.getHouseholdList(
+    pageSize: 5,
+    search: householdId,
+  );
+  final match = await findIn(searched);
+  if (match != null) return match;
+
+  // Fallback: search didn't hit on id, pull a bigger unfiltered page.
+  final all = await repo.getHouseholdList(pageSize: 200);
+  return findIn(all);
+});
 
 class HouseholdRepositoryImpl implements HouseholdRepository {
   final ApiClient _apiClient;

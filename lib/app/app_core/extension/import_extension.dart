@@ -16,3 +16,4 @@ export 'package:water_bill_manager/app/app_core/constants/theme/app_theme.dart';
 export 'package:flutter_localizations/flutter_localizations.dart';
 export 'package:nepali_date_picker/nepali_date_picker.dart';
 export 'package:water_bill_manager/app/app_core/network/failure.dart';
+export 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';

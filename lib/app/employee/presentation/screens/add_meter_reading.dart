@@ -1,14 +1,20 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/staff_management/data/data_source/staff_repo.dart'; // update path
-import 'package:water_bill_manager/app/comitee/staff_management/data/model/staff_model.dart'; // update path// update path
+import 'package:water_bill_manager/app/comitee/staff_management/data/model/staff_model.dart'; // update path
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/data/model/meter_reading_model.dart';
 import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
 import 'package:water_bill_manager/app/employee/data/repo/meter_reading_repo.dart'; // update path
+import 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
 
 class AddMeterReadingPage extends ConsumerStatefulWidget {
-  const AddMeterReadingPage({super.key});
+  const AddMeterReadingPage({super.key, this.prefill});
+
+  /// When set (arrived here via QR scan), the household is pre-selected
+  /// and locked, and the previous reading is pre-filled from the last
+  /// recorded reading for that household.
+  final MeterReadingPrefill? prefill;
 
   @override
   ConsumerState<AddMeterReadingPage> createState() =>
@@ -34,6 +40,10 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
 
   bool _isSubmitting = false;
 
+  /// True when the household came in pre-locked from a QR scan — the
+  /// picker is disabled and previous reading is read-only in that case.
+  bool get _householdLocked => widget.prefill != null;
+
   double get _consumption {
     final prev = double.tryParse(_previousReadingCtrl.text.trim()) ?? 0;
     final curr = double.tryParse(_currentReadingCtrl.text.trim()) ?? 0;
@@ -46,6 +56,12 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
     super.initState();
     _previousReadingCtrl.addListener(() => setState(() {}));
     _currentReadingCtrl.addListener(() => setState(() {}));
+
+    final prefill = widget.prefill;
+    if (prefill != null) {
+      _selectedHousehold = prefill.household;
+      _previousReadingCtrl.text = prefill.previousReading.toStringAsFixed(0);
+    }
   }
 
   @override
@@ -80,6 +96,8 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
   }
 
   Future<void> _pickHousehold() async {
+    if (_householdLocked) return;
+
     final result = await showModalBottomSheet<HouseholdItem>(
       context: context,
       isScrollControlled: true,
@@ -205,16 +223,28 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               /// ── Household picker ────────────────────────────────────
-              Text(
-                'Household',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
+              Row(
+                children: [
+                  Text(
+                    'Household',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  if (_householdLocked) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.lock_rounded,
+                      size: 12,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 8),
               InkWell(
                 borderRadius: BorderRadius.circular(14),
-                onTap: _pickHousehold,
+                onTap: _householdLocked ? null : _pickHousehold,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
@@ -233,7 +263,9 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.home_rounded,
+                        _householdLocked
+                            ? Icons.qr_code_rounded
+                            : Icons.home_rounded,
                         color: theme.colorScheme.primary,
                         size: 20,
                       ),
@@ -254,7 +286,8 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded),
+                      if (!_householdLocked)
+                        const Icon(Icons.chevron_right_rounded),
                     ],
                   ),
                 ),
@@ -341,6 +374,7 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
                 hintText: 'e.g. 120',
                 controller: _previousReadingCtrl,
                 errorText: _previousReadingError,
+                readOnly: _householdLocked,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
