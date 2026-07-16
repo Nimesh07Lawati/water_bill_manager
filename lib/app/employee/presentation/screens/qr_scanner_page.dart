@@ -1,15 +1,18 @@
 import 'package:water_bill_manager/app/app_core/widgets/app_bottom_sheet.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
+import 'package:water_bill_manager/app/employee/presentation/notifiers/meter_reading_list_provider.dart'; // update path
 
-class QrScannerPage extends StatefulWidget {
+class QrScannerPage extends ConsumerStatefulWidget {
   const QrScannerPage({super.key});
 
   @override
-  State<QrScannerPage> createState() => _ScanBillPageState();
+  ConsumerState<QrScannerPage> createState() => _ScanBillPageState();
 }
 
-class _ScanBillPageState extends State<QrScannerPage>
+class _ScanBillPageState extends ConsumerState<QrScannerPage>
     with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController();
   final _permissionService = const PermissionService();
@@ -17,6 +20,10 @@ class _ScanBillPageState extends State<QrScannerPage>
   PermissionResult? _permissionResult;
   bool _hasScanned = false;
   bool _torchOn = false;
+
+  /// True while resolving household + last reading after a scan, before
+  /// navigating to the add-reading form.
+  bool _isResolving = false;
 
   @override
   void initState() {
@@ -79,13 +86,25 @@ class _ScanBillPageState extends State<QrScannerPage>
     );
   }
 
+  void _resetScanner() {
+    if (!mounted) return;
+    setState(() {
+      _hasScanned = false;
+      _isResolving = false;
+    });
+    _controller.start();
+  }
+
   /// The QR encodes the full API URL used to fetch a household's meter
   /// reading, e.g.
   /// ".../KhaneyPaniHouseHolds/MeterReading?HouseHoldId=<uuid>".
-  /// We don't call that URL directly — we just pull the id out of it and
-  /// let the app's own repository fetch the reading, so it goes through
-  /// the normal auth headers / base URL / error handling.
-  void _openMeterReading(String rawValue) {
+  /// We don't call that URL directly — we pull the id out of it, then
+  /// resolve the household (for name/meter number) and the last recorded
+  /// reading (its currentReading becomes the new previousReading) through
+  /// the app's own repositories, so it goes through the normal auth
+  /// headers / base URL / error handling. We land directly on the add
+  /// reading form pre-filled, skipping the separate list screen.
+  Future<void> _openMeterReading(String rawValue) async {
     final uri = Uri.tryParse(rawValue);
     final householdId = uri?.queryParameters['HouseHoldId'];
 
@@ -96,17 +115,48 @@ class _ScanBillPageState extends State<QrScannerPage>
           content: Text('Invalid QR code. Please scan a valid household QR.'),
         ),
       );
-      setState(() => _hasScanned = false);
-      _controller.start();
+      _resetScanner();
       return;
     }
 
+    setState(() => _isResolving = true);
+
+    final household = await ref.read(householdByIdProvider(householdId).future);
+
+    if (household == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not find a household for this QR code.'),
+        ),
+      );
+      _resetScanner();
+      return;
+    }
+
+    // No prior reading is a normal case (first-ever entry for this
+    // household) — falls back to 0 rather than failing the flow.
+    double previousReading = 0;
+    try {
+      final lastReading = await ref.read(
+        meterReadingByHouseholdProvider(householdId).future,
+      );
+      previousReading = lastReading.currentReading;
+    } catch (_) {
+      previousReading = 0;
+    }
+
     if (!mounted) return;
+    setState(() => _isResolving = false);
+
     context.pop(); // pop scanner page
 
     context.push(
-      AppRoutes.employeeMeterReadingList, // update to your actual route name
-      extra: householdId,
+      AppRoutes.employeeAddMeterReading, // update to your actual route name
+      extra: MeterReadingPrefill(
+        household: household,
+        previousReading: previousReading,
+      ),
     );
   }
 
@@ -168,6 +218,23 @@ class _ScanBillPageState extends State<QrScannerPage>
                 ),
               ),
             ),
+            if (_isResolving)
+              Container(
+                color: Colors.black54,
+                child: const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: Colors.white),
+                      SizedBox(height: 12),
+                      Text(
+                        'Loading household details...',
+                        style: TextStyle(color: Colors.white, fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ),
         PermissionResult.denied => ColoredBox(

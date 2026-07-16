@@ -14,6 +14,7 @@ import 'package:water_bill_manager/app/employee/core/application_shell/main_shel
 import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/add_house_hold_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/add_meter_reading.dart';
+import 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/see_meter_reading.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employe_billing_page.dart';
@@ -107,9 +108,11 @@ class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.employeeAddMeterReading,
-        parentNavigatorKey:
-            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
-        builder: (_, _) => const AddMeterReadingPage(),
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final prefill = state.extra as MeterReadingPrefill?;
+          return AddMeterReadingPage(prefill: prefill);
+        },
       ),
       GoRoute(
         path: AppRoutes.employeeAddHousehold,

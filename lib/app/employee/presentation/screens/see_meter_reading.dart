@@ -1,8 +1,8 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
-import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 // update path
 import 'package:water_bill_manager/app/employee/data/model/meter_reading_list_model.dart'; // update path
 import 'package:water_bill_manager/app/employee/data/model/meter_reading_model.dart';
+import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
 import 'package:water_bill_manager/app/employee/data/repo/meter_reading_repo.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/meter_reading_list_provider.dart';
 
@@ -129,6 +129,7 @@ class _MeterReadingListState extends ConsumerState<MeterReadingList> {
     final reading = ref.watch(
       meterReadingByHouseholdProvider(widget.householdId),
     );
+    final household = ref.watch(householdByIdProvider(widget.householdId));
 
     return Scaffold(
       appBar: AppBar(
@@ -179,9 +180,15 @@ class _MeterReadingListState extends ConsumerState<MeterReadingList> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   AppInput(
-                    label: 'Household ID',
+                    label: 'Household Name',
                     readOnly: true,
-                    controller: TextEditingController(text: widget.householdId),
+                    controller: TextEditingController(
+                      text: household.when(
+                        data: (item) => item?.consumerName ?? 'Unknown',
+                        loading: () => 'Loading...',
+                        error: (_, __) => 'Unknown',
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
 
