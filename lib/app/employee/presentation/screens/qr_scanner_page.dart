@@ -60,30 +60,8 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
 
     setState(() => _hasScanned = true);
     _controller.stop();
-    _showResultSheet(barcode!.rawValue!);
-  }
 
-  void _showResultSheet(String data) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => AppBottomSheet(
-        data: data,
-        onRescan: () {
-          Navigator.pop(context);
-          setState(() => _hasScanned = false);
-          _controller.start();
-        },
-        onConfirm: () {
-          Navigator.pop(context);
-          _openMeterReading(data);
-        },
-      ),
-    );
+    _openMeterReading(barcode!.rawValue!);
   }
 
   void _resetScanner() {
