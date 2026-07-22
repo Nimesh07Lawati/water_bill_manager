@@ -169,7 +169,9 @@ class _CreateBillPageState extends State<CreateBillPage> {
                     color: theme.colorScheme.primary,
                   ),
                 ),
-                backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                backgroundColor: theme.colorScheme.primary.withValues(
+                  alpha: 0.1,
+                ),
                 side: BorderSide.none,
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 visualDensity: VisualDensity.compact,
