@@ -186,7 +186,7 @@ class _MeterReadingListState extends ConsumerState<MeterReadingList> {
                       text: household.when(
                         data: (item) => item?.consumerName ?? 'Unknown',
                         loading: () => 'Loading...',
-                        error: (_, __) => 'Unknown',
+                        error: (_, _) => 'Unknown',
                       ),
                     ),
                   ),
