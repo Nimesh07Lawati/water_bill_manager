@@ -1,4 +1,3 @@
-import 'package:water_bill_manager/app/app_core/widgets/app_bottom_sheet.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
@@ -251,7 +250,7 @@ class _ScannerOverlayPainter extends CustomPainter {
       height: cutoutSize,
     );
 
-    final dimPaint = Paint()..color = Colors.black.withOpacity(0.55);
+    final dimPaint = Paint()..color = Colors.black.withValues(alpha: 0.55);
     final fullRect = Rect.fromLTWH(0, 0, size.width, size.height);
     final path = Path()
       ..addRect(fullRect)

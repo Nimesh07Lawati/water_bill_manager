@@ -27,7 +27,7 @@ class PermissionDeniedView extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: theme.colorScheme.error.withOpacity(0.1),
+                color: theme.colorScheme.error.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -59,7 +59,7 @@ class PermissionDeniedView extends StatelessWidget {
                         'Please enable it from app settings to continue.'
                   : 'This feature needs $permissionLabel access to scan bill QR codes.',
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
+                color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
               ),
               textAlign: TextAlign.center,
             ),

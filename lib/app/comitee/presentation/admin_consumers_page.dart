@@ -538,7 +538,7 @@ class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
                         Switch.adaptive(
                           value: _isActive,
                           onChanged: (v) => setState(() => _isActive = v),
-                          activeColor: AppColors.success,
+                          activeThumbColor: AppColors.success,
                         ),
                         Text(
                           _isActive ? 'Active' : 'Inactive',

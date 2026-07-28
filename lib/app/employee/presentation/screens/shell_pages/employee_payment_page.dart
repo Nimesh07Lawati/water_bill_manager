@@ -519,7 +519,7 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
 
           /// Consumer dropdown
           DropdownButtonFormField<String>(
-            value: _selectedConsumerName,
+            initialValue: _selectedConsumerName,
             decoration: InputDecoration(
               labelText: 'Consumer',
               prefixIcon: const Icon(Icons.person_rounded),

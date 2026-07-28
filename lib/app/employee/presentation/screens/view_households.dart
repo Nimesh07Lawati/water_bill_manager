@@ -106,7 +106,7 @@ class _ViewHouseholdsPageState extends ConsumerState<ViewHouseholdsPage> {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                       itemCount:
                           data.items.length + (data.isLoadingMore ? 1 : 0),
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         if (index >= data.items.length) {
                           return const Padding(

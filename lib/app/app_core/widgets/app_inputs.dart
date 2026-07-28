@@ -57,7 +57,7 @@ class AppInput extends StatelessWidget {
 
     final defaultLabelStyle = theme.textTheme.labelMedium?.copyWith(
       fontWeight: FontWeight.w400,
-      color: theme.colorScheme.onSurface.withOpacity(0.6),
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
     );
 
     return Column(
@@ -93,13 +93,13 @@ class AppInput extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: hintText,
                 hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withOpacity(0.4),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                 ),
                 counterText: maxLength != null ? '' : null,
                 suffixIcon: suffixIcon,
                 filled: true,
                 fillColor: hasError
-                    ? theme.colorScheme.error.withOpacity(0.06)
+                    ? theme.colorScheme.error.withValues(alpha: 0.06)
                     : Colors.transparent,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -108,7 +108,7 @@ class AppInput extends StatelessWidget {
                 border: OutlineInputBorder(
                   borderRadius: borderRadius,
                   borderSide: BorderSide(
-                    color: theme.colorScheme.outline.withOpacity(0.4),
+                    color: theme.colorScheme.outline.withValues(alpha: 0.4),
                   ),
                 ),
                 enabledBorder: OutlineInputBorder(
@@ -116,7 +116,7 @@ class AppInput extends StatelessWidget {
                   borderSide: BorderSide(
                     color: hasError
                         ? theme.colorScheme.error
-                        : theme.colorScheme.outline.withOpacity(0.4),
+                        : theme.colorScheme.outline.withValues(alpha: 0.4),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
