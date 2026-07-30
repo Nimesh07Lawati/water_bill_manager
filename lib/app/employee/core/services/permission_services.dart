@@ -1,6 +1,6 @@
 import 'package:permission_handler/permission_handler.dart';
 
-enum AppPermission { camera }
+enum AppPermission { camera, location }
 
 enum PermissionResult { granted, denied, permanentlyDenied }
 
@@ -11,6 +11,7 @@ class PermissionService {
   Permission _toPermission(AppPermission permission) {
     return switch (permission) {
       AppPermission.camera => Permission.camera,
+      AppPermission.location => Permission.locationWhenInUse,
     };
   }
 

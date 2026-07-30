@@ -102,6 +102,8 @@ class HouseholdItem {
     required this.wardNumber,
     required this.tole,
     required this.registrationDate,
+    required this.latitude,
+    required this.longitude,
     required this.qrCode,
   });
 
@@ -121,6 +123,8 @@ class HouseholdItem {
       wardNumber: json['wardnumber'] as int? ?? 0,
       tole: json['tole'] as String? ?? '',
       registrationDate: json['registrationDate'] as String? ?? '',
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 0.0,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 0.0,
       qrCode: json['qrCode'] as String? ?? '',
     );
   }
@@ -139,7 +143,12 @@ class HouseholdItem {
   final int wardNumber;
   final String tole;
   final String registrationDate; // e.g. "2083.07.08" — BS date, kept as string
+  final double latitude;
+  final double longitude;
   final String qrCode; // relative path, e.g. "/khaneypani/<uuid>.png"
+
+  /// Whether this item has valid geo-coordinates for map display.
+  bool get hasLocation => latitude != 0.0 && longitude != 0.0;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,
@@ -156,6 +165,8 @@ class HouseholdItem {
     'wardnumber': wardNumber,
     'tole': tole,
     'registrationDate': registrationDate,
+    'latitude': latitude,
+    'longitude': longitude,
     'qrCode': qrCode,
   };
 }

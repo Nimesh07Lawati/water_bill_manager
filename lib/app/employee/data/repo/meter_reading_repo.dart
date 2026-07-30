@@ -4,18 +4,22 @@ import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 
 import 'package:water_bill_manager/app/employee/data/model/meter_reading_list_model.dart';
-import 'package:water_bill_manager/app/employee/data/model/meter_reading_model.dart'; // update path
+import 'package:water_bill_manager/app/employee/data/model/meter_reading_model.dart';
+import 'package:water_bill_manager/app/employee/data/model/transaction_detail_model.dart'; // update path
 
 abstract class MeterReadingRepository {
-  /// Fetches the current meter reading for a single household.
-  /// Confirmed API shape: GET .../MeterReading?HouseHoldId={id} returns a
-  /// single flat JSON object at the root — no Data wrapper, no pagination,
-  /// no array. This is a per-household lookup, not a list endpoint.
   Future<Either<Failure, MeterReadingItem>> getMeterReadingByHousehold(
     String householdId,
   );
 
-  /// Records a new meter reading for a household.
+  /// Fetches the previous reading + current per-unit rate for a
+  /// household, used to prefill the add-reading form after a QR scan.
+  /// The household id is a path segment here, not a query param:
+  /// .../TransactionDetailsByHouseHolds/{householdId}
+  Future<Either<Failure, TransactionDetails>> getTransactionDetailsByHousehold(
+    String householdId,
+  );
+
   Future<Either<Failure, bool>> addMeterReading(AddMeterReadingRequest request);
 }
 
@@ -23,6 +27,15 @@ final meterReadingRepositoryProvider = Provider<MeterReadingRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   return MeterReadingRepositoryImpl(apiClient);
 });
+
+/// Fetches previous reading + amount-per-unit for a household, keyed
+/// by householdId. Use after a QR scan to prefill the reading form.
+final transactionDetailsByHouseholdProvider = FutureProvider.autoDispose
+    .family<TransactionDetails, String>((ref, householdId) async {
+      final repo = ref.read(meterReadingRepositoryProvider);
+      final result = await repo.getTransactionDetailsByHousehold(householdId);
+      return result.fold((failure) => throw failure, (item) => item);
+    });
 
 class MeterReadingRepositoryImpl implements MeterReadingRepository {
   final ApiClient _apiClient;
@@ -38,6 +51,16 @@ class MeterReadingRepositoryImpl implements MeterReadingRepository {
       queryParameters: {'HouseHoldId': householdId},
       // Root-level object, not nested under 'Data' — parse directly.
       parser: (data) => MeterReadingItem.fromJson(data),
+    );
+  }
+
+  @override
+  Future<Either<Failure, TransactionDetails>> getTransactionDetailsByHousehold(
+    String householdId,
+  ) {
+    return _apiClient.get<TransactionDetails>(
+      '${ApiConstants.transactionDetailsByHousehold}/$householdId',
+      parser: (data) => TransactionDetails.fromJson(data),
     );
   }
 
