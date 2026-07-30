@@ -1,5 +1,6 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
 import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 
 class EmployeeProfilePage extends ConsumerWidget {
   const EmployeeProfilePage({super.key});
@@ -342,7 +343,7 @@ class EmployeeProfilePage extends ConsumerWidget {
               title: 'Logout',
               subtitle: 'Sign out from your account',
               isDestructive: true,
-              onTap: () => _handleLogout(context),
+              onTap: () => _handleLogout(context, ref),
             ),
             const SizedBox(height: 24),
           ],
@@ -351,9 +352,14 @@ class EmployeeProfilePage extends ConsumerWidget {
     );
   }
 
-  Future<void> _handleLogout(BuildContext context) async {
+  Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
     final confirmed = await AppLogoutDialog.show(context);
-    if (confirmed && context.mounted) {
+    if (!confirmed) return;
+
+    await ref.read(authLocalDataSourceProvider).clear();
+    ref.read(authNotifierProvider.notifier).reset();
+
+    if (context.mounted) {
       context.go(AppRoutes.login);
     }
   }
