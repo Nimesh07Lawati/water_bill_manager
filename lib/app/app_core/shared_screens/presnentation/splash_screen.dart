@@ -58,7 +58,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         final role = session.claims.role;
         if (role == 'khaneypani') {
           context.go(AppRoutes.adminHome);
-        } else if (role == 'meterreader') {
+        } else if (role == 'meteruser') {
           context.go(AppRoutes.employeeHome);
         } else {
           context.go(AppRoutes.login);
