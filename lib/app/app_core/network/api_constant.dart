@@ -16,4 +16,6 @@ class ApiConstants {
   static const filterHousehold = "KhaneyPaniHouseHolds/FilterHouseHolds";
   static const addMeterReading = "KhaneyPaniHouseHolds/AddMeterReading";
   static const filterMeterReading = "KhaneyPaniHouseHolds/MeterReading";
+  static const transactionDetailsByHousehold =
+      "KhaneyPaniFinance/TransactionDetailsByHouseHolds";
 }

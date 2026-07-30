@@ -50,17 +50,28 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
     return diff > 0 ? diff : 0;
   }
 
+  double? _amountPerUnit; // from prefill; null when entered manually (no QR)
+
   @override
   void initState() {
     super.initState();
     _previousReadingCtrl.addListener(() => setState(() {}));
-    _currentReadingCtrl.addListener(() => setState(() {}));
+    _currentReadingCtrl.addListener(_recalculateAmount);
 
     final prefill = widget.prefill;
     if (prefill != null) {
       _selectedHousehold = prefill.household;
       _previousReadingCtrl.text = prefill.previousReading.toStringAsFixed(0);
+      _amountPerUnit = prefill.amountPerUnit;
     }
+  }
+
+  void _recalculateAmount() {
+    setState(() {
+      if (_amountPerUnit != null) {
+        _amountCtrl.text = (_consumption * _amountPerUnit!).toStringAsFixed(2);
+      }
+    });
   }
 
   @override

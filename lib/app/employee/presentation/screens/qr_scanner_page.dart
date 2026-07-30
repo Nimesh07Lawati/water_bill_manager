@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/employee/data/repo/meter_reading_repo.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
@@ -114,13 +115,16 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
     // No prior reading is a normal case (first-ever entry for this
     // household) — falls back to 0 rather than failing the flow.
     double previousReading = 0;
+    double amountPerUnit = 0;
     try {
-      final lastReading = await ref.read(
-        meterReadingByHouseholdProvider(householdId).future,
+      final transactionDetails = await ref.read(
+        transactionDetailsByHouseholdProvider(householdId).future,
       );
-      previousReading = lastReading.currentReading;
+      previousReading = transactionDetails.previousReading;
+      amountPerUnit = transactionDetails.amountPerUnit;
     } catch (_) {
       previousReading = 0;
+      amountPerUnit = 0;
     }
 
     if (!mounted) return;
@@ -133,6 +137,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
       extra: MeterReadingPrefill(
         household: household,
         previousReading: previousReading,
+        amountPerUnit: amountPerUnit,
       ),
     );
   }

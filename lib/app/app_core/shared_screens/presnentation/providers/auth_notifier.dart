@@ -40,30 +40,36 @@ class AuthNotifier extends Notifier<AuthState> {
 
   /// Called on app start to check for an existing, still-valid session.
   Future<void> restoreSession() async {
-    final local = ref.read(authLocalDataSourceProvider);
-    final token = await local.getToken();
-    final refreshToken = await local.getRefreshToken();
+    try {
+      final local = ref.read(authLocalDataSourceProvider);
+      final token = await local.getToken();
+      final refreshToken = await local.getRefreshToken();
 
-    if (token == null || refreshToken == null) {
+      if (token == null || refreshToken == null) {
+        state = const AuthInitial();
+        return;
+      }
+
+      if (JwtDecoder.isExpired(token)) {
+        // TODO: try refreshToken-based renewal here instead of clearing,
+        // once a refresh endpoint exists.
+        await local.clear();
+        state = const AuthInitial();
+        return;
+      }
+
+      state = AuthAuthenticated(
+        LoginResponse(
+          token: token,
+          refreshToken: refreshToken,
+          claims: JwtClaims.fromJson(JwtDecoder.decode(token)),
+        ),
+      );
+    } catch (_) {
+      // Corrupted storage, malformed token, unexpected claim shape —
+      // fail safe to logged-out rather than leaving the splash hanging.
       state = const AuthInitial();
-      return;
     }
-
-    if (JwtDecoder.isExpired(token)) {
-      // TODO: try refreshToken-based renewal here instead of clearing,
-      // once a refresh endpoint exists.
-      await local.clear();
-      state = const AuthInitial();
-      return;
-    }
-
-    state = AuthAuthenticated(
-      LoginResponse(
-        token: token,
-        refreshToken: refreshToken,
-        claims: JwtClaims.fromJson(JwtDecoder.decode(token)),
-      ),
-    );
   }
 
   void reset() => state = const AuthInitial();
