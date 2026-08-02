@@ -1,6 +1,8 @@
 import 'package:water_bill_manager/app/app_core/extension/import_extension.dart'
     hide Consumer;
 import 'package:water_bill_manager/app/comitee/core/application_shell/main_shell_comitee.dart';
+import 'package:water_bill_manager/app/comitee/presentation/add_pages/add_water_payment_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/add_pages/add_water_receipt.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_add_consumer_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_profile_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_reports_page.dart';
@@ -61,6 +63,18 @@ class AppRouter {
         path: AppRoutes.adminAddConsumer,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const AdminAddConsumerPage(),
+      ),
+      GoRoute(
+        // 👈moved outside ShellRoute
+        path: AppRoutes.adminAddWaterPayment,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const AdminAddWaterPaymentPage(),
+      ),
+      GoRoute(
+        // 👈moved outside ShellRoute
+        path: AppRoutes.adminAddWaterReceipt,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const AdminAddWaterReceiptPage(),
       ),
       GoRoute(
         path: AppRoutes.adminBillHistory,
