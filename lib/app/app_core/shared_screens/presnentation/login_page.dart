@@ -60,7 +60,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
     switch (state) {
       case AuthAuthenticated(:final session):
         final role = session.claims.role;
-        if (role == 'khaneypani') {
+        if (role == 'khaneypaniadmin') {
           context.go(AppRoutes.adminHome);
         } else if (role == 'meteruser') {
           context.go(AppRoutes.employeeHome);

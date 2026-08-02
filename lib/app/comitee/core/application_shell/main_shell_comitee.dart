@@ -52,12 +52,12 @@ class MainShellAdmin extends StatelessWidget {
 
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         floatingActionButton: FloatingActionButton(
-          onPressed: () => context.push(AppRoutes.adminAddConsumer),
+          onPressed: () => _showAddOptionsSheet(context),
           backgroundColor: theme.colorScheme.primary,
           foregroundColor: theme.colorScheme.onPrimary,
           elevation: 4,
           shape: const CircleBorder(),
-          child: const Icon(Icons.person_add_rounded, size: 26),
+          child: const Icon(Icons.add_rounded, size: 26),
         ),
 
         bottomNavigationBar: BottomAppBar(
@@ -151,4 +151,153 @@ class _NavItem {
     required this.label,
     required this.path,
   });
+}
+
+void _showAddOptionsSheet(BuildContext context) {
+  final theme = Theme.of(context);
+  showModalBottomSheet(
+    context: context,
+    backgroundColor: Colors.transparent,
+    isScrollControlled: true,
+    builder: (sheetContext) {
+      return Container(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          20 + MediaQuery.paddingOf(sheetContext).bottom,
+        ),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Text(
+              'Add New',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            _AddOptionCard(
+              icon: Icons.person_add_rounded,
+              title: 'Add Consumer',
+              subtitle: 'Register a new consumer',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(AppRoutes.adminAddConsumer);
+              },
+            ),
+            const SizedBox(height: 12),
+            _AddOptionCard(
+              icon: Icons.receipt_long_rounded,
+              title: 'Add Water Receipt',
+              subtitle: 'Record a new meter reading / bill',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(AppRoutes.adminAddWaterReceipt);
+              },
+            ),
+            const SizedBox(height: 12),
+            _AddOptionCard(
+              icon: Icons.payments_rounded,
+              title: 'Add Water Payment',
+              subtitle: 'Record a payment from a consumer',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(AppRoutes.adminAddWaterPayment);
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _AddOptionCard extends StatelessWidget {
+  const _AddOptionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: theme.colorScheme.outline.withValues(alpha: 0.12),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: theme.colorScheme.primary, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
