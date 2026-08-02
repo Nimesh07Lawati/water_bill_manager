@@ -9,6 +9,7 @@ class EmployeeProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
+    final user = ref.read(authNotifierProvider);
     final locale = ref.watch(localeProvider);
     final isNepali = locale.languageCode == 'ne';
     final themeMode = ref.watch(themeModeProvider);
