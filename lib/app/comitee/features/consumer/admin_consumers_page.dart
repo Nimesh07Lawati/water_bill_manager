@@ -1,5 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/data/consumer/consumer_model.dart';
+import 'package:water_bill_manager/app/comitee/features/consumer/consumer_model.dart';
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 

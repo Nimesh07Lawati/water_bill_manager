@@ -3,7 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
-import 'package:water_bill_manager/app/comitee/data/water_receipt_model.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_model.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/presentation/water_receipt_notifier.dart';
 
 class WaterReceiptPage extends ConsumerWidget {

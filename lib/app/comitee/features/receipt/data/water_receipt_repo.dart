@@ -5,8 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
-import 'package:water_bill_manager/app/comitee/data/water_bill/paginated_result.dart';
-import 'package:water_bill_manager/app/comitee/data/water_receipt_model.dart';
+import 'package:water_bill_manager/app/comitee/application_shell/paginated_result.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_model.dart';
 
 abstract class WaterReceiptRepository {
   Future<Either<Failure, PaginatedResult<WaterReceiptModel>>>
