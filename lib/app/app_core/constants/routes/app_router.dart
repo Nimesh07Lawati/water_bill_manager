@@ -4,12 +4,12 @@ import 'package:water_bill_manager/app/comitee/core/application_shell/main_shell
 import 'package:water_bill_manager/app/comitee/presentation/add_pages/add_water_payment_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/add_pages/admin_add_water_receipt.dart';
 import 'package:water_bill_manager/app/comitee/presentation/add_pages/admin_add_consumer_page.dart';
-import 'package:water_bill_manager/app/comitee/presentation/admin_profile_page.dart';
-import 'package:water_bill_manager/app/comitee/presentation/admin_reports_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/admIn_shell_pages/admin_profile_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/admIn_shell_pages/admin_reports_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/admin_consumers_page.dart';
-import 'package:water_bill_manager/app/comitee/presentation/admin_finance_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/admIn_shell_pages/admin_finance_page.dart';
 import 'package:water_bill_manager/app/comitee/presentation/bill_history_page.dart';
-import 'package:water_bill_manager/app/comitee/presentation/admin_home_page.dart';
+import 'package:water_bill_manager/app/comitee/presentation/admIn_shell_pages/admin_home_page.dart';
 import 'package:water_bill_manager/app/comitee/staff_management/presentation/screens/admin_add_staff_page.dart';
 import 'package:water_bill_manager/app/comitee/staff_management/presentation/screens/staff_list_page.dart';
 import 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
@@ -26,10 +26,10 @@ import 'package:water_bill_manager/app/employee/presentation/screens/view_househ
 import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/create_bill_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employee_home_page.dart';
-import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/login_page.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/screens/login_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/consumer_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/qr_scanner_page.dart';
-import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/splash_screen.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/screens/splash_screen.dart';
 
 class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();
