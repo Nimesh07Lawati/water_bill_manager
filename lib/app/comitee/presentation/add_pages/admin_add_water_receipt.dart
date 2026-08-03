@@ -1,4 +1,4 @@
-import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 
 /// NOTE: field set assumed — swap `ConsumerModel`/fields for your actual
 /// receipt model, and adjust the rate/amount calc to your real billing logic.

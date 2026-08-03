@@ -1,4 +1,4 @@
-import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 
 /// A single tappable quick-action tile (icon + label) used inside
 /// [QuickActionsGrid].

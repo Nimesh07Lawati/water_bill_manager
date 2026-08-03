@@ -1,4 +1,4 @@
-import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/data/finance/admin_finance_model.dart';
 
 import 'summary_tab.dart'; // for BreakdownSection

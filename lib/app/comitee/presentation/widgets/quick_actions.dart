@@ -1,4 +1,4 @@
-import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 
 class QuickActionsSection extends ConsumerWidget {
   const QuickActionsSection({super.key});
@@ -34,10 +34,10 @@ class QuickActionsSection extends ConsumerWidget {
             ),
             QuickActionItem(
               icon: Icons.trending_up_rounded,
-              label: s.income,
+              label: "Water Bills ",
               color: AppColors.success,
               onTap: () {
-                // TODO: navigate to income management
+                context.push(AppRoutes.adminWaterBilling);
               },
             ),
             QuickActionItem(
@@ -50,10 +50,10 @@ class QuickActionsSection extends ConsumerWidget {
             ),
 
             QuickActionItem(
-              icon: Icons.manage_accounts_rounded,
+              icon: Icons.manage_accounts,
               label: s.employees,
               color: Colors.indigo,
-              onTap: () => context.push(AppRoutes.adminAddStaff),
+              onTap: () => context.push(AppRoutes.adminStaffList),
             ),
           ],
         ),
