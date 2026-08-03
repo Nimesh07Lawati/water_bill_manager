@@ -4,7 +4,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
-import 'package:water_bill_manager/app/comitee/data/add_water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/features/water_payment/data/add_water_payment_model.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 
 abstract class WaterPaymentRepository {

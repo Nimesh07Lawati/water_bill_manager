@@ -1,6 +1,6 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/staff_management/data/data_source/staff_repo.dart';
-import 'package:water_bill_manager/app/comitee/staff_management/data/model/add_staff_request.dart'; // update path
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/add_staff_request.dart'; // update path
 
 enum _Gender { male, female, other }
 

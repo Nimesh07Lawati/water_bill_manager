@@ -3,8 +3,8 @@
 import 'dart:async';
 import 'package:fpdart/fpdart.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/data/add_water_payment_model.dart';
-import 'package:water_bill_manager/app/comitee/data/water_payment_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/water_payment/data/add_water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/features/water_payment/data/water_payment_repo.dart';
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
 

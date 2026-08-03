@@ -1,4 +1,4 @@
-import 'package:water_bill_manager/app/comitee/staff_management/data/model/staff_model.dart'; // update path
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/staff_model.dart'; // update path
 
 class StaffListState {
   final List<StaffModel> items;

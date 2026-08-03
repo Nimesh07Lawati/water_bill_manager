@@ -1,10 +1,10 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/annual_report.dart';
-import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/bill_collection_report.dart';
-import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/consumer_report.dart';
-import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/expense_report.dart';
-import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/income_report.dart';
-import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/meter_reading_report.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/annual_report.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/bill_collection_report.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/consumer_report.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/expense_report.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/income_report.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/meter_reading_report.dart';
 
 enum ReportType {
   consumer,

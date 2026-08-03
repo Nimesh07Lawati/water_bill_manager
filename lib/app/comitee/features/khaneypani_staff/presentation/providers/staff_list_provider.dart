@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart'; // update path
-import 'package:water_bill_manager/app/comitee/staff_management/data/data_source/staff_repo.dart';
-import 'package:water_bill_manager/app/comitee/staff_management/presentation/providers/staff_list_state.dart'; // update path
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/presentation/providers/staff_list_state.dart'; // update path
 
 const _pageSize = 20;
 

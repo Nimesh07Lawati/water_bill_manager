@@ -1,6 +1,6 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/staff_management/data/data_source/staff_repo.dart'; // update path
-import 'package:water_bill_manager/app/comitee/staff_management/data/model/staff_model.dart'; // update path
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart'; // update path
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/staff_model.dart'; // update path
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/data/model/meter_reading_model.dart';
 import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';

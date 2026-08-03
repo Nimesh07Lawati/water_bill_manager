@@ -1,5 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/presentation/widgets/report_widgets/report_shared_widget.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/report_shared_widget.dart';
 
 class AnnualSummaryReportPreview extends StatelessWidget {
   const AnnualSummaryReportPreview({super.key});
