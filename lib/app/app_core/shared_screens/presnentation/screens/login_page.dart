@@ -238,7 +238,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 40),
-              Center(
+              /*  Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -264,7 +264,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                     ),
                   ],
                 ),
-              ),
+              ),*/
             ],
           ),
         ),
