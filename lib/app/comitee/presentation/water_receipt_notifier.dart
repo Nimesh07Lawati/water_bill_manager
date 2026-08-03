@@ -3,7 +3,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/comitee/data/water_bill/paginated_result.dart';
 import 'package:water_bill_manager/app/comitee/data/water_receipt_model.dart';
-import 'package:water_bill_manager/app/comitee/presentation/add_pages/water_receipt_repo.dart';
+import 'package:water_bill_manager/app/comitee/data/water_receipt_repo.dart';
 
 class WaterReceiptNotifier
     extends AsyncNotifier<PaginatedResult<WaterReceiptModel>> {

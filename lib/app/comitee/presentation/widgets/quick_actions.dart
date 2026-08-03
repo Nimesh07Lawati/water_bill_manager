@@ -42,10 +42,10 @@ class QuickActionsSection extends ConsumerWidget {
             ),
             QuickActionItem(
               icon: Icons.trending_down_rounded,
-              label: s.expense,
+              label: "Water Receipt",
               color: AppColors.warning,
               onTap: () {
-                // TODO: navigate to expense management
+                context.push(AppRoutes.adminWaterReceipt);
               },
             ),
 

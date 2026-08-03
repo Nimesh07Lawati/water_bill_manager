@@ -3,6 +3,7 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/api_client.dart';
+import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/comitee/data/water_bill/paginated_result.dart';
 import 'package:water_bill_manager/app/comitee/data/water_receipt_model.dart';
@@ -16,13 +17,11 @@ class WaterReceiptRepositoryImpl implements WaterReceiptRepository {
   WaterReceiptRepositoryImpl(this._apiClient);
   final ApiClient _apiClient;
 
-  static const _path = '/api/KhaneyPaniFinance/FilterWaterReceipt';
-
   @override
   Future<Either<Failure, PaginatedResult<WaterReceiptModel>>>
   getWaterReceipts() {
     return _apiClient.get<PaginatedResult<WaterReceiptModel>>(
-      _path,
+      ApiConstants.filterWaterReceipt,
       parser: (data) => PaginatedResult.fromJson(
         (data as JsonMap)['Data'] as JsonMap,
         WaterReceiptModel.fromJson,
