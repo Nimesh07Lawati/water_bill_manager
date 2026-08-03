@@ -16,19 +16,12 @@ class AdminAddWaterReceiptPage extends ConsumerStatefulWidget {
 
 class _AdminAddWaterReceiptPageState
     extends ConsumerState<AdminAddWaterReceiptPage> {
-  final _billSearchCtrl = TextEditingController();
   DateTime _receiptDate = DateTime.now();
   PaymentMethod _method = PaymentMethod.cash;
 
   WaterBillingModel? _selectedBill;
   String? _billError;
   bool _isLoading = false;
-
-  @override
-  void dispose() {
-    _billSearchCtrl.dispose();
-    super.dispose();
-  }
 
   bool _validate() {
     setState(() {
@@ -45,14 +38,6 @@ class _AdminAddWaterReceiptPageState
       lastDate: DateTime.now(),
     );
     if (picked != null) setState(() => _receiptDate = picked);
-  }
-
-  void _selectBill(WaterBillingModel bill) {
-    setState(() {
-      _selectedBill = bill;
-      _billSearchCtrl.text = '${bill.consumerName} · ${bill.billNumber}';
-      _billError = null;
-    });
   }
 
   Future<void> _submit() async {
@@ -161,80 +146,55 @@ class _AdminAddWaterReceiptPageState
             const SizedBox(height: 28),
             _SectionLabel(label: 'Water Bill', theme: theme),
             const SizedBox(height: 12),
-            AppInput(
-              label: 'Search bill / consumer',
-              hintText: 'e.g. Suman Rai or WB-20260801004120',
-              controller: _billSearchCtrl,
-              errorText: _billError,
-              onChanged: (_) {
-                if (_selectedBill != null) setState(() => _selectedBill = null);
-                setState(() {}); // re-run the client-side filter below
-              },
-            ),
             billsAsync.when(
               loading: () => const Padding(
-                padding: EdgeInsets.only(top: 8),
+                padding: EdgeInsets.symmetric(vertical: 12),
                 child: LinearProgressIndicator(minHeight: 2),
               ),
-              error: (err, _) => Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'Could not load bills',
-                  style: theme.textTheme.bodySmall,
-                ),
+              error: (err, _) => Text(
+                'Could not load bills',
+                style: theme.textTheme.bodySmall,
               ),
               data: (page) {
-                final query = _billSearchCtrl.text.trim().toLowerCase();
-                if (_selectedBill != null || query.isEmpty) {
-                  return const SizedBox.shrink();
-                }
-                final matches = page.items.where((b) {
-                  return b.consumerName.toLowerCase().contains(query) ||
-                      b.billNumber.toLowerCase().contains(query);
-                }).toList();
-                if (matches.isEmpty) return const SizedBox.shrink();
-                return Container(
-                  margin: const EdgeInsets.only(top: 8),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.12),
+                return DropdownButtonFormField<WaterBillingModel>(
+                  initialValue: _selectedBill,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: theme.colorScheme.surfaceContainerLow,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
                     ),
-                  ),
-                  child: Column(
-                    children: matches.map((bill) {
-                      return ListTile(
-                        dense: true,
-                        title: Text(bill.consumerName),
-                        subtitle: Text(
-                          '${bill.billNumber} · Due Rs. ${bill.dueAmount.toStringAsFixed(0)}',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: theme.colorScheme.outline.withValues(
+                          alpha: 0.12,
                         ),
-                        onTap: () => _selectBill(bill),
-                      );
-                    }).toList(),
+                      ),
+                    ),
+                    errorText: _billError,
+                    hintText: 'Select a bill',
                   ),
+                  items: page.items.map((bill) {
+                    return DropdownMenuItem(
+                      value: bill,
+                      child: Text(
+                        '${bill.consumerName} · ${bill.billNumber} · Rs. ${bill.dueAmount.toStringAsFixed(0)}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (bill) {
+                    setState(() {
+                      _selectedBill = bill;
+                      _billError = null;
+                    });
+                  },
                 );
               },
             ),
-            if (_selectedBill != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Chip(
-                  avatar: const Icon(
-                    Icons.check_circle_rounded,
-                    size: 16,
-                    color: Colors.green,
-                  ),
-                  label: Text(
-                    'Rs. ${_selectedBill!.dueAmount.toStringAsFixed(0)} due · ${_selectedBill!.billNumber}',
-                  ),
-                  onDeleted: () => setState(() {
-                    _selectedBill = null;
-                    _billSearchCtrl.clear();
-                  }),
-                ),
-              ),
             const SizedBox(height: 24),
             _SectionLabel(label: 'Receipt Date', theme: theme),
             const SizedBox(height: 12),

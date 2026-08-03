@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employe_billing_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employee_payment_page.dart';
 
@@ -88,6 +89,12 @@ class AppRouter {
         parentNavigatorKey:
             _rootNavigatorKey, // ← this is the key, keeps it outside the shell
         builder: (_, _) => const EmployeeProfilePage(),
+      ),
+      GoRoute(
+        path: AppRoutes.adminWaterPayment,
+        parentNavigatorKey:
+            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
+        builder: (_, _) => const WaterPaymentPage(),
       ),
       GoRoute(
         path: AppRoutes.employeeViewHousehold,

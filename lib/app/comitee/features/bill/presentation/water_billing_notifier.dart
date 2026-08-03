@@ -22,7 +22,7 @@ class WaterBillingNotifier
 }
 
 final waterBillingNotifierProvider =
-    AsyncNotifierProvider<
+    AsyncNotifierProvider.autoDispose<
       WaterBillingNotifier,
       PaginatedResult<WaterBillingModel>
     >(WaterBillingNotifier.new);

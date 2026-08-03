@@ -6,11 +6,24 @@ import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
 
-class WaterPaymentPage extends ConsumerWidget {
+class WaterPaymentPage extends ConsumerStatefulWidget {
   const WaterPaymentPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WaterPaymentPage> createState() => _WaterPaymentPageState();
+}
+
+class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(waterPaymentNotifierProvider.notifier).refresh();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(waterPaymentNotifierProvider);
 
     return Scaffold(

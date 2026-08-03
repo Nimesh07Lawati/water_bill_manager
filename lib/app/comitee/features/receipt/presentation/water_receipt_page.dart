@@ -6,11 +6,24 @@ import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_model.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/presentation/water_receipt_notifier.dart';
 
-class WaterReceiptPage extends ConsumerWidget {
+class WaterReceiptPage extends ConsumerStatefulWidget {
   const WaterReceiptPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<WaterReceiptPage> createState() => _WaterReceiptPageState();
+}
+
+class _WaterReceiptPageState extends ConsumerState<WaterReceiptPage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(waterReceiptNotifierProvider.notifier).refresh();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(waterReceiptNotifierProvider);
 
     return Scaffold(
