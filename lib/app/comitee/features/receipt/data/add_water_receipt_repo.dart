@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
-import 'package:water_bill_manager/app/comitee/data/add_water_receipt_model.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart';
 
 abstract class AddWaterReceiptRepository {
   Future<Either<Failure, bool>> addWaterReceipt(AddWaterReceiptRequest request);

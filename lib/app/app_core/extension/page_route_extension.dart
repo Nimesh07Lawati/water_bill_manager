@@ -1,8 +1,8 @@
 export 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart'
     hide Consumer;
-export 'package:water_bill_manager/app/comitee/core/application_shell/main_shell_comitee.dart';
+export 'package:water_bill_manager/app/comitee/application_shell/main_shell_comitee.dart';
 export 'package:water_bill_manager/app/comitee/presentation/add_pages/add_water_payment_page.dart';
-export 'package:water_bill_manager/app/comitee/presentation/add_pages/admin_add_water_receipt.dart';
+export 'package:water_bill_manager/app/comitee/features/receipt/presentation/admin_add_water_receipt.dart';
 export 'package:water_bill_manager/app/comitee/presentation/add_pages/admin_add_consumer_page.dart';
 export 'package:water_bill_manager/app/comitee/presentation/admIn_shell_pages/admin_profile_page.dart';
 export 'package:water_bill_manager/app/comitee/presentation/admIn_shell_pages/admin_reports_page.dart';
@@ -10,8 +10,8 @@ export 'package:water_bill_manager/app/comitee/presentation/admin_consumers_page
 export 'package:water_bill_manager/app/comitee/presentation/admIn_shell_pages/admin_finance_page.dart';
 export 'package:water_bill_manager/app/comitee/presentation/bill_history_page.dart';
 export 'package:water_bill_manager/app/comitee/presentation/admIn_shell_pages/admin_home_page.dart';
-export 'package:water_bill_manager/app/comitee/presentation/water_billing_page.dart';
-export 'package:water_bill_manager/app/comitee/presentation/water_receipt_page.dart';
+export 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_page.dart';
+export 'package:water_bill_manager/app/comitee/features/receipt/presentation/water_receipt_page.dart';
 export 'package:water_bill_manager/app/comitee/staff_management/presentation/screens/admin_add_staff_page.dart';
 export 'package:water_bill_manager/app/comitee/staff_management/presentation/screens/staff_list_page.dart';
 export 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';

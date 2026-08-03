@@ -1,10 +1,10 @@
 // lib/app/comitee/presentation/admin_add_water_receipt_page.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/data/add_water_receipt_model.dart';
-import 'package:water_bill_manager/app/comitee/data/add_water_receipt_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_repo.dart';
 import 'package:water_bill_manager/app/comitee/data/water_bill/water_bill_model.dart';
-import 'package:water_bill_manager/app/comitee/presentation/water_billing_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
 
 class AdminAddWaterReceiptPage extends ConsumerStatefulWidget {
   const AdminAddWaterReceiptPage({super.key});

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/comitee/data/water_bill/water_bill_model.dart';
-import 'package:water_bill_manager/app/comitee/presentation/water_billing_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
 
 class WaterBillingPage extends ConsumerWidget {
   const WaterBillingPage({super.key});
