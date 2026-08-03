@@ -2,9 +2,9 @@
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart';
-import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_repo.dart';
 
 class AdminAddWaterReceiptPage extends ConsumerStatefulWidget {
   const AdminAddWaterReceiptPage({super.key});
@@ -66,7 +66,7 @@ class _AdminAddWaterReceiptPageState
       paymentMethod: _method,
     );
 
-    final repo = ref.read(addWaterReceiptRepositoryProvider);
+    final repo = ref.read(waterReceiptRepositoryProvider);
     final result = await repo.addWaterReceipt(request);
 
     if (!mounted) return;

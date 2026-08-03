@@ -1,7 +1,7 @@
 // lib/features/finance/presentation/water_receipt_notifier.dart
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_bill_manager/app/comitee/application_shell/paginated_result.dart';
+import 'package:water_bill_manager/app/app_core/network/paginated_result.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_model.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_repo.dart';
 

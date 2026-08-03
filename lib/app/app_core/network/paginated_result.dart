@@ -1,7 +1,5 @@
-// lib/features/finance/model/paginated_result.dart
-// (skip this if you already have a generic paginated wrapper from
-// the staff management feature — reuse that instead)
-// i need to creqte a global paginated refernce .. but lets hae this for now
+// lib/app/app_core/network/paginated_result.dart
+
 class PaginatedResult<T> {
   const PaginatedResult({
     required this.items,
