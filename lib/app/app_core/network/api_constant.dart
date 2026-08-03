@@ -7,7 +7,12 @@ class ApiConstants {
 
   //admin api
   static const addStaff = "KhaneyPaniStaff/AddStaff";
+  static const addWaterPayment = "KhaneyPaniFinance/AddWaterPayment";
+  static const addWaterBilling = "KhaneyPaniFinance/AddWaterBilling";
+  static const addWaterReceipt = "KhaneyPaniFinance/AddWaterReceipt";
   static const filterStaff = "KhaneyPaniStaff/FilterStaff";
+  static const filterWaterBilling = "KhaneyPaniFinance/FilterWaterBilling";
+  static const filterWaterReceipt = "KhaneyPaniFinance/FilterWaterReceipt";
 
   //employee api
   static const addConsumer = "KhaneyPaniConsumer/AddConsumer";

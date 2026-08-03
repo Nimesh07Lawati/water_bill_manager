@@ -32,4 +32,6 @@ abstract class AppRoutes {
   static const adminStaffList = '/admin/staff-list';
   static const adminAddWaterPayment = '/admin/add-water-payment';
   static const adminAddWaterReceipt = '/admin/add-water-receipt';
+  static const adminWaterBilling = '/admin/water-billing';
+  static const adminWaterReceipt = '/admin/water-receipt';
 }

@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:jwt_decoder/jwt_decoder.dart';
-import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/data/model/jwt_claims.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/data/model/login_request_model.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/data/model/login_response_model.dart';

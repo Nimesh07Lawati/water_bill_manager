@@ -1,6 +1,6 @@
 import 'package:water_bill_manager/app/comitee/staff_management/data/model/staff_model.dart';
 import 'package:water_bill_manager/app/comitee/staff_management/presentation/providers/staff_list_provider.dart'; // update path
-import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 
 class StaffListScreen extends ConsumerStatefulWidget {
   const StaffListScreen({super.key});

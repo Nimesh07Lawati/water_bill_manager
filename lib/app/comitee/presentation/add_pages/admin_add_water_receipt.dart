@@ -1,7 +1,11 @@
-import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+// lib/app/comitee/presentation/admin_add_water_receipt_page.dart
 
-/// NOTE: field set assumed — swap `ConsumerModel`/fields for your actual
-/// receipt model, and adjust the rate/amount calc to your real billing logic.
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/data/add_water_receipt_model.dart';
+import 'package:water_bill_manager/app/comitee/data/add_water_receipt_repo.dart';
+import 'package:water_bill_manager/app/comitee/data/water_bill/water_bill_model.dart';
+import 'package:water_bill_manager/app/comitee/presentation/water_billing_notifier.dart';
+
 class AdminAddWaterReceiptPage extends ConsumerStatefulWidget {
   const AdminAddWaterReceiptPage({super.key});
 
@@ -12,107 +16,75 @@ class AdminAddWaterReceiptPage extends ConsumerStatefulWidget {
 
 class _AdminAddWaterReceiptPageState
     extends ConsumerState<AdminAddWaterReceiptPage> {
-  final _consumerCtrl = TextEditingController();
-  final _prevReadingCtrl = TextEditingController();
-  final _currReadingCtrl = TextEditingController();
-  final _rateCtrl = TextEditingController(text: '0');
-  DateTime _readingDate = DateTime.now();
+  final _billSearchCtrl = TextEditingController();
+  DateTime _receiptDate = DateTime.now();
+  PaymentMethod _method = PaymentMethod.cash;
 
-  String? _consumerError;
-  String? _prevReadingError;
-  String? _currReadingError;
-  String? _rateError;
-
+  WaterBillingModel? _selectedBill;
+  String? _billError;
   bool _isLoading = false;
-
-  double get _units {
-    final prev = double.tryParse(_prevReadingCtrl.text.trim()) ?? 0;
-    final curr = double.tryParse(_currReadingCtrl.text.trim()) ?? 0;
-    final diff = curr - prev;
-    return diff > 0 ? diff : 0;
-  }
-
-  double get _amount {
-    final rate = double.tryParse(_rateCtrl.text.trim()) ?? 0;
-    return _units * rate;
-  }
 
   @override
   void dispose() {
-    _consumerCtrl.dispose();
-    _prevReadingCtrl.dispose();
-    _currReadingCtrl.dispose();
-    _rateCtrl.dispose();
+    _billSearchCtrl.dispose();
     super.dispose();
   }
 
-  bool _validate(AppStrings s) {
+  bool _validate() {
     setState(() {
-      _consumerError = _consumerCtrl.text.trim().isEmpty
-          ? s.fieldRequired
-          : null;
-      _prevReadingError = _prevReadingCtrl.text.trim().isEmpty
-          ? s.fieldRequired
-          : double.tryParse(_prevReadingCtrl.text.trim()) == null
-          ? s.enterValidNumber
-          : null;
-      _currReadingError = _currReadingCtrl.text.trim().isEmpty
-          ? s.fieldRequired
-          : double.tryParse(_currReadingCtrl.text.trim()) == null
-          ? s.enterValidNumber
-          : null;
-      _rateError = _rateCtrl.text.trim().isEmpty
-          ? s.fieldRequired
-          : double.tryParse(_rateCtrl.text.trim()) == null
-          ? s.enterValidNumber
-          : null;
+      _billError = _selectedBill == null ? 'Select a bill' : null;
     });
-    return [
-      _consumerError,
-      _prevReadingError,
-      _currReadingError,
-      _rateError,
-    ].every((e) => e == null);
+    return _billError == null;
   }
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: _readingDate,
+      initialDate: _receiptDate,
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
     );
-    if (picked != null) setState(() => _readingDate = picked);
+    if (picked != null) setState(() => _receiptDate = picked);
   }
 
-  Future<void> _submit(AppStrings s) async {
-    if (!_validate(s)) return;
+  void _selectBill(WaterBillingModel bill) {
+    setState(() {
+      _selectedBill = bill;
+      _billSearchCtrl.text = '${bill.consumerName} · ${bill.billNumber}';
+      _billError = null;
+    });
+  }
+
+  Future<void> _submit() async {
+    if (!_validate()) return;
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
 
-    // TODO: build & save your receipt model here (replace map with real model)
-    final newReceipt = {
-      'consumer': _consumerCtrl.text.trim(),
-      'previousReading': _prevReadingCtrl.text.trim(),
-      'currentReading': _currReadingCtrl.text.trim(),
-      'unitsConsumed': _units,
-      'rate': _rateCtrl.text.trim(),
-      'amount': _amount,
-      'readingDate': _readingDate,
-    };
+    final request = AddWaterReceiptRequest(
+      waterBillingId: _selectedBill!.id,
+      receiptDate: _receiptDate,
+      paymentMethod: _method,
+    );
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      context.pop(newReceipt);
-    }
+    final repo = ref.read(addWaterReceiptRepositoryProvider);
+    final result = await repo.addWaterReceipt(request);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    result.fold(
+      (failure) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message))),
+      (_) => context.pop(true),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = ref.watch(stringsProvider);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final billsAsync = ref.watch(waterBillingNotifierProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -177,7 +149,7 @@ class _AdminAddWaterReceiptPageState
                         ),
                         SizedBox(height: 4),
                         Text(
-                          'Record a meter reading and generate a bill',
+                          'Record payment received for an existing bill',
                           style: TextStyle(color: Colors.white70, fontSize: 12),
                         ),
                       ],
@@ -187,43 +159,85 @@ class _AdminAddWaterReceiptPageState
               ),
             ),
             const SizedBox(height: 28),
-            _SectionLabel(label: 'Consumer', theme: theme),
+            _SectionLabel(label: 'Water Bill', theme: theme),
             const SizedBox(height: 12),
             AppInput(
-              label: 'Consumer / Meter No.',
-              hintText: 'e.g. WB-001',
-              controller: _consumerCtrl,
-              errorText: _consumerError,
+              label: 'Search bill / consumer',
+              hintText: 'e.g. Suman Rai or WB-20260801004120',
+              controller: _billSearchCtrl,
+              errorText: _billError,
               onChanged: (_) {
-                if (_consumerError != null)
-                  setState(() => _consumerError = null);
+                if (_selectedBill != null) setState(() => _selectedBill = null);
+                setState(() {}); // re-run the client-side filter below
               },
             ),
+            billsAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+              error: (err, _) => Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'Could not load bills',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+              data: (page) {
+                final query = _billSearchCtrl.text.trim().toLowerCase();
+                if (_selectedBill != null || query.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                final matches = page.items.where((b) {
+                  return b.consumerName.toLowerCase().contains(query) ||
+                      b.billNumber.toLowerCase().contains(query);
+                }).toList();
+                if (matches.isEmpty) return const SizedBox.shrink();
+                return Container(
+                  margin: const EdgeInsets.only(top: 8),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: theme.colorScheme.outline.withValues(alpha: 0.12),
+                    ),
+                  ),
+                  child: Column(
+                    children: matches.map((bill) {
+                      return ListTile(
+                        dense: true,
+                        title: Text(bill.consumerName),
+                        subtitle: Text(
+                          '${bill.billNumber} · Due Rs. ${bill.dueAmount.toStringAsFixed(0)}',
+                        ),
+                        onTap: () => _selectBill(bill),
+                      );
+                    }).toList(),
+                  ),
+                );
+              },
+            ),
+            if (_selectedBill != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Chip(
+                  avatar: const Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: Colors.green,
+                  ),
+                  label: Text(
+                    'Rs. ${_selectedBill!.dueAmount.toStringAsFixed(0)} due · ${_selectedBill!.billNumber}',
+                  ),
+                  onDeleted: () => setState(() {
+                    _selectedBill = null;
+                    _billSearchCtrl.clear();
+                  }),
+                ),
+              ),
             const SizedBox(height: 24),
-            _SectionLabel(label: 'Reading Details', theme: theme),
+            _SectionLabel(label: 'Receipt Date', theme: theme),
             const SizedBox(height: 12),
-            AppInput(
-              label: 'Previous Reading',
-              hintText: 'e.g. 120',
-              controller: _prevReadingCtrl,
-              errorText: _prevReadingError,
-              keyboardType: TextInputType.number,
-              onChanged: (_) {
-                setState(() => _prevReadingError = null);
-              },
-            ),
-            const SizedBox(height: 14),
-            AppInput(
-              label: 'Current Reading',
-              hintText: 'e.g. 145',
-              controller: _currReadingCtrl,
-              errorText: _currReadingError,
-              keyboardType: TextInputType.number,
-              onChanged: (_) {
-                setState(() => _currReadingError = null);
-              },
-            ),
-            const SizedBox(height: 14),
             InkWell(
               onTap: _pickDate,
               borderRadius: BorderRadius.circular(14),
@@ -248,7 +262,7 @@ class _AdminAddWaterReceiptPageState
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      '${_readingDate.day}/${_readingDate.month}/${_readingDate.year}',
+                      '${_receiptDate.day}/${_receiptDate.month}/${_receiptDate.year}',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ],
@@ -256,68 +270,56 @@ class _AdminAddWaterReceiptPageState
               ),
             ),
             const SizedBox(height: 24),
-            _SectionLabel(label: 'Billing', theme: theme),
+            _SectionLabel(label: 'Payment Method', theme: theme),
             const SizedBox(height: 12),
-            AppInput(
-              label: 'Rate per Unit',
-              hintText: 'e.g. 25',
-              controller: _rateCtrl,
-              errorText: _rateError,
-              keyboardType: TextInputType.number,
-              onChanged: (_) {
-                setState(() => _rateError = null);
-              },
-            ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primary.withValues(alpha: 0.06),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Units Consumed', style: theme.textTheme.bodySmall),
-                      Text(
-                        _units.toStringAsFixed(2),
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: PaymentMethod.values.map((m) {
+                final isSelected = _method == m;
+                return ChoiceChip(
+                  label: Text(_methodLabel(m)),
+                  selected: isSelected,
+                  onSelected: (_) => setState(() => _method = m),
+                  selectedColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.15,
                   ),
-                  const SizedBox(height: 6),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Amount Due', style: theme.textTheme.bodySmall),
-                      Text(
-                        _amount.toStringAsFixed(2),
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+                  labelStyle: TextStyle(
+                    color: isSelected
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurface,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                   ),
-                ],
-              ),
+                );
+              }).toList(),
             ),
             const SizedBox(height: 36),
             AppButton(
               label: 'Save Receipt',
               isLoading: _isLoading,
-              onPressed: () => _submit(s),
+              onPressed: _submit,
             ),
           ],
         ),
       ),
     );
+  }
+
+  String _methodLabel(PaymentMethod m) {
+    switch (m) {
+      case PaymentMethod.cash:
+        return 'Cash';
+      case PaymentMethod.creditCard:
+        return 'Credit Card';
+      case PaymentMethod.debitCard:
+        return 'Debit Card';
+      case PaymentMethod.bankTransfer:
+        return 'Bank Transfer';
+      case PaymentMethod.mobilePayment:
+        return 'Mobile Payment';
+      case PaymentMethod.cheque:
+        return 'Cheque';
+    }
   }
 }
 

@@ -1,7 +1,12 @@
-import 'package:water_bill_manager/app/app_core/extension/import_extension.dart';
+// lib/app/comitee/presentation/admin_add_water_payment_page.dart
 
-/// NOTE: field set assumed — swap for your real payment model/enum.
-enum PaymentMethod { cash, esewa, khalti, bankTransfer }
+import 'dart:async';
+import 'package:fpdart/fpdart.dart';
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/data/add_water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/data/water_payment_repo.dart';
+import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
 
 class AdminAddWaterPaymentPage extends ConsumerStatefulWidget {
   const AdminAddWaterPaymentPage({super.key});
@@ -13,32 +18,63 @@ class AdminAddWaterPaymentPage extends ConsumerStatefulWidget {
 
 class _AdminAddWaterPaymentPageState
     extends ConsumerState<AdminAddWaterPaymentPage> {
-  final _consumerCtrl = TextEditingController();
+  final _consumerSearchCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
-  final _referenceCtrl = TextEditingController();
-  final _notesCtrl = TextEditingController();
   DateTime _paymentDate = DateTime.now();
-  PaymentMethod _method = PaymentMethod.cash;
+
+  HouseholdItem? _selectedHousehold;
+  List<HouseholdItem> _searchResults = [];
+  bool _isSearching = false;
+  Timer? _debounce;
 
   String? _consumerError;
   String? _amountError;
-
   bool _isLoading = false;
 
   @override
   void dispose() {
-    _consumerCtrl.dispose();
+    _consumerSearchCtrl.dispose();
     _amountCtrl.dispose();
-    _referenceCtrl.dispose();
-    _notesCtrl.dispose();
+    _debounce?.cancel();
     super.dispose();
+  }
+
+  void _onSearchChanged(String query) {
+    _debounce?.cancel();
+    if (_selectedHousehold != null) {
+      setState(() => _selectedHousehold = null); // typing invalidates selection
+    }
+    if (query.trim().isEmpty) {
+      setState(() => _searchResults = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 400), () async {
+      setState(() => _isSearching = true);
+      final repo = ref.read(householdRepositoryProvider);
+      final result = await repo.getHouseholdList(
+        pageSize: 10,
+        search: query.trim(),
+      );
+      if (!mounted) return;
+      setState(() {
+        _isSearching = false;
+        _searchResults = result.fold((_) => [], (data) => data.items);
+      });
+    });
+  }
+
+  void _selectHousehold(HouseholdItem item) {
+    setState(() {
+      _selectedHousehold = item;
+      _consumerSearchCtrl.text = '${item.consumerName} (${item.meterNumber})';
+      _searchResults = [];
+      _consumerError = null;
+    });
   }
 
   bool _validate(AppStrings s) {
     setState(() {
-      _consumerError = _consumerCtrl.text.trim().isEmpty
-          ? s.fieldRequired
-          : null;
+      _consumerError = _selectedHousehold == null ? 'Select a consumer' : null;
       _amountError = _amountCtrl.text.trim().isEmpty
           ? s.fieldRequired
           : double.tryParse(_amountCtrl.text.trim()) == null
@@ -62,22 +98,25 @@ class _AdminAddWaterPaymentPageState
     if (!_validate(s)) return;
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 700));
 
-    // TODO: build & save your payment model here (replace map with real model)
-    final newPayment = {
-      'consumer': _consumerCtrl.text.trim(),
-      'amount': double.tryParse(_amountCtrl.text.trim()) ?? 0,
-      'method': _method.name,
-      'reference': _referenceCtrl.text.trim(),
-      'notes': _notesCtrl.text.trim(),
-      'paymentDate': _paymentDate,
-    };
+    final request = AddWaterPaymentRequest(
+      houseHoldId: _selectedHousehold!.id,
+      paymentDate: _paymentDate,
+      paidAmount: double.parse(_amountCtrl.text.trim()),
+    );
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      context.pop(newPayment);
-    }
+    final repo = ref.read(waterPaymentRepositoryProvider);
+    final result = await repo.addWaterPayment(request);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    result.fold(
+      (failure) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message))),
+      (_) => context.pop(true),
+    );
   }
 
   @override
@@ -162,15 +201,54 @@ class _AdminAddWaterPaymentPageState
             _SectionLabel(label: 'Consumer', theme: theme),
             const SizedBox(height: 12),
             AppInput(
-              label: 'Consumer / Meter No.',
-              hintText: 'e.g. WB-001',
-              controller: _consumerCtrl,
+              label: 'Search consumer / meter no.',
+              hintText: 'e.g. Sita Sharma or WB-001',
+              controller: _consumerSearchCtrl,
               errorText: _consumerError,
-              onChanged: (_) {
-                if (_consumerError != null)
-                  setState(() => _consumerError = null);
-              },
+              onChanged: _onSearchChanged,
             ),
+            if (_isSearching)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+            if (_searchResults.isNotEmpty)
+              Container(
+                margin: const EdgeInsets.only(top: 8),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: theme.colorScheme.outline.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: Column(
+                  children: _searchResults.map((item) {
+                    return ListTile(
+                      dense: true,
+                      title: Text(item.consumerName),
+                      subtitle: Text(item.meterNumber),
+                      onTap: () => _selectHousehold(item),
+                    );
+                  }).toList(),
+                ),
+              ),
+            if (_selectedHousehold != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Chip(
+                  avatar: const Icon(
+                    Icons.check_circle_rounded,
+                    size: 16,
+                    color: Colors.green,
+                  ),
+                  label: Text('Selected: ${_selectedHousehold!.consumerName}'),
+                  onDeleted: () => setState(() {
+                    _selectedHousehold = null;
+                    _consumerSearchCtrl.clear();
+                  }),
+                ),
+              ),
             const SizedBox(height: 24),
             _SectionLabel(label: 'Payment Details', theme: theme),
             const SizedBox(height: 12),
@@ -183,12 +261,6 @@ class _AdminAddWaterPaymentPageState
               onChanged: (_) {
                 if (_amountError != null) setState(() => _amountError = null);
               },
-            ),
-            const SizedBox(height: 14),
-            AppInput(
-              label: 'Reference / Transaction No. (optional)',
-              hintText: 'e.g. TXN-93821',
-              controller: _referenceCtrl,
             ),
             const SizedBox(height: 14),
             InkWell(
@@ -222,39 +294,6 @@ class _AdminAddWaterPaymentPageState
                 ),
               ),
             ),
-            const SizedBox(height: 24),
-            _SectionLabel(label: 'Payment Method', theme: theme),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: PaymentMethod.values.map((m) {
-                final isSelected = _method == m;
-                return ChoiceChip(
-                  label: Text(_methodLabel(m)),
-                  selected: isSelected,
-                  onSelected: (_) => setState(() => _method = m),
-                  selectedColor: theme.colorScheme.primary.withValues(
-                    alpha: 0.15,
-                  ),
-                  labelStyle: TextStyle(
-                    color: isSelected
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.onSurface,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 24),
-            _SectionLabel(label: 'Notes', theme: theme),
-            const SizedBox(height: 12),
-            AppInput(
-              label: 'Notes (optional)',
-              hintText: 'Any additional remarks',
-              controller: _notesCtrl,
-              textCapitalization: TextCapitalization.sentences,
-            ),
             const SizedBox(height: 36),
             AppButton(
               label: 'Save Payment',
@@ -265,19 +304,6 @@ class _AdminAddWaterPaymentPageState
         ),
       ),
     );
-  }
-
-  String _methodLabel(PaymentMethod m) {
-    switch (m) {
-      case PaymentMethod.cash:
-        return 'Cash';
-      case PaymentMethod.esewa:
-        return 'eSewa';
-      case PaymentMethod.khalti:
-        return 'Khalti';
-      case PaymentMethod.bankTransfer:
-        return 'Bank Transfer';
-    }
   }
 }
 

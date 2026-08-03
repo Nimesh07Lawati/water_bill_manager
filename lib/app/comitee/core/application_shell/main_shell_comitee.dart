@@ -222,6 +222,16 @@ void _showAddOptionsSheet(BuildContext context) {
                 context.push(AppRoutes.adminAddWaterPayment);
               },
             ),
+            const SizedBox(height: 12),
+            _AddOptionCard(
+              icon: Icons.person_add_rounded,
+              title: 'Add Staff',
+              subtitle: 'Register a new staff member',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(AppRoutes.adminAddStaff);
+              },
+            ),
           ],
         ),
       );

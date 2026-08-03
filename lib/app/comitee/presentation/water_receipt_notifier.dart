@@ -1,0 +1,28 @@
+// lib/features/finance/presentation/water_receipt_notifier.dart
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_bill_manager/app/comitee/data/water_bill/paginated_result.dart';
+import 'package:water_bill_manager/app/comitee/data/water_receipt_model.dart';
+import 'package:water_bill_manager/app/comitee/data/water_receipt_repo.dart';
+
+class WaterReceiptNotifier
+    extends AsyncNotifier<PaginatedResult<WaterReceiptModel>> {
+  @override
+  Future<PaginatedResult<WaterReceiptModel>> build() => _fetch();
+
+  Future<PaginatedResult<WaterReceiptModel>> _fetch() async {
+    final repo = ref.read(waterReceiptRepositoryProvider);
+    final result = await repo.getWaterReceipts();
+    return result.fold((failure) => throw failure, (data) => data);
+  }
+
+  Future<void> refresh() async {
+    state = await AsyncValue.guard(_fetch);
+  }
+}
+
+final waterReceiptNotifierProvider =
+    AsyncNotifierProvider<
+      WaterReceiptNotifier,
+      PaginatedResult<WaterReceiptModel>
+    >(WaterReceiptNotifier.new);

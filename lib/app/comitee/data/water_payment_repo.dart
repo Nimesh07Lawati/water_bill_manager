@@ -1,0 +1,33 @@
+// lib/app/employee/data/water_payment_repository.dart
+
+import 'package:fpdart/fpdart.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_bill_manager/app/app_core/network/api_client.dart';
+import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
+import 'package:water_bill_manager/app/comitee/data/add_water_payment_model.dart';
+import 'package:water_bill_manager/app/app_core/network/failure.dart';
+
+abstract class WaterPaymentRepository {
+  Future<Either<Failure, bool>> addWaterPayment(AddWaterPaymentRequest request);
+}
+
+final waterPaymentRepositoryProvider = Provider<WaterPaymentRepository>((ref) {
+  final apiClient = ref.watch(apiClientProvider);
+  return WaterPaymentRepositoryImpl(apiClient);
+});
+
+class WaterPaymentRepositoryImpl implements WaterPaymentRepository {
+  const WaterPaymentRepositoryImpl(this._apiClient);
+  final ApiClient _apiClient;
+
+  @override
+  Future<Either<Failure, bool>> addWaterPayment(
+    AddWaterPaymentRequest request,
+  ) {
+    return _apiClient.post<bool>(
+      ApiConstants.addWaterPayment, // add this key to ApiConstants
+      data: request.toJson(),
+      parser: (data) => true,
+    );
+  }
+}
