@@ -631,7 +631,7 @@ class _GenerateBillSheetState extends State<_GenerateBillSheet> {
 
             /// Consumer
             DropdownButtonFormField<String>(
-              value: _selectedConsumerName,
+              initialValue: _selectedConsumerName,
               decoration: InputDecoration(
                 labelText: 'Consumer',
                 prefixIcon: const Icon(Icons.person_rounded),
