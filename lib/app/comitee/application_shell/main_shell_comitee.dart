@@ -192,7 +192,7 @@ void _showAddOptionsSheet(BuildContext context) {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 16),
+            /* const SizedBox(height: 16),
             _AddOptionCard(
               icon: Icons.person_add_rounded,
               title: 'Add Consumer',
@@ -201,7 +201,7 @@ void _showAddOptionsSheet(BuildContext context) {
                 Navigator.pop(sheetContext);
                 context.push(AppRoutes.adminAddConsumer);
               },
-            ),
+            ),*/
             const SizedBox(height: 12),
             _AddOptionCard(
               icon: Icons.receipt_long_rounded,

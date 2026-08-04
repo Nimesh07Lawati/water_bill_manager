@@ -1,12 +1,11 @@
 // lib/app/comitee/presentation/admin_add_water_payment_page.dart
 
-import 'dart:async';
-import 'package:fpdart/fpdart.dart';
+import 'package:water_bill_manager/app/app_core/extension/failure_extensions.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/water_payment/data/add_water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/water_payment/data/water_payment_repo.dart';
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
-import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
+import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 
 class AdminAddWaterPaymentPage extends ConsumerStatefulWidget {
   const AdminAddWaterPaymentPage({super.key});
@@ -18,58 +17,32 @@ class AdminAddWaterPaymentPage extends ConsumerStatefulWidget {
 
 class _AdminAddWaterPaymentPageState
     extends ConsumerState<AdminAddWaterPaymentPage> {
-  final _consumerSearchCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
   DateTime _paymentDate = DateTime.now();
 
   HouseholdItem? _selectedHousehold;
-  List<HouseholdItem> _searchResults = [];
-  bool _isSearching = false;
-  Timer? _debounce;
-
   String? _consumerError;
   String? _amountError;
   bool _isLoading = false;
 
   @override
   void dispose() {
-    _consumerSearchCtrl.dispose();
     _amountCtrl.dispose();
-    _debounce?.cancel();
     super.dispose();
   }
 
-  void _onSearchChanged(String query) {
-    _debounce?.cancel();
-    if (_selectedHousehold != null) {
-      setState(() => _selectedHousehold = null); // typing invalidates selection
-    }
-    if (query.trim().isEmpty) {
-      setState(() => _searchResults = []);
-      return;
-    }
-    _debounce = Timer(const Duration(milliseconds: 400), () async {
-      setState(() => _isSearching = true);
-      final repo = ref.read(householdRepositoryProvider);
-      final result = await repo.getHouseholdList(
-        pageSize: 10,
-        search: query.trim(),
-      );
-      if (!mounted) return;
+  Future<void> _openHouseholdPicker() async {
+    final picked = await showModalBottomSheet<HouseholdItem>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => const _HouseholdPickerSheet(),
+    );
+    if (picked != null) {
       setState(() {
-        _isSearching = false;
-        _searchResults = result.fold((_) => [], (data) => data.items);
+        _selectedHousehold = picked;
+        _consumerError = null;
       });
-    });
-  }
-
-  void _selectHousehold(HouseholdItem item) {
-    setState(() {
-      _selectedHousehold = item;
-      _consumerSearchCtrl.text = '${item.consumerName} (${item.meterNumber})';
-      _searchResults = [];
-      _consumerError = null;
-    });
+    }
   }
 
   bool _validate(AppStrings s) {
@@ -114,7 +87,7 @@ class _AdminAddWaterPaymentPageState
     result.fold(
       (failure) => ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(failure.message))),
+      ).showSnackBar(SnackBar(content: Text(failure.displayMessage))),
       (_) => context.pop(true),
     );
   }
@@ -200,55 +173,38 @@ class _AdminAddWaterPaymentPageState
             const SizedBox(height: 28),
             _SectionLabel(label: 'Consumer', theme: theme),
             const SizedBox(height: 12),
-            AppInput(
-              label: 'Search consumer / meter no.',
-              hintText: 'e.g. Sita Sharma or WB-001',
-              controller: _consumerSearchCtrl,
-              errorText: _consumerError,
-              onChanged: _onSearchChanged,
+            InkWell(
+              onTap: _openHouseholdPicker,
+              borderRadius: BorderRadius.circular(14),
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerLow,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: theme.colorScheme.outline.withValues(alpha: 0.12),
+                    ),
+                  ),
+                  errorText: _consumerError,
+                  suffixIcon: const Icon(Icons.arrow_drop_down_rounded),
+                ),
+                child: Text(
+                  _selectedHousehold == null
+                      ? 'Select consumer / meter no.'
+                      : '${_selectedHousehold!.consumerName} (${_selectedHousehold!.meterNumber})',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: _selectedHousehold == null
+                        ? theme.colorScheme.onSurface.withValues(alpha: 0.5)
+                        : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
             ),
-            if (_isSearching)
-              const Padding(
-                padding: EdgeInsets.only(top: 8),
-                child: LinearProgressIndicator(minHeight: 2),
-              ),
-            if (_searchResults.isNotEmpty)
-              Container(
-                margin: const EdgeInsets.only(top: 8),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.12),
-                  ),
-                ),
-                child: Column(
-                  children: _searchResults.map((item) {
-                    return ListTile(
-                      dense: true,
-                      title: Text(item.consumerName),
-                      subtitle: Text(item.meterNumber),
-                      onTap: () => _selectHousehold(item),
-                    );
-                  }).toList(),
-                ),
-              ),
-            if (_selectedHousehold != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Chip(
-                  avatar: const Icon(
-                    Icons.check_circle_rounded,
-                    size: 16,
-                    color: Colors.green,
-                  ),
-                  label: Text('Selected: ${_selectedHousehold!.consumerName}'),
-                  onDeleted: () => setState(() {
-                    _selectedHousehold = null;
-                    _consumerSearchCtrl.clear();
-                  }),
-                ),
-              ),
             const SizedBox(height: 24),
             _SectionLabel(label: 'Payment Details', theme: theme),
             const SizedBox(height: 12),
@@ -332,6 +288,155 @@ class _SectionLabel extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ── Household picker sheet ─────────────────────────────────────────────────
+
+class _HouseholdPickerSheet extends ConsumerStatefulWidget {
+  const _HouseholdPickerSheet();
+
+  @override
+  ConsumerState<_HouseholdPickerSheet> createState() =>
+      _HouseholdPickerSheetState();
+}
+
+class _HouseholdPickerSheetState extends ConsumerState<_HouseholdPickerSheet> {
+  final _searchCtrl = TextEditingController();
+  final _scrollCtrl = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollCtrl.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollCtrl.removeListener(_onScroll);
+    _scrollCtrl.dispose();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollCtrl.position.pixels >=
+        _scrollCtrl.position.maxScrollExtent - 200) {
+      ref.read(householdListProvider.notifier).loadMore();
+    }
+  }
+
+  Future<void> _onSearchChanged(String value) async {
+    await ref
+        .read(householdListProvider.notifier)
+        .refresh(search: value.trim().isEmpty ? null : value.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final state = ref.watch(householdListProvider);
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.75,
+      minChildSize: 0.4,
+      maxChildSize: 0.95,
+      expand: false,
+      builder: (context, controller) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 16,
+            bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
+          ),
+          child: Column(
+            children: [
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Text(
+                'Select Consumer',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _searchCtrl,
+                autofocus: true,
+                onChanged: _onSearchChanged,
+                decoration: InputDecoration(
+                  hintText: 'Search by name, meter no...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerLow,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Expanded(
+                child: state.when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (error, _) => Center(
+                    child: Text(
+                      error is Failure
+                          ? error.displayMessage
+                          : 'Something went wrong',
+                    ),
+                  ),
+                  data: (data) {
+                    if (data.items.isEmpty) {
+                      return const Center(child: Text('No households found'));
+                    }
+                    return ListView.separated(
+                      controller: _scrollCtrl,
+                      itemCount:
+                          data.items.length + (data.isLoadingMore ? 1 : 0),
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        if (index >= data.items.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        final item = data.items[index];
+                        return ListTile(
+                          title: Text(item.consumerName),
+                          subtitle: Text(
+                            '${item.meterNumber} • Ward ${item.wardNumber}',
+                          ),
+                          onTap: () => Navigator.of(context).pop(item),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

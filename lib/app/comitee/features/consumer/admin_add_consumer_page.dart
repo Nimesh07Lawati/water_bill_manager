@@ -1,6 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/consumer/consumer_model.dart';
 
+// this is static maybe i need this in future and all of its model and list page
 class AdminAddConsumerPage extends ConsumerStatefulWidget {
   const AdminAddConsumerPage({super.key});
 
