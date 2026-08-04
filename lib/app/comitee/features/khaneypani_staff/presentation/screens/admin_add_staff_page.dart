@@ -1,6 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart';
-import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/add_staff_request.dart'; // update path
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/add_staff_request.dart';
+import 'package:water_bill_manager/app/roles/presentation/role_notifier.dart';
 
 enum _Gender { male, female, other }
 
@@ -28,7 +29,8 @@ class AddStaffScreen extends ConsumerStatefulWidget {
 class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final _employeeCodeController = TextEditingController();
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _fullNameController = TextEditingController();
   final _contactController = TextEditingController();
   final _emailController = TextEditingController();
@@ -38,10 +40,13 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
   _Gender _selectedGender = _Gender.male;
   NepaliDateTime? _dob;
   NepaliDateTime? _joiningDate;
+  final Set<String> _selectedRoleIds = {};
 
   bool _isSubmitting = false;
+  bool _obscurePassword = true;
 
-  String? _employeeCodeError;
+  String? _usernameError;
+  String? _passwordError;
   String? _fullNameError;
   String? _contactError;
   String? _emailError;
@@ -49,10 +54,12 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
   String? _addressError;
   String? _dobError;
   String? _joiningDateError;
+  String? _rolesError;
 
   @override
   void dispose() {
-    _employeeCodeController.dispose();
+    _usernameController.dispose();
+    _passwordController.dispose();
     _fullNameController.dispose();
     _contactController.dispose();
     _emailController.dispose();
@@ -89,8 +96,13 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
   bool _validate() {
     setState(() {
-      _employeeCodeError = _employeeCodeController.text.trim().isEmpty
-          ? 'Employee code is required'
+      _usernameError = _usernameController.text.trim().isEmpty
+          ? 'Username is required'
+          : null;
+      _passwordError = _passwordController.text.trim().isEmpty
+          ? 'Password is required'
+          : _passwordController.text.trim().length < 6
+          ? 'Password must be at least 6 characters'
           : null;
       _fullNameError = _fullNameController.text.trim().isEmpty
           ? 'Full name is required'
@@ -111,16 +123,21 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
       _joiningDateError = _joiningDate == null
           ? 'Joining date is required'
           : null;
+      _rolesError = _selectedRoleIds.isEmpty
+          ? 'Select at least one role'
+          : null;
     });
 
-    return _employeeCodeError == null &&
+    return _usernameError == null &&
+        _passwordError == null &&
         _fullNameError == null &&
         _contactError == null &&
         _emailError == null &&
         _nidError == null &&
         _addressError == null &&
         _dobError == null &&
-        _joiningDateError == null;
+        _joiningDateError == null &&
+        _rolesError == null;
   }
 
   Future<void> _submit() async {
@@ -129,7 +146,8 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
     setState(() => _isSubmitting = true);
 
     final request = AddStaffRequest(
-      employeeCode: _employeeCodeController.text.trim(),
+      username: _usernameController.text.trim(),
+      password: _passwordController.text.trim(),
       fullName: _fullNameController.text.trim(),
       gender: _selectedGender.value,
       dob: _formatBs(_dob!),
@@ -138,6 +156,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
       nid: _nidController.text.trim(),
       address: _addressController.text.trim(),
       joiningDate: _formatBs(_joiningDate!),
+      rolesId: _selectedRoleIds.toList(),
     );
 
     final result = await ref.read(staffRepositoryProvider).addStaff(request);
@@ -161,9 +180,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
           icon: Icons.check_circle_outline_rounded,
           backgroundColor: Colors.green.shade600,
         );
-        context.pop(
-          true,
-        ); // pop with a result the list screen can use to refresh
+        context.pop(true);
       },
     );
   }
@@ -171,6 +188,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final rolesAsync = ref.watch(roleNotifierProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Add Staff'), elevation: 0),
@@ -183,12 +201,30 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 AppInput(
-                  label: 'Employee Code',
-                  hintText: 'e.g. ME2083',
-                  controller: _employeeCodeController,
-                  errorText: _employeeCodeError,
+                  label: 'Username',
+                  hintText: 'e.g. rambahadur01',
+                  controller: _usernameController,
+                  errorText: _usernameError,
                   textInputAction: TextInputAction.next,
-                  textCapitalization: TextCapitalization.characters,
+                ),
+                const SizedBox(height: 16),
+
+                AppInput(
+                  label: 'Password',
+                  hintText: 'Minimum 6 characters',
+                  controller: _passwordController,
+                  errorText: _passwordError,
+                  obscureText: _obscurePassword,
+                  textInputAction: TextInputAction.next,
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_rounded
+                          : Icons.visibility_rounded,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
                 ),
                 const SizedBox(height: 16),
 
@@ -324,6 +360,75 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                   textInputAction: TextInputAction.done,
                   maxLines: 2,
                 ),
+                const SizedBox(height: 24),
+
+                /// ── Roles (multi-select) ────────────────────────────────
+                Text(
+                  'Roles',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    fontWeight: FontWeight.w400,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                rolesAsync.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+                  error: (err, _) => Text(
+                    'Could not load roles',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.red,
+                    ),
+                  ),
+                  data: (page) {
+                    return Wrap(
+                      spacing: 10,
+                      runSpacing: 10,
+                      children: page.items.map((role) {
+                        final isSelected = _selectedRoleIds.contains(role.id);
+                        return FilterChip(
+                          label: Text(role.name),
+                          selected: isSelected,
+                          onSelected: (selected) {
+                            setState(() {
+                              if (selected) {
+                                _selectedRoleIds.add(role.id);
+                              } else {
+                                _selectedRoleIds.remove(role.id);
+                              }
+                              if (_selectedRoleIds.isNotEmpty)
+                                _rolesError = null;
+                            });
+                          },
+                          selectedColor: theme.colorScheme.primary.withValues(
+                            alpha: 0.15,
+                          ),
+                          labelStyle: TextStyle(
+                            color: isSelected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurface,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        );
+                      }).toList(),
+                    );
+                  },
+                ),
+                if (_rolesError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6, left: 4),
+                    child: Text(
+                      _rolesError!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.red,
+                      ),
+                    ),
+                  ),
+
                 const SizedBox(height: 32),
 
                 AppButton(

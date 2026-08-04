@@ -7,7 +7,7 @@ import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/network/paginated_result.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
-import 'package:water_bill_manager/app/comitee/features/water_payment/data/add_water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/model/add_water_payment_model.dart';
 
 abstract class WaterPaymentRepository {
   Future<Either<Failure, PaginatedResult<WaterPaymentModel>>>

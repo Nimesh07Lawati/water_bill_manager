@@ -1,4 +1,8 @@
+// lib/app/comitee/features/activity/presentation/recent_activity_section.dart
+
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/features/activity/data/recent_activity.dart';
+import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 
 class RecentActivitySection extends ConsumerWidget {
   const RecentActivitySection({super.key});
@@ -7,6 +11,7 @@ class RecentActivitySection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
+    final activityAsync = ref.watch(activityNotifierProvider);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -36,36 +41,77 @@ class RecentActivitySection extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
-        Card(
-          child: Column(
-            children: const [
-              AdminActivityTile(
-                title: 'Meter reading submitted',
-                subtitle: 'By Raman Upanya · 48 consumers',
-                time: '10:32 AM',
-                icon: Icons.speed_rounded,
-                iconColor: Colors.blue,
-              ),
-              AdminActivityTile(
-                title: 'Payment received',
-                subtitle: 'Sita Sharma · WB-00422 · Rs. 450',
-                time: '10:15 AM',
-                icon: Icons.payments_rounded,
-                iconColor: Colors.green,
-              ),
-              AdminActivityTile(
-                title: 'New consumer registered',
-                subtitle: 'Hari Prasad · WB-00651',
-                time: '09:48 AM',
-                icon: Icons.person_add_rounded,
-                iconColor: Colors.purple,
-                isLast: true,
-              ),
-            ],
+        activityAsync.when(
+          loading: () => const Card(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            ),
           ),
+          error: (err, stack) {
+            debugPrint('Activity feed error: $err');
+            debugPrint('$stack');
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text('Could not load recent activity'),
+              ),
+            );
+          },
+          data: (items) {
+            if (items.isEmpty) {
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    'No recent activity',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            // Dashboard preview — show a handful, not the full feed.
+            // The full list belongs behind "View all".
+            final preview = items.take(5).toList();
+
+            return Card(
+              child: Column(
+                children: [
+                  for (var i = 0; i < preview.length; i++)
+                    AdminActivityTile(
+                      title: preview[i].title,
+                      subtitle: preview[i].subtitle,
+                      time: preview[i].date,
+                      icon: _iconFor(preview[i].type),
+                      iconColor: _colorFor(preview[i].type),
+                      isLast: i == preview.length - 1,
+                    ),
+                ],
+              ),
+            );
+          },
         ),
       ],
     );
+  }
+
+  IconData _iconFor(ActivityType type) {
+    return switch (type) {
+      ActivityType.billing => Icons.receipt_long_rounded,
+      ActivityType.receipt => Icons.description_rounded,
+      ActivityType.payment => Icons.payments_rounded,
+    };
+  }
+
+  Color _colorFor(ActivityType type) {
+    return switch (type) {
+      ActivityType.billing => Colors.blue,
+      ActivityType.receipt => Colors.purple,
+      ActivityType.payment => Colors.green,
+    };
   }
 }
 

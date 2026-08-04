@@ -1,9 +1,9 @@
-// lib/app/comitee/presentation/admin_add_water_payment_page.dart
+// lib/app/comitee/features/payment/presentation/add_water_payment_page.dart
 
 import 'package:water_bill_manager/app/app_core/extension/failure_extensions.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/features/water_payment/data/add_water_payment_model.dart';
-import 'package:water_bill_manager/app/comitee/features/water_payment/data/water_payment_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/model/add_water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_repo.dart';
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 
@@ -404,7 +404,7 @@ class _HouseholdPickerSheetState extends ConsumerState<_HouseholdPickerSheet> {
                       controller: _scrollCtrl,
                       itemCount:
                           data.items.length + (data.isLoadingMore ? 1 : 0),
-                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      separatorBuilder: (_, _) => const Divider(height: 1),
                       itemBuilder: (context, index) {
                         if (index >= data.items.length) {
                           return const Padding(

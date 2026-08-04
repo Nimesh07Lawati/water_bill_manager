@@ -1,4 +1,4 @@
-// lib/app/employee/data/model/add_water_payment_model.dart
+// lib/app/comitee/features/payment/model/add_water_payment_model.dart
 
 class AddWaterPaymentRequest {
   const AddWaterPaymentRequest({

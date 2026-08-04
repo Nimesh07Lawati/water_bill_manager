@@ -1,7 +1,7 @@
 export 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart'
     hide Consumer;
 export 'package:water_bill_manager/app/comitee/application_shell/main_shell_comitee.dart';
-export 'package:water_bill_manager/app/comitee/features/water_payment/presentation/add_water_payment_page.dart';
+export 'package:water_bill_manager/app/comitee/features/payment/presentation/add_water_payment_page.dart';
 export 'package:water_bill_manager/app/comitee/features/receipt/presentation/admin_add_water_receipt.dart';
 export 'package:water_bill_manager/app/comitee/features/consumer/admin_add_consumer_page.dart';
 export 'package:water_bill_manager/app/comitee/features/admin_profile/admin_profile_page.dart';
