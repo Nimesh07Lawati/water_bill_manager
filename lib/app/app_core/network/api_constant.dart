@@ -23,6 +23,8 @@ class ApiConstants {
   static const filterMeterReading = "KhaneyPaniHouseHolds/MeterReading";
   static const transactionDetailsByHousehold =
       "KhaneyPaniFinance/TransactionDetailsByHouseHolds";
+  static const filterWaterIncome = "KhaneyPaniFinance/FilterWaterIncome";
+  static const filterWaterExpenses = "KhaneyPaniFinance/FilterWaterExpenses";
 
   //roles api
   static const allRoles = "Authentication/all-roles";
