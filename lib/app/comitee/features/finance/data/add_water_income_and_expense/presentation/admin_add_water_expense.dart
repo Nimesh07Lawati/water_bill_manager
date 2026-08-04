@@ -1,35 +1,38 @@
-// lib/app/comitee/features/finance/presentation/admin_add_water_income_page.dart
+// lib/app/comitee/features/finance/presentation/admin_add_water_expense_page.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/add_water_income_model.dart';
-import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/water_income_source_notifier.dart';
-import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/water_income_source_model.dart';
-import 'package:water_bill_manager/app/comitee/features/finance/data/water_income_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_expense_model.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/water_expense_categpry_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/water_expense_category_model.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/water_expense_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart'
     show PaymentMethod;
 
-class AdminAddWaterIncomePage extends ConsumerStatefulWidget {
-  const AdminAddWaterIncomePage({super.key});
+class AdminAddWaterExpensePage extends ConsumerStatefulWidget {
+  const AdminAddWaterExpensePage({super.key});
 
   @override
-  ConsumerState<AdminAddWaterIncomePage> createState() =>
-      _AdminAddWaterIncomePageState();
+  ConsumerState<AdminAddWaterExpensePage> createState() =>
+      _AdminAddWaterExpensePageState();
 }
 
-class _AdminAddWaterIncomePageState
-    extends ConsumerState<AdminAddWaterIncomePage> {
+class _AdminAddWaterExpensePageState
+    extends ConsumerState<AdminAddWaterExpensePage> {
+  final _vendorCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
-  DateTime _incomeDate = DateTime.now();
+  DateTime _expensesDate = DateTime.now();
   PaymentMethod _method = PaymentMethod.cash;
-  WaterIncomeSourceModel? _selectedSource;
+  WaterExpenseCategoryModel? _selectedCategory;
 
-  String? _sourceError;
+  String? _vendorError;
+  String? _categoryError;
   String? _amountError;
   bool _isLoading = false;
 
   @override
   void dispose() {
+    _vendorCtrl.dispose();
     _amountCtrl.dispose();
     _descriptionCtrl.dispose();
     super.dispose();
@@ -37,40 +40,46 @@ class _AdminAddWaterIncomePageState
 
   bool _validate() {
     setState(() {
-      _sourceError = _selectedSource == null ? 'Select an income source' : null;
+      _vendorError = _vendorCtrl.text.trim().isEmpty
+          ? 'Vendor name is required'
+          : null;
+      _categoryError = _selectedCategory == null ? 'Select a category' : null;
       _amountError = _amountCtrl.text.trim().isEmpty
           ? 'Amount is required'
           : double.tryParse(_amountCtrl.text.trim()) == null
           ? 'Enter a valid number'
           : null;
     });
-    return _sourceError == null && _amountError == null;
+    return _vendorError == null &&
+        _categoryError == null &&
+        _amountError == null;
   }
 
   Future<void> _pickDate() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: _incomeDate,
+      initialDate: _expensesDate,
       firstDate: DateTime(2020),
       lastDate: DateTime.now(),
     );
-    if (picked != null) setState(() => _incomeDate = picked);
+    if (picked != null) setState(() => _expensesDate = picked);
   }
 
   Future<void> _submit() async {
     if (!_validate()) return;
     setState(() => _isLoading = true);
 
-    final request = AddWaterIncomeRequest(
-      incomeDate: _incomeDate,
-      waterIncomeSourceId: _selectedSource!.id,
+    final request = AddWaterExpenseRequest(
+      expensesDate: _expensesDate,
+      expenseCategoryId: _selectedCategory!.id,
       amount: double.parse(_amountCtrl.text.trim()),
       paymentMethod: _method,
+      vendorName: _vendorCtrl.text.trim(),
       description: _descriptionCtrl.text.trim(),
     );
 
-    final repo = ref.read(waterIncomeRepositoryProvider);
-    final result = await repo.addWaterIncome(request);
+    final repo = ref.read(waterExpenseRepositoryProvider);
+    final result = await repo.addWaterExpense(request);
 
     if (!mounted) return;
     setState(() => _isLoading = false);
@@ -87,11 +96,11 @@ class _AdminAddWaterIncomePageState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    final sourcesAsync = ref.watch(waterIncomeSourceNotifierProvider);
+    final categoriesAsync = ref.watch(waterExpenseCategoryNotifierProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Water Income'),
+        title: const Text('Add Water Expense'),
         backgroundColor: theme.colorScheme.primary,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -105,20 +114,20 @@ class _AdminAddWaterIncomePageState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SectionLabel(label: 'Income Details', theme: theme),
+            _SectionLabel(label: 'Expense Details', theme: theme),
             const SizedBox(height: 12),
-            sourcesAsync.when(
+            categoriesAsync.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: LinearProgressIndicator(minHeight: 2),
               ),
               error: (err, _) => Text(
-                'Could not load income sources',
+                'Could not load expense categories',
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.red),
               ),
               data: (page) {
-                return DropdownButtonFormField<WaterIncomeSourceModel>(
-                  initialValue: _selectedSource,
+                return DropdownButtonFormField<WaterExpenseCategoryModel>(
+                  initialValue: _selectedCategory,
                   isExpanded: true,
                   decoration: InputDecoration(
                     filled: true,
@@ -135,19 +144,19 @@ class _AdminAddWaterIncomePageState
                         ),
                       ),
                     ),
-                    errorText: _sourceError,
-                    hintText: 'Select income source',
+                    errorText: _categoryError,
+                    hintText: 'Select expense category',
                   ),
-                  items: page.items.map((source) {
+                  items: page.items.map((category) {
                     return DropdownMenuItem(
-                      value: source,
-                      child: Text(source.name),
+                      value: category,
+                      child: Text(category.name),
                     );
                   }).toList(),
-                  onChanged: (source) {
+                  onChanged: (category) {
                     setState(() {
-                      _selectedSource = source;
-                      _sourceError = null;
+                      _selectedCategory = category;
+                      _categoryError = null;
                     });
                   },
                 );
@@ -155,8 +164,19 @@ class _AdminAddWaterIncomePageState
             ),
             const SizedBox(height: 14),
             AppInput(
+              label: 'Vendor Name',
+              hintText: 'e.g. Himalayan Fuel Station',
+              controller: _vendorCtrl,
+              errorText: _vendorError,
+              textCapitalization: TextCapitalization.words,
+              onChanged: (_) {
+                if (_vendorError != null) setState(() => _vendorError = null);
+              },
+            ),
+            const SizedBox(height: 14),
+            AppInput(
               label: 'Amount',
-              hintText: 'e.g. 3000',
+              hintText: 'e.g. 1500',
               controller: _amountCtrl,
               errorText: _amountError,
               keyboardType: TextInputType.number,
@@ -189,7 +209,7 @@ class _AdminAddWaterIncomePageState
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      '${_incomeDate.day}/${_incomeDate.month}/${_incomeDate.year}',
+                      '${_expensesDate.day}/${_expensesDate.month}/${_expensesDate.year}',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ],
@@ -231,7 +251,7 @@ class _AdminAddWaterIncomePageState
             ),
             const SizedBox(height: 36),
             AppButton(
-              label: 'Save Income',
+              label: 'Save Expense',
               isLoading: _isLoading,
               onPressed: _submit,
             ),
