@@ -1,0 +1,289 @@
+// lib/app/comitee/features/finance/presentation/admin_add_water_income_page.dart
+
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/add_water_income_model.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/water_income_source_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/water_income_source_model.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/water_income_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart'
+    show PaymentMethod;
+
+class AdminAddWaterIncomePage extends ConsumerStatefulWidget {
+  const AdminAddWaterIncomePage({super.key});
+
+  @override
+  ConsumerState<AdminAddWaterIncomePage> createState() =>
+      _AdminAddWaterIncomePageState();
+}
+
+class _AdminAddWaterIncomePageState
+    extends ConsumerState<AdminAddWaterIncomePage> {
+  final _amountCtrl = TextEditingController();
+  final _descriptionCtrl = TextEditingController();
+  DateTime _incomeDate = DateTime.now();
+  PaymentMethod _method = PaymentMethod.cash;
+  WaterIncomeSourceModel? _selectedSource;
+
+  String? _sourceError;
+  String? _amountError;
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _amountCtrl.dispose();
+    _descriptionCtrl.dispose();
+    super.dispose();
+  }
+
+  bool _validate() {
+    setState(() {
+      _sourceError = _selectedSource == null ? 'Select an income source' : null;
+      _amountError = _amountCtrl.text.trim().isEmpty
+          ? 'Amount is required'
+          : double.tryParse(_amountCtrl.text.trim()) == null
+          ? 'Enter a valid number'
+          : null;
+    });
+    return _sourceError == null && _amountError == null;
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _incomeDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) setState(() => _incomeDate = picked);
+  }
+
+  Future<void> _submit() async {
+    if (!_validate()) return;
+    setState(() => _isLoading = true);
+
+    final request = AddWaterIncomeRequest(
+      incomeDate: _incomeDate,
+      waterIncomeSourceId: _selectedSource!.id,
+      amount: double.parse(_amountCtrl.text.trim()),
+      paymentMethod: _method,
+      description: _descriptionCtrl.text.trim(),
+    );
+
+    final repo = ref.read(waterIncomeRepositoryProvider);
+    final result = await repo.addWaterIncome(request);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    result.fold(
+      (failure) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(failure.message))),
+      (_) => context.pop(true),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final sourcesAsync = ref.watch(waterIncomeSourceNotifierProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Add Water Income'),
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => context.pop(),
+        ),
+      ),
+      body: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _SectionLabel(label: 'Income Details', theme: theme),
+            const SizedBox(height: 12),
+            sourcesAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+              error: (err, _) => Text(
+                'Could not load income sources',
+                style: theme.textTheme.bodySmall?.copyWith(color: Colors.red),
+              ),
+              data: (page) {
+                return DropdownButtonFormField<WaterIncomeSourceModel>(
+                  initialValue: _selectedSource,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: theme.colorScheme.surfaceContainerLow,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(
+                        color: theme.colorScheme.outline.withValues(
+                          alpha: 0.12,
+                        ),
+                      ),
+                    ),
+                    errorText: _sourceError,
+                    hintText: 'Select income source',
+                  ),
+                  items: page.items.map((source) {
+                    return DropdownMenuItem(
+                      value: source,
+                      child: Text(source.name),
+                    );
+                  }).toList(),
+                  onChanged: (source) {
+                    setState(() {
+                      _selectedSource = source;
+                      _sourceError = null;
+                    });
+                  },
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+            AppInput(
+              label: 'Amount',
+              hintText: 'e.g. 3000',
+              controller: _amountCtrl,
+              errorText: _amountError,
+              keyboardType: TextInputType.number,
+              onChanged: (_) {
+                if (_amountError != null) setState(() => _amountError = null);
+              },
+            ),
+            const SizedBox(height: 14),
+            InkWell(
+              onTap: _pickDate,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: theme.colorScheme.outline.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today_rounded,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '${_incomeDate.day}/${_incomeDate.month}/${_incomeDate.year}',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+            _SectionLabel(label: 'Payment Method', theme: theme),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: PaymentMethod.values.map((m) {
+                final isSelected = _method == m;
+                return ChoiceChip(
+                  label: Text(_methodLabel(m)),
+                  selected: isSelected,
+                  onSelected: (_) => setState(() => _method = m),
+                  selectedColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.15,
+                  ),
+                  labelStyle: TextStyle(
+                    color: isSelected
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.onSurface,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 24),
+            _SectionLabel(label: 'Description', theme: theme),
+            const SizedBox(height: 12),
+            AppInput(
+              label: 'Description (optional)',
+              hintText: 'Any additional notes',
+              controller: _descriptionCtrl,
+              textCapitalization: TextCapitalization.sentences,
+            ),
+            const SizedBox(height: 36),
+            AppButton(
+              label: 'Save Income',
+              isLoading: _isLoading,
+              onPressed: _submit,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _methodLabel(PaymentMethod m) {
+    switch (m) {
+      case PaymentMethod.cash:
+        return 'Cash';
+      case PaymentMethod.creditCard:
+        return 'Credit Card';
+      case PaymentMethod.debitCard:
+        return 'Debit Card';
+      case PaymentMethod.bankTransfer:
+        return 'Bank Transfer';
+      case PaymentMethod.mobilePayment:
+        return 'Mobile Payment';
+      case PaymentMethod.cheque:
+        return 'Cheque';
+    }
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.label, required this.theme});
+  final String label;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 16,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primary,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+}

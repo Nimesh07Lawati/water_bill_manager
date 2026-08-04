@@ -6,10 +6,12 @@ import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/network/paginated_result.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/add_water_income_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/water_income_model.dart';
 
 abstract class WaterIncomeRepository {
   Future<Either<Failure, PaginatedResult<WaterIncomeModel>>> getWaterIncome();
+  Future<Either<Failure, bool>> addWaterIncome(AddWaterIncomeRequest request);
 }
 
 final waterIncomeRepositoryProvider = Provider<WaterIncomeRepository>((ref) {
@@ -29,6 +31,15 @@ class WaterIncomeRepositoryImpl implements WaterIncomeRepository {
         (data as JsonMap)['Data'] as JsonMap,
         WaterIncomeModel.fromJson,
       ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, bool>> addWaterIncome(AddWaterIncomeRequest request) {
+    return _apiClient.post<bool>(
+      ApiConstants.addWaterIncome, // add this key to ApiConstants
+      data: request.toJson(),
+      parser: (data) => true,
     );
   }
 }
