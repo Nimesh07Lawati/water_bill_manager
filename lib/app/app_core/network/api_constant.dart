@@ -13,7 +13,7 @@ class ApiConstants {
   static const filterStaff = "KhaneyPaniStaff/FilterStaff";
   static const filterWaterBilling = "KhaneyPaniFinance/FilterWaterBilling";
   static const filterWaterReceipt = "KhaneyPaniFinance/FilterWaterReceipt";
-
+  static const filterWaterPayment = "KhaneyPaniFinance/FilterWaterPayment";
   //employee api
   static const addConsumer = "KhaneyPaniConsumer/AddConsumer";
   static const filterConsumer = "KhaneyPaniConsumer/FilterConsumer";
@@ -23,5 +23,7 @@ class ApiConstants {
   static const filterMeterReading = "KhaneyPaniHouseHolds/MeterReading";
   static const transactionDetailsByHousehold =
       "KhaneyPaniFinance/TransactionDetailsByHouseHolds";
-  static const filterWaterPayment = "KhaneyPaniFinance/FilterWaterPayment";
+
+  //roles api
+  static const allRoles = "Authentication/all-roles";
 }

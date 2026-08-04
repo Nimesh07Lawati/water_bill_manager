@@ -25,7 +25,7 @@ class WaterBillingPage extends ConsumerWidget {
               ? const Center(child: Text('No bills found.'))
               : ListView.separated(
                   itemCount: page.items.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) =>
                       _BillTile(bill: page.items[index]),
                 ),

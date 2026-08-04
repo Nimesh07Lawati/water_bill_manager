@@ -38,7 +38,7 @@ class _WaterReceiptPageState extends ConsumerState<WaterReceiptPage> {
               ? const Center(child: Text('No receipts found.'))
               : ListView.separated(
                   itemCount: page.items.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const Divider(height: 1),
                   itemBuilder: (context, index) =>
                       _ReceiptTile(receipt: page.items[index]),
                 ),

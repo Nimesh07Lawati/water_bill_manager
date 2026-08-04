@@ -3,7 +3,7 @@ import 'package:water_bill_manager/app/employee/presentation/screens/args/meter_
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
-import 'package:water_bill_manager/app/employee/presentation/notifiers/meter_reading_list_provider.dart'; // update path
+// update path
 
 class QrScannerPage extends ConsumerStatefulWidget {
   const QrScannerPage({super.key});
