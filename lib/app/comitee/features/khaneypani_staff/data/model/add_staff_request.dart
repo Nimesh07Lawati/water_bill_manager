@@ -1,5 +1,6 @@
 class AddStaffRequest {
-  final String employeeCode;
+  final String username;
+  final String password;
   final String fullName;
   final int gender;
   final String dob;
@@ -8,9 +9,11 @@ class AddStaffRequest {
   final String nid;
   final String address;
   final String joiningDate;
+  final List<String> rolesId;
 
   const AddStaffRequest({
-    required this.employeeCode,
+    required this.username,
+    required this.password,
     required this.fullName,
     required this.gender,
     required this.dob,
@@ -19,11 +22,13 @@ class AddStaffRequest {
     required this.nid,
     required this.address,
     required this.joiningDate,
+    required this.rolesId,
   });
 
   Map<String, dynamic> toJson() {
     return {
-      'employeeCode': employeeCode,
+      'username': username,
+      'password': password,
       'fullName': fullName,
       'gender': gender,
       'dob': dob,
@@ -32,6 +37,7 @@ class AddStaffRequest {
       'nid': nid,
       'address': address,
       'joiningDate': joiningDate,
+      'rolesId': rolesId,
     };
   }
 }
