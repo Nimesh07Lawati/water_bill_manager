@@ -1,24 +1,14 @@
+// lib/app/comitee/features/finance/presentation/admin_finance_screen.dart
+
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/features/finance/admin_finance_model.dart';
+
+import 'package:water_bill_manager/app/comitee/features/finance/data/admin_finance_model.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_mapper.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_income_mapper.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_income_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/admin_finance_page_widgets/summary_tab.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/admin_finance_page_widgets/transaction_tab.dart';
-
-final incomeCategories = [
-  'Water Bill',
-  'Connection Fee',
-  'Reconnection Fee',
-  'Fine',
-  'Other',
-];
-
-final expenseCategories = [
-  'Staff Salary',
-  'Pipe Repair',
-  'Equipment',
-  'Office',
-  'Operation',
-  'Other',
-];
 
 const _months = [
   'January',
@@ -46,11 +36,13 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
 
-  // Use the stub data from the model file
-  final List<FinanceEntry> _entries = List.from(stubFinanceEntries);
+  List<FinanceEntry> _incomeEntries = [];
+  List<FinanceEntry> _expenseEntries = [];
 
   int? _selectedMonth;
-  final int _selectedYear = 2025;
+  // Was hardcoded to 2025 — real converted dates land in the actual
+  // current year, so this now reflects "today" instead of a fixed value.
+  final int _selectedYear = DateTime.now().year;
   DateTimeRange? _dateRange;
 
   @override
@@ -65,6 +57,8 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
     _tabController.dispose();
     super.dispose();
   }
+
+  List<FinanceEntry> get _entries => [..._incomeEntries, ..._expenseEntries];
 
   List<FinanceEntry> _filtered(TransactionType? type) {
     return _entries.where((e) {
@@ -94,7 +88,9 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
   }
 
   List<MonthBar> get _chartData {
-    final now = DateTime(2025, 6);
+    // Was anchored to a hardcoded DateTime(2025, 6) — now anchored to the
+    // actual current month, so the 6-month window tracks real data.
+    final now = DateTime.now();
     return List.generate(6, (i) {
       final month = DateTime(now.year, now.month - 5 + i);
       double inc = 0, exp = 0;
@@ -141,6 +137,32 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
+
+    // Merge income into _incomeEntries whenever it (re)loads.
+    ref.listen(waterIncomeNotifierProvider, (previous, next) {
+      next.whenData((page) {
+        setState(() {
+          _incomeEntries = page.items.map((i) => i.toFinanceEntry()).toList();
+        });
+      });
+    });
+
+    // Merge expenses into _expenseEntries whenever it (re)loads.
+    ref.listen(waterExpenseNotifierProvider, (previous, next) {
+      next.whenData((page) {
+        setState(() {
+          _expenseEntries = page.items.map((e) => e.toFinanceEntry()).toList();
+        });
+      });
+    });
+
+    final incomeAsync = ref.watch(waterIncomeNotifierProvider);
+    final expenseAsync = ref.watch(waterExpenseNotifierProvider);
+    final isInitialLoading =
+        (incomeAsync.isLoading && !incomeAsync.hasValue) ||
+        (expenseAsync.isLoading && !expenseAsync.hasValue);
+    final hasError = incomeAsync.hasError || expenseAsync.hasError;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(s.finance),
@@ -187,35 +209,67 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          SummaryTab(
-            income: _total(TransactionType.income),
-            expense: _total(TransactionType.expense),
-            chartData: _chartData,
-            incomeBreakdown: _breakdown(TransactionType.income),
-            expenseBreakdown: _breakdown(TransactionType.expense),
-            activeFilter: _dateRange != null
-                ? '${_formattedDate(_dateRange!.start)} – ${_formattedDate(_dateRange!.end)}'
-                : _selectedMonth != null
-                ? '${_months[_selectedMonth! - 1]} $_selectedYear'
-                : 'Year $_selectedYear',
-          ),
-          TransactionTab(
-            entries: _filtered(TransactionType.income),
-            type: TransactionType.income,
-            total: _total(TransactionType.income),
-            breakdown: _breakdown(TransactionType.income),
-          ),
-          TransactionTab(
-            entries: _filtered(TransactionType.expense),
-            type: TransactionType.expense,
-            total: _total(TransactionType.expense),
-            breakdown: _breakdown(TransactionType.expense),
-          ),
-        ],
-      ),
+      body: isInitialLoading
+          ? const Center(child: CircularProgressIndicator())
+          : hasError
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      size: 40,
+                      color: Colors.redAccent,
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Could not load finance data'),
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: () {
+                        ref
+                            .read(waterIncomeNotifierProvider.notifier)
+                            .refresh();
+                        ref
+                            .read(waterExpenseNotifierProvider.notifier)
+                            .refresh();
+                      },
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : TabBarView(
+              controller: _tabController,
+              children: [
+                SummaryTab(
+                  income: _total(TransactionType.income),
+                  expense: _total(TransactionType.expense),
+                  chartData: _chartData,
+                  incomeBreakdown: _breakdown(TransactionType.income),
+                  expenseBreakdown: _breakdown(TransactionType.expense),
+                  activeFilter: _dateRange != null
+                      ? '${_formattedDate(_dateRange!.start)} – ${_formattedDate(_dateRange!.end)}'
+                      : _selectedMonth != null
+                      ? '${_months[_selectedMonth! - 1]} $_selectedYear'
+                      : 'Year $_selectedYear',
+                ),
+                TransactionTab(
+                  entries: _filtered(TransactionType.income),
+                  type: TransactionType.income,
+                  total: _total(TransactionType.income),
+                  breakdown: _breakdown(TransactionType.income),
+                ),
+                TransactionTab(
+                  entries: _filtered(TransactionType.expense),
+                  type: TransactionType.expense,
+                  total: _total(TransactionType.expense),
+                  breakdown: _breakdown(TransactionType.expense),
+                ),
+              ],
+            ),
     );
   }
 }
