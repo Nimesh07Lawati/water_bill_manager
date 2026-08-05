@@ -1,13 +1,11 @@
 // lib/app/comitee/features/finance/presentation/admin_finance_screen.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-
 import 'package:water_bill_manager/app/comitee/features/finance/data/admin_finance_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_mapper.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_income_mapper.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_income_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
-import 'package:water_bill_manager/app/comitee/features/widgets/admin_finance_page_widgets/summary_tab.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/admin_finance_page_widgets/transaction_tab.dart';
 
 const _months = [
@@ -48,7 +46,7 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() => setState(() {}));
   }
 
@@ -87,30 +85,6 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
     );
   }
 
-  List<MonthBar> get _chartData {
-    // Was anchored to a hardcoded DateTime(2025, 6) — now anchored to the
-    // actual current month, so the 6-month window tracks real data.
-    final now = DateTime.now();
-    return List.generate(6, (i) {
-      final month = DateTime(now.year, now.month - 5 + i);
-      double inc = 0, exp = 0;
-      for (final e in _entries) {
-        if (e.date.year == month.year && e.date.month == month.month) {
-          if (e.type == TransactionType.income) {
-            inc += e.amount;
-          } else {
-            exp += e.amount;
-          }
-        }
-      }
-      return MonthBar(
-        label: _months[month.month - 1].substring(0, 3),
-        income: inc,
-        expense: exp,
-      );
-    });
-  }
-
   Future<void> _pickDateRange() async {
     final picked = await showDateRangePicker(
       context: context,
@@ -130,9 +104,6 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
     _selectedMonth = null;
     _dateRange = null;
   });
-
-  String _formattedDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
   @override
   Widget build(BuildContext context) {
@@ -203,7 +174,6 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
           indicatorColor: Colors.white,
           indicatorWeight: 3,
           tabs: [
-            Tab(text: s.summary),
             Tab(text: s.income),
             Tab(text: s.expense),
           ],
@@ -244,18 +214,6 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
           : TabBarView(
               controller: _tabController,
               children: [
-                SummaryTab(
-                  income: _total(TransactionType.income),
-                  expense: _total(TransactionType.expense),
-                  chartData: _chartData,
-                  incomeBreakdown: _breakdown(TransactionType.income),
-                  expenseBreakdown: _breakdown(TransactionType.expense),
-                  activeFilter: _dateRange != null
-                      ? '${_formattedDate(_dateRange!.start)} – ${_formattedDate(_dateRange!.end)}'
-                      : _selectedMonth != null
-                      ? '${_months[_selectedMonth! - 1]} $_selectedYear'
-                      : 'Year $_selectedYear',
-                ),
                 TransactionTab(
                   entries: _filtered(TransactionType.income),
                   type: TransactionType.income,
