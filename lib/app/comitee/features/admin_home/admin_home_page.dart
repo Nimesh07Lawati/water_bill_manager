@@ -163,11 +163,7 @@ class AdminHomeScreen extends ConsumerWidget {
                 ),
               ),
 
-              const SizedBox(height: 20),
-
               /// ── Dashboard Stats ───────────────────────────────────────
-              const DashboardStatsSection(),
-
               const SizedBox(height: 20),
 
               /// ── Quick Actions ─────────────────────────────────────────

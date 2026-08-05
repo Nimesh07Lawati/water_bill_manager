@@ -89,7 +89,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const SizedBox(height: 40),
               Center(
@@ -174,7 +174,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 12),
               Align(
-                alignment: Alignment.centerRight,
+                alignment: Alignment.center,
                 child: TextButton(
                   onPressed: () {
                     // TODO: navigate to forgot password
@@ -200,44 +200,6 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                 isLoading: _isLoading,
               ),
               const SizedBox(height: 24),
-              Row(
-                children: [
-                  Expanded(
-                    child: Divider(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'or',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.textTheme.bodySmall?.color?.withValues(
-                          alpha: 0.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Divider(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.2),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              AppButton.outlined(
-                label: 'Continue with Google',
-                onPressed: () {
-                  // TODO: implement Google sign in
-                },
-                icon: Image.asset(
-                  'assets/app_icons/google.png',
-                  width: 20,
-                  height: 20,
-                ),
-              ),
-              const SizedBox(height: 40),
               /*  Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
