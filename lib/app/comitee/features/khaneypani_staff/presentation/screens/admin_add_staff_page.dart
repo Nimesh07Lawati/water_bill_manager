@@ -398,8 +398,9 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                               } else {
                                 _selectedRoleIds.remove(role.id);
                               }
-                              if (_selectedRoleIds.isNotEmpty)
+                              if (_selectedRoleIds.isNotEmpty) {
                                 _rolesError = null;
+                              }
                             });
                           },
                           selectedColor: theme.colorScheme.primary.withValues(
