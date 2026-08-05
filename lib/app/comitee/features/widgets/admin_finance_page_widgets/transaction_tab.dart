@@ -238,9 +238,14 @@ class EntryTile extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          _fmt(entry.date),
+                          entry.unparseableRawDate ?? _fmt(entry.date),
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: entry.unparseableRawDate != null
+                                ? Colors.orange.shade700
+                                : theme.colorScheme.onSurfaceVariant,
+                            fontStyle: entry.unparseableRawDate != null
+                                ? FontStyle.italic
+                                : null,
                           ),
                         ),
                       ],

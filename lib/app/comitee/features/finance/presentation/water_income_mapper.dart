@@ -7,6 +7,8 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/water_incom
 
 extension WaterIncomeMapper on WaterIncomeModel {
   FinanceEntry toFinanceEntry() {
+    final parsed = DateNormalizer.normalizeToBs(incomeDate);
+
     return FinanceEntry(
       id: id,
       title: consumerName.isNotEmpty ? '$consumerName · $voucherNo' : voucherNo,
@@ -15,6 +17,7 @@ extension WaterIncomeMapper on WaterIncomeModel {
       date: _safeParseDate(incomeDate),
       type: TransactionType.income,
       note: description.isEmpty ? null : description,
+      unparseableRawDate: parsed == null ? incomeDate : null,
     );
   }
 }
