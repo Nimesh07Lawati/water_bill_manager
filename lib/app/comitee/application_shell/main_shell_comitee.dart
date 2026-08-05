@@ -224,6 +224,26 @@ void _showAddOptionsSheet(BuildContext context) {
             ),
             const SizedBox(height: 12),
             _AddOptionCard(
+              icon: Icons.payment_sharp,
+              title: 'Add Water Expense',
+              subtitle: 'Record an expense for the water department',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(AppRoutes.adminAddWaterExpense);
+              },
+            ),
+            const SizedBox(height: 12),
+            _AddOptionCard(
+              icon: Icons.payments_rounded,
+              title: 'Add Water Income',
+              subtitle: 'Record income from a consumer',
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push(AppRoutes.adminAddWaterIncome);
+              },
+            ),
+            const SizedBox(height: 12),
+            _AddOptionCard(
               icon: Icons.person_add_rounded,
               title: 'Add Staff',
               subtitle: 'Register a new staff member',

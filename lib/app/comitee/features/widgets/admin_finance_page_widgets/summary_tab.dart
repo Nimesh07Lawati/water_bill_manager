@@ -346,7 +346,7 @@ class BreakdownSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        /*Text(
           title,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
@@ -415,7 +415,7 @@ class BreakdownSection extends StatelessWidget {
               );
             }).toList(),
           ),
-        ),
+        ),*/
       ],
     );
   }

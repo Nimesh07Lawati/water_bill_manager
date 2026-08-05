@@ -26,8 +26,12 @@ class WaterIncomeModel {
       sourceId: json['waterincomeSourceId'] as String,
       amount: (json['amount'] as num).toDouble(),
       paymentMethod: json['paymentMethods'] as int,
-      consumerName: json['consumerName'] as String,
-      consumption: (json['consumption'] as num).toDouble(),
+      // API sends null for these on some records (e.g. penalty
+      // collections with no linked household), so they must be nullable
+      // here — casting straight to String/num throws on null and was
+      // taking down the whole list decode.
+      consumerName: json['consumerName'] as String? ?? '',
+      consumption: (json['consumption'] as num?)?.toDouble() ?? 0,
       description: json['description'] as String? ?? '',
     );
   }

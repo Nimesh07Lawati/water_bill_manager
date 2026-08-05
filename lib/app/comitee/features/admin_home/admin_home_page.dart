@@ -1,10 +1,13 @@
+// lib/app/comitee/features/home/presentation/admin_home_screen.dart
+
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_income_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/month_summary.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/quick_actions.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/recent_activities.dart';
-import 'package:water_bill_manager/app/comitee/features/widgets/stats_card.dart';
 
 class AdminHomeScreen extends ConsumerWidget {
   const AdminHomeScreen({super.key});
@@ -18,6 +21,21 @@ class AdminHomeScreen extends ConsumerWidget {
       AuthAuthenticated(:final session) => session.claims.name,
       _ => '',
     };
+
+    // No date parsing needed here — total income/expense sums every
+    // record's amount regardless of calendar system, so the BS/AD
+    // ambiguity doesn't affect this widget at all.
+    final incomeAsync = ref.watch(waterIncomeNotifierProvider);
+    final expenseAsync = ref.watch(waterExpenseNotifierProvider);
+
+    final totalIncome =
+        incomeAsync.value?.items.fold<double>(0, (sum, i) => sum + i.amount) ??
+        0;
+    final totalExpense =
+        expenseAsync.value?.items.fold<double>(0, (sum, e) => sum + e.amount) ??
+        0;
+    final netBalance = totalIncome - totalExpense;
+
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
@@ -63,23 +81,6 @@ class AdminHomeScreen extends ConsumerWidget {
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  s.administrator,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -88,7 +89,6 @@ class AdminHomeScreen extends ConsumerWidget {
                         /// ── Profile Avatar ────────────────────────────
                         GestureDetector(
                           onTap: () {
-                            // Navigate to admin profile page
                             context.push(AppRoutes.adminProfile);
                           },
                           child: Container(
@@ -112,7 +112,7 @@ class AdminHomeScreen extends ConsumerWidget {
                       ],
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 6),
 
                     /// ── Income / Expense summary strip ────────────────
                     Container(
@@ -127,8 +127,8 @@ class AdminHomeScreen extends ConsumerWidget {
                       child: Row(
                         children: [
                           _HeaderFinanceStat(
-                            label: s.monthlyIncome,
-                            value: s.formatAmount(124500),
+                            label: "Income", // was s.monthlyIncome
+                            value: s.formatAmount(totalIncome),
                             icon: Icons.arrow_upward_rounded,
                             color: Colors.greenAccent,
                           ),
@@ -139,8 +139,8 @@ class AdminHomeScreen extends ConsumerWidget {
                             color: Colors.white.withValues(alpha: 0.3),
                           ),
                           _HeaderFinanceStat(
-                            label: s.monthlyExpense,
-                            value: s.formatAmount(42300),
+                            label: "Expense", // was s.monthlyExpense
+                            value: s.formatAmount(totalExpense),
                             icon: Icons.arrow_downward_rounded,
                             color: Colors.redAccent.shade100,
                           ),
@@ -152,7 +152,7 @@ class AdminHomeScreen extends ConsumerWidget {
                           ),
                           _HeaderFinanceStat(
                             label: s.netBalance,
-                            value: s.formatAmount(124500),
+                            value: s.formatAmount(netBalance),
                             icon: Icons.account_balance_rounded,
                             color: Colors.amberAccent,
                           ),
@@ -164,25 +164,11 @@ class AdminHomeScreen extends ConsumerWidget {
               ),
 
               const SizedBox(height: 20),
-
-              /// ── Dashboard Stats ───────────────────────────────────────
-              const DashboardStatsSection(),
-
-              const SizedBox(height: 20),
-
-              /// ── Quick Actions ─────────────────────────────────────────
               const QuickActionsSection(),
-
               const SizedBox(height: 20),
-
-              /// ── Monthly Summary ───────────────────────────────────────
               const ThisMonthSummarySection(),
-
               const SizedBox(height: 20),
-
-              /// ── Recent Activity ───────────────────────────────────────
               const RecentActivitySection(),
-
               const SizedBox(height: 12),
             ],
           ),

@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
 
 class AppColors {

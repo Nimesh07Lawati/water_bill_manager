@@ -1,4 +1,6 @@
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_expense.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_income.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employe_billing_page.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employee_payment_page.dart';
@@ -47,6 +49,18 @@ class AppRouter {
         path: AppRoutes.adminAddWaterPayment,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const AdminAddWaterPaymentPage(),
+      ),
+      GoRoute(
+        // 👈moved outside ShellRoute
+        path: AppRoutes.adminAddWaterIncome,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const AdminAddWaterIncomePage(),
+      ),
+      GoRoute(
+        // 👈moved outside ShellRoute
+        path: AppRoutes.adminAddWaterExpense,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const AdminAddWaterExpensePage(),
       ),
       GoRoute(
         // 👈moved outside ShellRoute
