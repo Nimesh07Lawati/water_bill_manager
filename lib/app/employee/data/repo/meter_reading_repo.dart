@@ -21,8 +21,24 @@ abstract class MeterReadingRepository {
   );
 
   Future<Either<Failure, bool>> addMeterReading(AddMeterReadingRequest request);
+  // Add to the abstract class:
+  Future<Either<Failure, MeterReadingListData>> getRecentMeterReadings({
+    int pageSize = 5,
+  });
 }
 
+/// The 3 most recent meter readings across all households, for the
+/// home page's Recent Activity section.
+final recentMeterReadingsProvider =
+    FutureProvider.autoDispose<List<MeterReadingItem>>((ref) async {
+      final repo = ref.read(meterReadingRepositoryProvider);
+      final result = await repo.getRecentMeterReadings(pageSize: 5);
+      return result.fold((failure) => throw failure, (data) {
+        final items = [...data.items]
+          ..sort((a, b) => b.readingDate.compareTo(a.readingDate));
+        return items.take(3).toList();
+      });
+    });
 final meterReadingRepositoryProvider = Provider<MeterReadingRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   return MeterReadingRepositoryImpl(apiClient);
@@ -72,6 +88,23 @@ class MeterReadingRepositoryImpl implements MeterReadingRepository {
       ApiConstants.addMeterReading, // add this key to ApiConstants
       data: request.toJson(),
       parser: (data) => true,
+    );
+  }
+
+  // Add to MeterReadingRepositoryImpl:
+  @override
+  Future<Either<Failure, MeterReadingListData>> getRecentMeterReadings({
+    int pageSize = 5,
+  }) {
+    return _apiClient.get<MeterReadingListData>(
+      ApiConstants.filterMeterReading,
+      queryParameters: {'PageIndex': 1, 'PageSize': pageSize},
+      // Same endpoint as getMeterReadingByHousehold, just without the
+      // HouseHoldId filter — assumes it falls back to a paginated list.
+      // If the server rejects a bare call with no HouseHoldId, this needs
+      // an actual dedicated endpoint instead.
+      parser: (data) =>
+          MeterReadingListData.fromJson(data['Data'] as Map<String, dynamic>),
     );
   }
 }
