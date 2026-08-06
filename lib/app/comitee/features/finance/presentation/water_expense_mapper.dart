@@ -6,6 +6,7 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/water_expen
 
 extension WaterExpenseMapper on WaterExpenseModel {
   FinanceEntry toFinanceEntry() {
+    final parsed = DateNormalizer.normalizeToBs(expensesDate);
     return FinanceEntry(
       id: id,
       title: vendorName.isNotEmpty ? '$vendorName · $expensesNo' : expensesNo,
@@ -14,6 +15,7 @@ extension WaterExpenseMapper on WaterExpenseModel {
       date: _safeParseDate(expensesDate),
       type: TransactionType.expense,
       note: description.isEmpty ? null : description,
+      unparseableRawDate: parsed == null ? expensesDate : null,
     );
   }
 }

@@ -48,6 +48,10 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() => setState(() {}));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(waterIncomeNotifierProvider.notifier).refresh();
+      ref.read(waterExpenseNotifierProvider.notifier).refresh();
+    });
   }
 
   @override
@@ -139,34 +143,7 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
         title: Text(s.finance),
         centerTitle: false,
         elevation: 0,
-        actions: [
-          PopupMenuButton<int?>(
-            icon: const Icon(Icons.calendar_month_rounded),
-            tooltip: 'Filter by month',
-            onSelected: (val) => setState(() {
-              _selectedMonth = val;
-              _dateRange = null;
-            }),
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: null, child: Text('All months')),
-              ...List.generate(
-                12,
-                (i) => PopupMenuItem(value: i + 1, child: Text(_months[i])),
-              ),
-            ],
-          ),
-          IconButton(
-            icon: const Icon(Icons.date_range_rounded),
-            tooltip: 'Filter by date range',
-            onPressed: _pickDateRange,
-          ),
-          if (_selectedMonth != null || _dateRange != null)
-            IconButton(
-              icon: const Icon(Icons.filter_alt_off_rounded),
-              tooltip: 'Clear filters',
-              onPressed: _clearFilters,
-            ),
-        ],
+
         bottom: TabBar(
           controller: _tabController,
           labelColor: Colors.white,
