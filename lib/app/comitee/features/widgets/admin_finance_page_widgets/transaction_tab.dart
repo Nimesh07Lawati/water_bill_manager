@@ -47,7 +47,7 @@ class TransactionTab extends StatelessWidget {
           // Total card
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: _color.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(16),
@@ -100,7 +100,6 @@ class TransactionTab extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
 
           if (breakdown.isNotEmpty) ...[
             BreakdownSection(
@@ -210,13 +209,6 @@ class EntryTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      entry.title,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
                     Text(
                       entry.category,
                       style: theme.textTheme.labelSmall?.copyWith(
