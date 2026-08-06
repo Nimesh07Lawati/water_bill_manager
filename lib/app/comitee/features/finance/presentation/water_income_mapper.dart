@@ -1,38 +1,19 @@
-// lib/app/comitee/features/finance/presentation/water_income_mapper.dart
-
-import 'package:water_bill_manager/app/app_core/utility/date_normalizer.dart';
-
 import 'package:water_bill_manager/app/comitee/features/finance/data/admin_finance_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/water_income_model.dart';
 
-extension WaterIncomeMapper on WaterIncomeModel {
+extension WaterIncomeMapper on WaterIncomeItem {
   FinanceEntry toFinanceEntry() {
-    final parsed = DateNormalizer.normalizeToBs(incomeDate);
+    final parsedDate = DateTime.tryParse(incomeDate);
 
     return FinanceEntry(
       id: id,
-      title: consumerName.isNotEmpty ? '$consumerName · $voucherNo' : voucherNo,
-      category: sourceId,
+      title: description.isNotEmpty ? description : waterIncomeSourceName,
+      category: waterIncomeSourceName,
       amount: amount,
-      date: _safeParseDate(incomeDate),
+      date: parsedDate ?? DateTime(1970),
       type: TransactionType.income,
-      note: description.isEmpty ? null : description,
-      unparseableRawDate: parsed == null ? incomeDate : null,
+      note: voucherNo.isNotEmpty ? 'Voucher: $voucherNo' : null,
+      unparseableRawDate: parsedDate == null ? incomeDate : null,
     );
-  }
-}
-
-DateTime _safeParseDate(String raw) {
-  try {
-    final bs = DateNormalizer.normalizeToBs(raw);
-    if (bs == null) {
-      return DateTime(1970); // unparseable / placeholder data (e.g. "string")
-    }
-    return bs.toDateTime();
-  } catch (_) {
-    // Belt-and-suspenders — normalizeToBs already returns null on
-    // failure, but guard against any unexpected throw too (e.g. from
-    // toDateTime() itself) so one bad record never crashes the list.
-    return DateTime(1970);
   }
 }

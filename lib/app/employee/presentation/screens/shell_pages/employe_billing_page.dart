@@ -238,21 +238,6 @@ class _EmployeeBillingPageState extends State<EmployeeBillingPage> {
                       ),
                     ),
                     const Spacer(),
-                    FilledButton.icon(
-                      onPressed: _openGenerateSheet,
-                      icon: const Icon(Icons.add_rounded, size: 16),
-                      label: const Text('Generate'),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        textStyle: const TextStyle(fontSize: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),

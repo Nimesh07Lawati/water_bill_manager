@@ -10,7 +10,7 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_i
 import 'package:water_bill_manager/app/comitee/features/finance/data/water_income_model.dart';
 
 abstract class WaterIncomeRepository {
-  Future<Either<Failure, PaginatedResult<WaterIncomeModel>>> getWaterIncome();
+  Future<Either<Failure, PaginatedResult<WaterIncomeItem>>> getWaterIncome();
   Future<Either<Failure, bool>> addWaterIncome(AddWaterIncomeRequest request);
 }
 
@@ -24,12 +24,12 @@ class WaterIncomeRepositoryImpl implements WaterIncomeRepository {
   final ApiClient _apiClient;
 
   @override
-  Future<Either<Failure, PaginatedResult<WaterIncomeModel>>> getWaterIncome() {
-    return _apiClient.get<PaginatedResult<WaterIncomeModel>>(
+  Future<Either<Failure, PaginatedResult<WaterIncomeItem>>> getWaterIncome() {
+    return _apiClient.get<PaginatedResult<WaterIncomeItem>>(
       ApiConstants.filterWaterIncome, // add this key to ApiConstants
       parser: (data) => PaginatedResult.fromJson(
         (data as JsonMap)['Data'] as JsonMap,
-        WaterIncomeModel.fromJson,
+        WaterIncomeItem.fromJson,
       ),
     );
   }

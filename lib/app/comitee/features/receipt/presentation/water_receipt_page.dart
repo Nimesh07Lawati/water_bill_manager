@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart'
     show PaymentMethod;
@@ -53,7 +54,7 @@ class _WaterReceiptPageState extends ConsumerState<WaterReceiptPage> {
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   physics: const AlwaysScrollableScrollPhysics(),
                   itemCount: page.items.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) =>
                       _ReceiptTile(receipt: page.items[index]),
                 ),

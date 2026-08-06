@@ -1,7 +1,8 @@
-import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/comitee/features/consumer/consumer_model.dart';
-
-// ── Screen ────────────────────────────────────────────────────────────────────
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 
 class AdminConsumersScreen extends ConsumerStatefulWidget {
   const AdminConsumersScreen({super.key});
@@ -11,120 +12,83 @@ class AdminConsumersScreen extends ConsumerStatefulWidget {
       _AdminConsumersScreenState();
 }
 
-class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen>
-    with SingleTickerProviderStateMixin {
+class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
   final _searchController = TextEditingController();
-  late TabController _tabController;
-
-  final List<ConsumerModel> _consumers = List.from(stubConsumers);
-  String _query = '';
+  final _scrollController = ScrollController();
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-    _tabController.addListener(() => setState(() {}));
-    _searchController.addListener(() {
-      setState(() => _query = _searchController.text.trim().toLowerCase());
+    _scrollController.addListener(_onScroll);
+    _searchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(householdListProvider.notifier).refresh();
+      }
     });
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
-    _tabController.dispose();
     super.dispose();
   }
 
-  // ── Filtering ─────────────────────────────────────────────────────────────
-
-  List<ConsumerModel> get _filtered {
-    List<ConsumerModel> list = _consumers;
-
-    // Tab filter
-    if (_tabController.index == 1) {
-      list = list.where((c) => c.isActive).toList();
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      ref.read(householdListProvider.notifier).loadMore();
     }
-    if (_tabController.index == 2) {
-      list = list.where((c) => !c.isActive).toList();
-    }
-
-    // Search
-    if (_query.isNotEmpty) {
-      list = list
-          .where(
-            (c) =>
-                c.name.toLowerCase().contains(_query) ||
-                c.id.toLowerCase().contains(_query) ||
-                c.meterNumber.toLowerCase().contains(_query) ||
-                c.address.toLowerCase().contains(_query),
-          )
-          .toList();
-    }
-    return list;
   }
 
-  int get _activeCount => _consumers.where((c) => c.isActive).length;
-  int get _inactiveCount => _consumers.where((c) => !c.isActive).length;
+  void _onSearchChanged() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      ref
+          .read(householdListProvider.notifier)
+          .refresh(search: _searchController.text.trim());
+    });
+  }
 
-  // ── Actions ───────────────────────────────────────────────────────────────
-
-  void _openDetail(ConsumerModel consumer) {
+  void _openDetail(HouseholdItem consumer) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ConsumerDetailSheet(
-        consumer: consumer,
-        onEdit: (updated) {
-          setState(() {
-            final idx = _consumers.indexWhere((c) => c.id == updated.id);
-            if (idx != -1) _consumers[idx] = updated;
-          });
-        },
-      ),
+      builder: (_) => _ConsumerDetailSheet(consumer: consumer),
     );
   }
-
-  // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = ref.watch(stringsProvider);
-    final filtered = _filtered;
+    final state = ref.watch(householdListProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(s.consumers),
+        title: const Text('Consumers'),
         centerTitle: false,
         elevation: 0,
-        bottom: TabBar(
-          controller: _tabController,
-          // Selected tab label — white so it stands out on the primary-colored AppBar
-          labelColor: Colors.white,
-          // Unselected tabs slightly dimmed
-          unselectedLabelColor: Colors.white.withValues(alpha: 0.55),
-          // Indicator line under the active tab
-          indicatorColor: Colors.white,
-          indicatorWeight: 3,
-          tabs: [
-            Tab(text: '${s.all} (${_consumers.length})'),
-            Tab(text: '${s.active} ($_activeCount)'),
-            Tab(text: '${s.inactive} ($_inactiveCount)'),
-          ],
-        ),
       ),
-
       body: Column(
         children: [
-          /// ── Search Bar ──────────────────────────────────────────────────
-          SizedBox(height: 12),
-
-          /// ── List ────────────────────────────────────────────────────────
+          const SizedBox(height: 8),
           Expanded(
-            child: filtered.isEmpty
-                ? Center(
+            child: state.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => _ErrorView(
+                message: error.toString(),
+                onRetry: () =>
+                    ref.read(householdListProvider.notifier).refresh(),
+              ),
+              data: (data) {
+                if (data.items.isEmpty) {
+                  return Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -135,23 +99,47 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen>
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          s.noConsumersFound,
+                          'No consumers found',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
-                    itemCount: filtered.length,
+                  );
+                }
+
+                return RefreshIndicator(
+                  onRefresh: () =>
+                      ref.read(householdListProvider.notifier).refresh(),
+                  child: ListView.separated(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                    itemCount: data.items.length + (data.isLoadingMore ? 1 : 0),
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) => _ConsumerCard(
-                      consumer: filtered[i],
-                      onTap: () => _openDetail(filtered[i]),
-                    ),
+                    itemBuilder: (context, index) {
+                      if (index >= data.items.length) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        );
+                      }
+                      final item = data.items[index];
+                      return _ConsumerCard(
+                        item: item,
+                        onTap: () => _openDetail(item),
+                      );
+                    },
                   ),
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -159,51 +147,50 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen>
   }
 }
 
-// ── Consumer Card ─────────────────────────────────────────────────────────────
+// ── Consumer Card ─────────────────────────────────────────────────────────
 
 class _ConsumerCard extends StatelessWidget {
-  const _ConsumerCard({required this.consumer, required this.onTap});
-
-  final ConsumerModel consumer;
+  final HouseholdItem item;
   final VoidCallback onTap;
+
+  const _ConsumerCard({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasDue = consumer.outstandingDue > 0;
 
-    return GestureDetector(
+    return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: hasDue
-                ? AppColors.warning.withValues(alpha: 0.3)
-                : theme.colorScheme.outline.withValues(alpha: 0.12),
+            color: theme.colorScheme.outline.withValues(alpha: 0.12),
           ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            /// ── Top row: avatar + name + status ──────────────────────────
             Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 42,
+                  height: 42,
                   decoration: BoxDecoration(
+                    shape: BoxShape.circle,
                     color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
                     child: Text(
-                      consumer.name[0].toUpperCase(),
+                      item.consumerName.isNotEmpty
+                          ? item.consumerName.substring(0, 1).toUpperCase()
+                          : '?',
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -214,86 +201,63 @@ class _ConsumerCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        consumer.name,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                        item.consumerName,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        consumer.id,
+                        item.consumerId,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: consumer.isActive
-                        ? AppColors.success.withValues(alpha: 0.1)
-                        : theme.colorScheme.outline.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    consumer.isActive ? 'Active' : 'Inactive',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: consumer.isActive
-                          ? AppColors.success
-                          : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
               ],
             ),
-
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Divider(
               height: 1,
               color: theme.colorScheme.outline.withValues(alpha: 0.1),
             ),
-            const SizedBox(height: 10),
-
-            /// ── Info grid ────────────────────────────────────────────────
+            const SizedBox(height: 12),
             Row(
               children: [
-                _InfoChip(
-                  icon: Icons.location_on_rounded,
-                  label: consumer.address,
-                  color: theme.colorScheme.onSurfaceVariant,
+                Expanded(
+                  child: _InfoChip(
+                    icon: Icons.location_on_outlined,
+                    label: 'Ward ${item.wardNumber}, ${item.tole}',
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _InfoChip(
+                    icon: Icons.phone_outlined,
+                    label: item.contactNumber,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
                   child: _InfoChip(
-                    icon: Icons.speed_rounded,
-                    label: consumer.meterNumber,
-                    color: theme.colorScheme.primary,
+                    icon: Icons.speed_outlined,
+                    label: 'Meter: ${item.meterNumber}',
                   ),
                 ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: _InfoChip(
-                    icon: Icons.water_drop_rounded,
-                    label: consumer.lastReading,
-                    color: Colors.teal,
-                  ),
-                ),
-                Expanded(
-                  child: _InfoChip(
-                    icon: Icons.account_balance_wallet_rounded,
-                    label: consumer.outstandingDue == 0
-                        ? 'Paid'
-                        : 'Rs. ${consumer.outstandingDue.toStringAsFixed(0)}',
-                    color: hasDue ? AppColors.warning : AppColors.success,
+                    icon: Icons.calendar_today_outlined,
+                    label: item.registrationDate,
                   ),
                 ),
               ],
@@ -306,29 +270,28 @@ class _ConsumerCard extends StatelessWidget {
 }
 
 class _InfoChip extends StatelessWidget {
-  const _InfoChip({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
   final IconData icon;
   final String label;
-  final Color color;
+  final Color? color;
+
+  const _InfoChip({required this.icon, required this.label, this.color});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final resolvedColor =
+        color ?? theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6);
+
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13, color: color),
-        const SizedBox(width: 4),
-        Flexible(
+        Icon(icon, size: 13, color: resolvedColor),
+        const SizedBox(width: 5),
+        Expanded(
           child: Text(
             label,
-            style: theme.textTheme.labelSmall?.copyWith(color: color),
+            maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(color: resolvedColor),
           ),
         ),
       ],
@@ -336,54 +299,17 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-// ── Consumer Detail Bottom Sheet ──────────────────────────────────────────────
+// ── Consumer Detail Sheet (read-only) ──────────────────────────────────────
 
-class _ConsumerDetailSheet extends StatefulWidget {
-  const _ConsumerDetailSheet({required this.consumer, required this.onEdit});
+class _ConsumerDetailSheet extends StatelessWidget {
+  const _ConsumerDetailSheet({required this.consumer});
 
-  final ConsumerModel consumer;
-  final void Function(ConsumerModel) onEdit;
-
-  @override
-  State<_ConsumerDetailSheet> createState() => _ConsumerDetailSheetState();
-}
-
-class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
-  bool _editing = false;
-
-  late final _nameCtrl = TextEditingController(text: widget.consumer.name);
-  late final _addressCtrl = TextEditingController(
-    text: widget.consumer.address,
-  );
-  late final _meterCtrl = TextEditingController(
-    text: widget.consumer.meterNumber,
-  );
-  late bool _isActive = widget.consumer.isActive;
-
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    _addressCtrl.dispose();
-    _meterCtrl.dispose();
-    super.dispose();
-  }
-
-  void _save() {
-    final updated = widget.consumer.copyWith(
-      name: _nameCtrl.text.trim(),
-      address: _addressCtrl.text.trim(),
-      meterNumber: _meterCtrl.text.trim(),
-      isActive: _isActive,
-    );
-    widget.onEdit(updated);
-    setState(() => _editing = false);
-  }
+  final HouseholdItem consumer;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final c = widget.consumer;
-    final hasDue = c.outstandingDue > 0;
+    final c = consumer;
 
     return Container(
       decoration: BoxDecoration(
@@ -396,7 +322,6 @@ class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          /// Handle
           const SizedBox(height: 12),
           Container(
             width: 40,
@@ -407,8 +332,6 @@ class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
             ),
           ),
           const SizedBox(height: 16),
-
-          /// ── Header ────────────────────────────────────────────────────
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
@@ -422,7 +345,9 @@ class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
                   ),
                   child: Center(
                     child: Text(
-                      c.name[0].toUpperCase(),
+                      c.consumerName.isNotEmpty
+                          ? c.consumerName.substring(0, 1).toUpperCase()
+                          : '?',
                       style: theme.textTheme.headlineSmall?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.bold,
@@ -436,13 +361,13 @@ class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        c.name,
+                        c.consumerName,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        c.id,
+                        c.consumerId,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -450,101 +375,54 @@ class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
                     ],
                   ),
                 ),
-                TextButton.icon(
-                  onPressed: () {
-                    if (_editing) {
-                      _save();
-                    } else {
-                      setState(() => _editing = true);
-                    }
-                  },
-                  icon: Icon(
-                    _editing ? Icons.check_rounded : Icons.edit_rounded,
-                    size: 18,
-                  ),
-                  label: Text(_editing ? 'Save' : 'Edit'),
-                ),
               ],
             ),
           ),
-
           const SizedBox(height: 16),
           Divider(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
-
-          /// ── Body ──────────────────────────────────────────────────────
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (_editing) ...[
-                    /// Edit fields
-                    _SheetField(label: 'Full Name', controller: _nameCtrl),
-                    const SizedBox(height: 12),
-                    _SheetField(label: 'Address', controller: _addressCtrl),
-                    const SizedBox(height: 12),
-                    _SheetField(label: 'Meter Number', controller: _meterCtrl),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Text('Status', style: theme.textTheme.bodyMedium),
-                        const Spacer(),
-                        Switch.adaptive(
-                          value: _isActive,
-                          onChanged: (v) => setState(() => _isActive = v),
-                          activeThumbColor: AppColors.success,
-                        ),
-                        Text(
-                          _isActive ? 'Active' : 'Inactive',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: _isActive
-                                ? AppColors.success
-                                : theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                  ] else ...[
-                    /// View fields
-                    _DetailRow(
-                      icon: Icons.location_on_rounded,
-                      label: 'Address',
-                      value: c.address,
-                      color: theme.colorScheme.primary,
-                    ),
-                    _DetailRow(
-                      icon: Icons.speed_rounded,
-                      label: 'Meter Number',
-                      value: c.meterNumber,
-                      color: theme.colorScheme.primary,
-                    ),
-                    _DetailRow(
-                      icon: Icons.water_drop_rounded,
-                      label: 'Last Reading',
-                      value: c.lastReading,
-                      color: Colors.teal,
-                    ),
-                    _DetailRow(
-                      icon: Icons.account_balance_wallet_rounded,
-                      label: 'Outstanding Due',
-                      value: c.outstandingDue == 0
-                          ? 'Fully Paid'
-                          : 'Rs. ${c.outstandingDue.toStringAsFixed(0)}',
-                      color: hasDue ? AppColors.warning : AppColors.success,
-                    ),
-                    _DetailRow(
-                      icon: Icons.circle_rounded,
-                      label: 'Status',
-                      value: c.isActive ? 'Active' : 'Inactive',
-                      color: c.isActive
-                          ? AppColors.success
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(height: 8),
-                  ],
+                  _DetailRow(
+                    icon: Icons.location_on_rounded,
+                    label: 'Ward',
+                    value: 'Ward ${c.wardNumber}, ${c.tole}',
+                    color: theme.colorScheme.primary,
+                  ),
+                  _DetailRow(
+                    icon: Icons.speed_rounded,
+                    label: 'Meter Number',
+                    value: c.meterNumber,
+                    color: theme.colorScheme.primary,
+                  ),
+                  _DetailRow(
+                    icon: Icons.phone_outlined,
+                    label: 'Contact',
+                    value: c.contactNumber,
+                    color: theme.colorScheme.primary,
+                  ),
+                  _DetailRow(
+                    icon: Icons.email_outlined,
+                    label: 'Email',
+                    value: c.email.isEmpty ? '—' : c.email,
+                    color: theme.colorScheme.primary,
+                  ),
+                  _DetailRow(
+                    icon: Icons.people_outline_rounded,
+                    label: 'Family Members',
+                    value: '${c.familyMember}',
+                    color: theme.colorScheme.primary,
+                  ),
+                  _DetailRow(
+                    icon: Icons.calendar_today_outlined,
+                    label: 'Registered',
+                    value: c.registrationDate,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
@@ -611,36 +489,31 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
-class _SheetField extends StatelessWidget {
-  const _SheetField({required this.label, required this.controller});
-
-  final String label;
-  final TextEditingController controller;
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 12,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 40,
+              color: Colors.redAccent,
             ),
-          ),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

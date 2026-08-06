@@ -50,7 +50,7 @@ class QuickActionsSection extends ConsumerWidget {
             ),
 
             QuickActionItem(
-              icon: Icons.manage_accounts,
+              icon: Icons.people_alt_rounded,
               label: s.employees,
               color: Colors.indigo,
               onTap: () => context.push(AppRoutes.adminStaffList),

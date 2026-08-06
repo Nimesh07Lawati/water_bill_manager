@@ -47,7 +47,7 @@ class TransactionTab extends StatelessWidget {
           // Total card
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: _color.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(16),
@@ -100,7 +100,6 @@ class TransactionTab extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 20),
 
           if (breakdown.isNotEmpty) ...[
             BreakdownSection(
@@ -211,32 +210,15 @@ class EntryTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      entry.title,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
+                      entry.category,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: color.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            entry.category,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: color,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
                         Text(
                           entry.unparseableRawDate ?? _fmt(entry.date),
                           style: theme.textTheme.labelSmall?.copyWith(

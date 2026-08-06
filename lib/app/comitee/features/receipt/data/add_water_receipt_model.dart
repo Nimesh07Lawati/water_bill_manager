@@ -1,23 +1,4 @@
-// lib/app/employee/data/model/add_water_receipt_model.dart
-
-enum PaymentMethod {
-  cash(1),
-  creditCard(2),
-  debitCard(3),
-  bankTransfer(4),
-  mobilePayment(5),
-  cheque(6);
-
-  const PaymentMethod(this.value);
-  final int value;
-
-  static PaymentMethod fromInt(int value) {
-    return PaymentMethod.values.firstWhere(
-      (m) => m.value == value,
-      orElse: () => PaymentMethod.cash,
-    );
-  }
-}
+import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.dart';
 
 class AddWaterReceiptRequest {
   const AddWaterReceiptRequest({

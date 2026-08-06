@@ -229,21 +229,6 @@ class _EmployeePaymentPageState extends State<EmployeePaymentPage> {
                       ),
                     ),
                     const Spacer(),
-                    FilledButton.icon(
-                      onPressed: _openRecordSheet,
-                      icon: const Icon(Icons.add_rounded, size: 16),
-                      label: const Text('Record'),
-                      style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                        textStyle: const TextStyle(fontSize: 13),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ),

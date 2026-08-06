@@ -41,6 +41,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/app_icons/
+    - assets/data/nepal_locations.json
 
 flutter_native_splash:
   color: "#F8FAFC"

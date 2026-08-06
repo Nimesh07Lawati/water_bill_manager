@@ -12,6 +12,9 @@ class AddHouseholdRequest {
     required this.wardNumber,
     required this.tole,
     required this.registrationDate,
+    required this.waterTariffPlanId,
+    required this.latitude,
+    required this.longitude,
   });
 
   final String consumerName;
@@ -25,6 +28,9 @@ class AddHouseholdRequest {
   final int wardNumber;
   final String tole;
   final String registrationDate; // BS date, e.g. "2083.07.08"
+  final String waterTariffPlanId;
+  final double latitude;
+  final double longitude;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'consumerName': consumerName,
@@ -38,6 +44,10 @@ class AddHouseholdRequest {
     'wardnumber': wardNumber,
     'tole': tole,
     'registrationDate': registrationDate,
+    'waterTrrifPlanId':
+        waterTariffPlanId, // API's spelling — kept as-is on the wire
+    'latitude': latitude,
+    'longitude': longitude,
   };
 
   /// Useful if you need to pre-fill a form for editing before submit,
@@ -55,6 +65,9 @@ class AddHouseholdRequest {
       wardNumber: json['wardnumber'] as int? ?? 0,
       tole: json['tole'] as String? ?? '',
       registrationDate: json['registrationDate'] as String? ?? '',
+      waterTariffPlanId: json['waterTrrifPlanId'] as String? ?? '',
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 0,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -72,6 +85,9 @@ class AddHouseholdRequest {
     int? wardNumber,
     String? tole,
     String? registrationDate,
+    String? waterTariffPlanId,
+    double? latitude,
+    double? longitude,
   }) {
     return AddHouseholdRequest(
       consumerName: consumerName ?? this.consumerName,
@@ -85,6 +101,9 @@ class AddHouseholdRequest {
       wardNumber: wardNumber ?? this.wardNumber,
       tole: tole ?? this.tole,
       registrationDate: registrationDate ?? this.registrationDate,
+      waterTariffPlanId: waterTariffPlanId ?? this.waterTariffPlanId,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
     );
   }
 }

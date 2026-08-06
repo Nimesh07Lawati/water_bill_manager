@@ -21,7 +21,7 @@ class ViewHouseholdsPage extends ConsumerStatefulWidget {
 class _ViewHouseholdsPageState extends ConsumerState<ViewHouseholdsPage> {
   final _searchCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
-  _ViewMode _viewMode = _ViewMode.list;
+  _ViewMode _viewMode = _ViewMode.map;
 
   @override
   void initState() {
@@ -62,81 +62,26 @@ class _ViewHouseholdsPageState extends ConsumerState<ViewHouseholdsPage> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
-          // Toggle between list and map view
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: SegmentedButton<_ViewMode>(
-              segments: const [
-                ButtonSegment(
-                  value: _ViewMode.list,
-                  icon: Icon(Icons.list_rounded, size: 18),
-                ),
-                ButtonSegment(
-                  value: _ViewMode.map,
-                  icon: Icon(Icons.map_rounded, size: 18),
-                ),
-              ],
-              selected: {_viewMode},
-              onSelectionChanged: (selected) {
-                setState(() => _viewMode = selected.first);
-              },
-              style: ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                iconColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.selected)) {
-                    return theme.colorScheme.primary;
-                  }
-                  return Colors.white.withValues(alpha: 0.85);
-                }),
-                backgroundColor: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.selected)) {
-                    return Colors.white;
-                  }
-                  return Colors.white.withValues(alpha: 0.15);
-                }),
-                side: WidgetStateProperty.all(
-                  BorderSide(color: Colors.white.withValues(alpha: 0.3)),
-                ),
-                padding: WidgetStateProperty.all(
-                  const EdgeInsets.symmetric(horizontal: 12),
-                ),
-              ),
+          IconButton(
+            icon: Icon(
+              _viewMode == _ViewMode.map
+                  ? Icons.list_rounded
+                  : Icons.map_rounded,
             ),
+            tooltip: _viewMode == _ViewMode.map ? 'List view' : 'Map view',
+            onPressed: () {
+              setState(() {
+                _viewMode = _viewMode == _ViewMode.map
+                    ? _ViewMode.list
+                    : _ViewMode.map;
+              });
+            },
           ),
         ],
       ),
       body: SafeArea(
         child: Column(
           children: [
-            // Search bar — visible in both modes
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: TextField(
-                controller: _searchCtrl,
-                onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search by name, meter no...',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _searchCtrl.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
-                            _searchCtrl.clear();
-                            _onSearchChanged('');
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 0),
-                ),
-              ),
-            ),
-
             // Content area
             Expanded(
               child: state.when(

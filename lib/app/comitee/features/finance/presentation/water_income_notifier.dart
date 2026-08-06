@@ -6,11 +6,11 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/water_incom
 import 'package:water_bill_manager/app/comitee/features/finance/data/water_income_repo.dart';
 
 class WaterIncomeNotifier
-    extends AsyncNotifier<PaginatedResult<WaterIncomeModel>> {
+    extends AsyncNotifier<PaginatedResult<WaterIncomeItem>> {
   @override
-  Future<PaginatedResult<WaterIncomeModel>> build() => _fetch();
+  Future<PaginatedResult<WaterIncomeItem>> build() => _fetch();
 
-  Future<PaginatedResult<WaterIncomeModel>> _fetch() async {
+  Future<PaginatedResult<WaterIncomeItem>> _fetch() async {
     final repo = ref.read(waterIncomeRepositoryProvider);
     final result = await repo.getWaterIncome();
     return result.fold((failure) => throw failure, (data) => data);
@@ -24,5 +24,5 @@ class WaterIncomeNotifier
 final waterIncomeNotifierProvider =
     AsyncNotifierProvider<
       WaterIncomeNotifier,
-      PaginatedResult<WaterIncomeModel>
+      PaginatedResult<WaterIncomeItem>
     >(WaterIncomeNotifier.new);
