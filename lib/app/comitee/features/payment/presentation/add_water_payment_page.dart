@@ -108,10 +108,23 @@ class _AdminAddWaterPaymentPageState
     setState(() => _isLoading = false);
 
     result.fold(
-      (failure) => ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(failure.displayMessage))),
-      (_) => context.pop(true),
+      (failure) {
+        SnackbarService.showTop(
+          context,
+          failure.displayMessage,
+          icon: Icons.error_outline_rounded,
+          backgroundColor: Colors.red.shade600,
+        );
+      },
+      (_) {
+        SnackbarService.showTop(
+          context,
+          'Payment added successfully',
+          icon: Icons.check_circle_outline_rounded,
+          backgroundColor: Colors.green.shade600,
+        );
+        context.pop(true);
+      },
     );
   }
 
