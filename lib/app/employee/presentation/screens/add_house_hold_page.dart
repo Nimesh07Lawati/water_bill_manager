@@ -1,6 +1,10 @@
+import 'package:latlong2/latlong.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/data/model/add_house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/data/model/nepal_locations_model.dart';
+import 'package:water_bill_manager/app/employee/data/model/water_tariff_plan_model.dart';
 import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart'; // update path to wherever you place household_repo.dart
+import 'package:water_bill_manager/app/employee/presentation/pick_location/pick_location_page.dart'; // update path to wherever you place it
 
 class AddHouseholdPage extends ConsumerStatefulWidget {
   const AddHouseholdPage({super.key});
@@ -14,19 +18,30 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
   final _familyMemberCtrl = TextEditingController();
   final _contactCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
-  final _provinceCtrl = TextEditingController();
-  final _districtCtrl = TextEditingController();
-  final _municipalityCtrl = TextEditingController();
   final _vdcCtrl = TextEditingController(text: '0');
   final _wardCtrl = TextEditingController();
   final _toleCtrl = TextEditingController();
   final _registrationDateCtrl = TextEditingController();
 
+  // ── Location selection state (replaces the old text controllers) ────────
+  NepalProvince? _selectedProvince;
+  NepalDistrict? _selectedDistrict;
+  NepalMunicipality? _selectedMunicipality;
+
+  // ── Tariff plan + map-picked coordinates ─────────────────────────────────
+  WaterTariffPlan? _selectedTariffPlan;
+  LatLng? _pickedLocation;
+
   String? _nameError;
   String? _contactError;
+  String? _provinceError;
+  String? _districtError;
+  String? _municipalityError;
   String? _wardError;
   String? _toleError;
   String? _registrationDateError;
+  String? _tariffPlanError;
+  String? _locationError;
 
   bool _isLoading = false;
 
@@ -36,9 +51,6 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
     _familyMemberCtrl.dispose();
     _contactCtrl.dispose();
     _emailCtrl.dispose();
-    _provinceCtrl.dispose();
-    _districtCtrl.dispose();
-    _municipalityCtrl.dispose();
     _vdcCtrl.dispose();
     _wardCtrl.dispose();
     _toleCtrl.dispose();
@@ -50,6 +62,11 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
     setState(() {
       _nameError = _nameCtrl.text.trim().isEmpty ? s.fieldRequired : null;
       _contactError = _contactCtrl.text.trim().isEmpty ? s.fieldRequired : null;
+      _provinceError = _selectedProvince == null ? s.fieldRequired : null;
+      _districtError = _selectedDistrict == null ? s.fieldRequired : null;
+      _municipalityError = _selectedMunicipality == null
+          ? s.fieldRequired
+          : null;
       _wardError = _wardCtrl.text.trim().isEmpty
           ? s.fieldRequired
           : int.tryParse(_wardCtrl.text.trim()) == null
@@ -59,13 +76,20 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
       _registrationDateError = _registrationDateCtrl.text.trim().isEmpty
           ? s.fieldRequired
           : null;
+      _tariffPlanError = _selectedTariffPlan == null ? s.fieldRequired : null;
+      _locationError = _pickedLocation == null ? s.fieldRequired : null;
     });
     return [
       _nameError,
       _contactError,
+      _provinceError,
+      _districtError,
+      _municipalityError,
       _wardError,
       _toleError,
       _registrationDateError,
+      _tariffPlanError,
+      _locationError,
     ].every((e) => e == null);
   }
 
@@ -79,13 +103,16 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
       familyMember: int.tryParse(_familyMemberCtrl.text.trim()) ?? 0,
       contactNumber: _contactCtrl.text.trim(),
       email: _emailCtrl.text.trim(),
-      provinceId: int.tryParse(_provinceCtrl.text.trim()) ?? 0,
-      districtId: int.tryParse(_districtCtrl.text.trim()) ?? 0,
-      municipalityId: int.tryParse(_municipalityCtrl.text.trim()) ?? 0,
+      provinceId: _selectedProvince?.id ?? 0,
+      districtId: _selectedDistrict?.id ?? 0,
+      municipalityId: _selectedMunicipality?.id ?? 0,
       vdcId: int.tryParse(_vdcCtrl.text.trim()) ?? 0,
       wardNumber: int.tryParse(_wardCtrl.text.trim()) ?? 0,
       tole: _toleCtrl.text.trim(),
       registrationDate: _registrationDateCtrl.text.trim(),
+      waterTariffPlanId: _selectedTariffPlan?.id ?? '',
+      latitude: _pickedLocation?.latitude ?? 0,
+      longitude: _pickedLocation?.longitude ?? 0,
     );
 
     final result = await ref
@@ -116,11 +143,27 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
     );
   }
 
+  Future<void> _pickLocation() async {
+    final result = await Navigator.of(context).push<LatLng>(
+      MaterialPageRoute(
+        builder: (_) => PickLocationPage(initialLocation: _pickedLocation),
+      ),
+    );
+    if (result != null) {
+      setState(() {
+        _pickedLocation = result;
+        _locationError = null;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final provincesAsync = ref.watch(nepalProvincesProvider);
+    final tariffAsync = ref.watch(waterTariffPlansProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -187,27 +230,125 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
             _SectionLabel(label: "Location Details"),
             const SizedBox(height: 12),
 
-            AppInput(
-              label: "Province",
-              hintText: 'e.g. 1',
-              controller: _provinceCtrl,
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 14),
+            provincesAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (error, _) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'Failed to load location data: $error',
+                  style: TextStyle(color: Colors.red.shade600),
+                ),
+              ),
+              data: (provinces) {
+                final districts =
+                    _selectedProvince?.districts ?? const <NepalDistrict>[];
+                final municipalities =
+                    _selectedDistrict?.municipalities ??
+                    const <NepalMunicipality>[];
 
-            AppInput(
-              label: "District",
-              hintText: 'e.g. 1',
-              controller: _districtCtrl,
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 14),
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    DropdownButtonFormField<NepalProvince>(
+                      initialValue: _selectedProvince,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Province',
+                        errorText: _provinceError,
+                        filled: true,
+                        fillColor: theme.colorScheme.surfaceContainerLow,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      items: provinces
+                          .map(
+                            (p) =>
+                                DropdownMenuItem(value: p, child: Text(p.name)),
+                          )
+                          .toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedProvince = value;
+                          _selectedDistrict = null;
+                          _selectedMunicipality = null;
+                          _provinceError = null;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 14),
 
-            AppInput(
-              label: "Municipality",
-              hintText: 'e.g. 1',
-              controller: _municipalityCtrl,
-              keyboardType: TextInputType.number,
+                    DropdownButtonFormField<NepalDistrict>(
+                      initialValue: _selectedDistrict,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'District',
+                        errorText: _districtError,
+                        filled: true,
+                        fillColor: theme.colorScheme.surfaceContainerLow,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      items: districts
+                          .map(
+                            (d) =>
+                                DropdownMenuItem(value: d, child: Text(d.name)),
+                          )
+                          .toList(),
+                      onChanged: _selectedProvince == null
+                          ? null
+                          : (value) {
+                              setState(() {
+                                _selectedDistrict = value;
+                                _selectedMunicipality = null;
+                                _districtError = null;
+                              });
+                            },
+                    ),
+                    const SizedBox(height: 14),
+
+                    DropdownButtonFormField<NepalMunicipality>(
+                      initialValue: _selectedMunicipality,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: 'Municipality',
+                        errorText: _municipalityError,
+                        filled: true,
+                        fillColor: theme.colorScheme.surfaceContainerLow,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      items: municipalities
+                          .map(
+                            (m) => DropdownMenuItem(
+                              value: m,
+                              child: Text(
+                                '${m.name} (${m.type})',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _selectedDistrict == null
+                          ? null
+                          : (value) {
+                              setState(() {
+                                _selectedMunicipality = value;
+                                _municipalityError = null;
+                              });
+                            },
+                    ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 14),
 
@@ -232,6 +373,94 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
               onChanged: (_) {
                 if (_toleError != null) setState(() => _toleError = null);
               },
+            ),
+            const SizedBox(height: 14),
+
+            // ── Map-picked coordinates ────────────────────────────────
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: _pickLocation,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _locationError != null
+                        ? Colors.red.shade400
+                        : theme.colorScheme.outline.withValues(alpha: 0.15),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        _pickedLocation == null
+                            ? 'Tap to pick location on map'
+                            : 'Lat: ${_pickedLocation!.latitude.toStringAsFixed(6)}, '
+                                  'Lng: ${_pickedLocation!.longitude.toStringAsFixed(6)}',
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+            ),
+            if (_locationError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 4),
+                child: Text(
+                  _locationError!,
+                  style: TextStyle(color: Colors.red.shade600, fontSize: 12),
+                ),
+              ),
+
+            const SizedBox(height: 24),
+
+            /// ── Section: Billing ──────────────────────────────────────
+            _SectionLabel(label: "Billing Details"),
+            const SizedBox(height: 12),
+
+            tariffAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (error, _) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'Failed to load tariff plans: $error',
+                  style: TextStyle(color: Colors.red.shade600),
+                ),
+              ),
+              data: (plans) => DropdownButtonFormField<WaterTariffPlan>(
+                initialValue: _selectedTariffPlan,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: 'Water Tariff Plan',
+                  errorText: _tariffPlanError,
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerLow,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                items: plans
+                    .map((p) => DropdownMenuItem(value: p, child: Text(p.name)))
+                    .toList(),
+                onChanged: (value) => setState(() {
+                  _selectedTariffPlan = value;
+                  _tariffPlanError = null;
+                }),
+              ),
             ),
 
             const SizedBox(height: 24),
