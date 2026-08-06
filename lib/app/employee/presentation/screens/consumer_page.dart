@@ -1,43 +1,50 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
-import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
+import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 
-class ConsumersPage extends StatefulWidget {
+class ConsumersPage extends ConsumerStatefulWidget {
   const ConsumersPage({super.key});
 
   @override
-  State<ConsumersPage> createState() => _ConsumersPageState();
+  ConsumerState<ConsumersPage> createState() => _ConsumersPageState();
 }
 
-class _ConsumersPageState extends State<ConsumersPage> {
+class _ConsumersPageState extends ConsumerState<ConsumersPage> {
   final _searchController = TextEditingController();
-  String _searchQuery = '';
-  // null = show all, true = paid, false = unpaid
-  bool? _filterStatus;
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(householdListProvider.notifier).refresh();
+      }
+    });
+  }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  List<Consumer> get _filtered {
-    return dummyConsumers.where((c) {
-      final matchesSearch =
-          _searchQuery.isEmpty ||
-          c.name.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          c.id.toLowerCase().contains(_searchQuery.toLowerCase());
-
-      final matchesFilter = _filterStatus == null || c.isPaid == _filterStatus;
-
-      return matchesSearch && matchesFilter;
-    }).toList();
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      ref.read(householdListProvider.notifier).loadMore();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final filtered = _filtered;
+    final state = ref.watch(householdListProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -58,7 +65,9 @@ class _ConsumersPageState extends State<ConsumersPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${dummyConsumers.length} registered consumers',
+                    state.hasValue
+                        ? '${state.value!.totalItems} registered consumers'
+                        : 'Loading consumers...',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.textTheme.bodySmall?.color?.withValues(
                         alpha: 0.6,
@@ -69,96 +78,18 @@ class _ConsumersPageState extends State<ConsumersPage> {
               ),
             ),
 
-            const SizedBox(height: 16),
-
-            /// Search bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                controller: _searchController,
-                onChanged: (val) => setState(() => _searchQuery = val),
-                style: theme.textTheme.bodyMedium,
-                decoration: InputDecoration(
-                  hintText: 'Search by name or ID...',
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    size: 20,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                  ),
-                  suffixIcon: _searchQuery.isNotEmpty
-                      ? IconButton(
-                          icon: Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.4,
-                            ),
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _searchQuery = '');
-                          },
-                        )
-                      : null,
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerLow,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.12),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: theme.colorScheme.primary,
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
             const SizedBox(height: 12),
 
-            /// Filter chips
+            /// Result count
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  _FilterChip(
-                    label: 'All',
-                    isSelected: _filterStatus == null,
-                    onTap: () => setState(() => _filterStatus = null),
-                  ),
-                  const SizedBox(width: 8),
-                  _FilterChip(
-                    label: 'Unpaid',
-                    isSelected: _filterStatus == false,
-                    color: AppColors.error,
-                    onTap: () => setState(() => _filterStatus = false),
-                  ),
-                  const SizedBox(width: 8),
-                  _FilterChip(
-                    label: 'Paid',
-                    isSelected: _filterStatus == true,
-                    color: Colors.green,
-                    onTap: () => setState(() => _filterStatus = true),
-                  ),
-
                   const Spacer(),
-
-                  /// Result count
                   Text(
-                    '${filtered.length} result${filtered.length == 1 ? '' : 's'}',
+                    state.hasValue
+                        ? '${state.value!.items.length} of ${state.value!.totalItems} result${state.value!.totalItems == 1 ? '' : 's'}'
+                        : '',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.textTheme.bodySmall?.color?.withValues(
                         alpha: 0.5,
@@ -173,8 +104,16 @@ class _ConsumersPageState extends State<ConsumersPage> {
 
             /// List
             Expanded(
-              child: filtered.isEmpty
-                  ? Center(
+              child: state.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => _ErrorView(
+                  message: error.toString(),
+                  onRetry: () =>
+                      ref.read(householdListProvider.notifier).refresh(),
+                ),
+                data: (data) {
+                  if (data.items.isEmpty) {
+                    return Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -195,20 +134,45 @@ class _ConsumersPageState extends State<ConsumersPage> {
                           ),
                         ],
                       ),
-                    )
-                  : ListView.separated(
+                    );
+                  }
+
+                  return RefreshIndicator(
+                    onRefresh: () =>
+                        ref.read(householdListProvider.notifier).refresh(),
+                    child: ListView.separated(
+                      controller: _scrollController,
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      itemCount: filtered.length,
+                      itemCount:
+                          data.items.length + (data.isLoadingMore ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
                       itemBuilder: (context, index) {
+                        if (index >= data.items.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        final item = data.items[index];
                         return _ConsumerCard(
-                          consumer: filtered[index],
+                          item: item,
                           onTap: () {
-                            // TODO: context.push(AppRoutes.consumerDetail, extra: filtered[index])
+                            // TODO: context.push(AppRoutes.consumerDetail, extra: item)
                           },
                         );
                       },
                     ),
+                  );
+                },
+              ),
             ),
           ],
         ),
@@ -218,15 +182,14 @@ class _ConsumersPageState extends State<ConsumersPage> {
 }
 
 class _ConsumerCard extends StatelessWidget {
-  final Consumer consumer;
+  final HouseholdItem item;
   final VoidCallback onTap;
 
-  const _ConsumerCard({required this.consumer, required this.onTap});
+  const _ConsumerCard({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final statusColor = consumer.isPaid ? Colors.green : AppColors.error;
 
     return InkWell(
       onTap: onTap,
@@ -243,10 +206,9 @@ class _ConsumerCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            /// Top row — name + status badge
+            /// Top row — avatar + name + consumer ID
             Row(
               children: [
-                /// Avatar circle
                 Container(
                   width: 42,
                   height: 42,
@@ -256,7 +218,9 @@ class _ConsumerCard extends StatelessWidget {
                   ),
                   child: Center(
                     child: Text(
-                      consumer.name.substring(0, 1).toUpperCase(),
+                      item.consumerName.isNotEmpty
+                          ? item.consumerName.substring(0, 1).toUpperCase()
+                          : '?',
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w600,
@@ -264,47 +228,28 @@ class _ConsumerCard extends StatelessWidget {
                     ),
                   ),
                 ),
-
                 const SizedBox(width: 12),
-
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        consumer.name,
+                        item.consumerName,
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w500,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        consumer.id,
+                        item.consumerId,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.primary,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
-                  ),
-                ),
-
-                /// Status badge
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    consumer.isPaid ? 'Paid' : 'Unpaid',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: statusColor,
-                      fontWeight: FontWeight.w500,
-                    ),
                   ),
                 ),
               ],
@@ -319,23 +264,20 @@ class _ConsumerCard extends StatelessWidget {
 
             const SizedBox(height: 12),
 
-            /// Bottom info row
+            /// Bottom info row — address + phone
             Row(
               children: [
-                /// Address
                 Expanded(
                   child: _InfoChip(
                     icon: Icons.location_on_outlined,
-                    label: consumer.address,
+                    label: 'Ward ${item.wardNumber}, ${item.tole}',
                   ),
                 ),
                 const SizedBox(width: 8),
-
-                /// Phone
                 Expanded(
                   child: _InfoChip(
                     icon: Icons.phone_outlined,
-                    label: consumer.phone,
+                    label: item.contactNumber,
                   ),
                 ),
               ],
@@ -345,23 +287,17 @@ class _ConsumerCard extends StatelessWidget {
 
             Row(
               children: [
-                /// Due amount
                 Expanded(
                   child: _InfoChip(
-                    icon: Icons.receipt_long_outlined,
-                    label: consumer.isPaid
-                        ? 'No due'
-                        : 'Rs. ${consumer.dueAmount.toStringAsFixed(0)} due',
-                    color: consumer.isPaid ? null : AppColors.error,
+                    icon: Icons.speed_outlined,
+                    label: 'Meter: ${item.meterNumber}',
                   ),
                 ),
                 const SizedBox(width: 8),
-
-                /// Last bill
                 Expanded(
                   child: _InfoChip(
                     icon: Icons.calendar_today_outlined,
-                    label: consumer.lastBillDate,
+                    label: item.registrationDate,
                   ),
                 ),
               ],
@@ -403,48 +339,29 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-class _FilterChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final Color? color;
-  final VoidCallback onTap;
-
-  const _FilterChip({
-    required this.label,
-    required this.isSelected,
-    this.color,
-    required this.onTap,
-  });
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final resolvedColor = color ?? theme.colorScheme.primary;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? resolvedColor.withValues(alpha: 0.12)
-              : theme.colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? resolvedColor.withValues(alpha: 0.4)
-                : theme.colorScheme.outline.withValues(alpha: 0.15),
-          ),
-        ),
-        child: Text(
-          label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: isSelected
-                ? resolvedColor
-                : theme.textTheme.labelMedium?.color?.withValues(alpha: 0.6),
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-          ),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.error_outline_rounded,
+              size: 40,
+              color: Colors.redAccent,
+            ),
+            const SizedBox(height: 12),
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
         ),
       ),
     );
