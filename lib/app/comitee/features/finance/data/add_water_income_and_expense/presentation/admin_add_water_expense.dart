@@ -6,6 +6,7 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_e
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/water_expense_categpry_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/water_expense_category_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/water_expense_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart'
     show PaymentMethod;
 
@@ -101,6 +102,7 @@ class _AdminAddWaterExpensePageState
           icon: Icons.check_circle_outline_rounded,
           backgroundColor: Colors.green.shade600,
         );
+        ref.read(waterExpenseNotifierProvider.notifier).refresh();
         context.pop(true);
       },
     );
