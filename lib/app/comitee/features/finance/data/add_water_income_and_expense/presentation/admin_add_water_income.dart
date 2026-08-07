@@ -6,6 +6,7 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_i
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/water_income_source_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/water_income_source_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/water_income_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_income_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart'
     show PaymentMethod;
 
@@ -77,10 +78,24 @@ class _AdminAddWaterIncomePageState
     setState(() => _isLoading = false);
 
     result.fold(
-      (failure) => ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(failure.message))),
-      (_) => context.pop(true),
+      (failure) {
+        SnackbarService.showTop(
+          context,
+          failure.message,
+          icon: Icons.error_outline_rounded,
+          backgroundColor: Colors.red.shade600,
+        );
+      },
+      (_) {
+        SnackbarService.showTop(
+          context,
+          'Income added successfully',
+          icon: Icons.check_circle_outline_rounded,
+          backgroundColor: Colors.green.shade600,
+        );
+        ref.read(waterIncomeNotifierProvider.notifier).refresh();
+        context.pop(true);
+      },
     );
   }
 
