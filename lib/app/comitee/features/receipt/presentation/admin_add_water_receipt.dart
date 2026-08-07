@@ -2,6 +2,7 @@
 
 import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
@@ -74,6 +75,7 @@ class _AdminAddWaterReceiptPageState
           icon: Icons.check_circle_outline_rounded,
           backgroundColor: Colors.green.shade600,
         );
+        ref.read(activityNotifierProvider.notifier).refresh();
         context.pop(true);
       },
     );
