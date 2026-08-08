@@ -181,61 +181,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                   ],
                 ),
               ),
-
-              const SizedBox(height: 20),
-              const SizedBox(height: 20),
-
-              /// ── Quick Actions ─────────────────────────────────────────
-              Text(
-                s.quickActions,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-              const SizedBox(height: 12),
-              QuickActionsGrid(
-                actions: <QuickActionItem>[
-                  QuickActionItem(
-                    icon: Icons.payments_rounded,
-                    label: 'Add Payment',
-                    color: AppColors.success,
-                    onTap: () {
-                      context.push(AppRoutes.adminAddWaterPayment);
-                    },
-                  ),
-                  QuickActionItem(
-                    icon: Icons.receipt_long_rounded,
-                    label: 'Add Receipt',
-                    color: theme.colorScheme.secondary,
-                    onTap: () {
-                      context.push(AppRoutes.adminAddWaterReceipt);
-                    },
-                  ),
-                  QuickActionItem(
-                    icon: Icons.person_add_alt_1_rounded,
-                    label: 'Add Household',
-                    color: theme.colorScheme.primary,
-                    onTap: () => context.push(AppRoutes.employeeAddHousehold),
-                  ),
-                  QuickActionItem(
-                    icon: Icons.speed_rounded,
-                    label: 'Add Meter Reading',
-                    color: AppColors.warning,
-                    onTap: () =>
-                        context.push(AppRoutes.employeeAddMeterReading),
-                  ),
-                  QuickActionItem(
-                    icon: Icons.groups_rounded,
-                    label: 'View Households',
-                    color: theme.colorScheme.tertiary,
-                    onTap: () => context.push(AppRoutes.employeeViewHousehold),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              /// ── Today's Stats ─────────────────────────────────────────
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Text(
@@ -249,7 +195,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                 ],
               ),
 
-              const SizedBox(height: 10),
+              const SizedBox(height: 15),
 
               /// ── Period Filter ─────────────────────────────────────────
               Container(
@@ -334,7 +280,59 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                 ],
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
+
+              /// ── Quick Actions ─────────────────────────────────────────
+              Text(
+                s.quickActions,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              const SizedBox(height: 12),
+              QuickActionsGrid(
+                actions: <QuickActionItem>[
+                  QuickActionItem(
+                    icon: Icons.payments_rounded,
+                    label: 'Add Payment',
+                    color: AppColors.success,
+                    onTap: () {
+                      context.push(AppRoutes.adminAddWaterPayment);
+                    },
+                  ),
+                  QuickActionItem(
+                    icon: Icons.receipt_long_rounded,
+                    label: 'Add Receipt',
+                    color: theme.colorScheme.secondary,
+                    onTap: () {
+                      context.push(AppRoutes.adminAddWaterReceipt);
+                    },
+                  ),
+                  QuickActionItem(
+                    icon: Icons.person_add_alt_1_rounded,
+                    label: 'Add Household',
+                    color: theme.colorScheme.primary,
+                    onTap: () => context.push(AppRoutes.employeeAddHousehold),
+                  ),
+                  QuickActionItem(
+                    icon: Icons.speed_rounded,
+                    label: 'Add Meter Reading',
+                    color: AppColors.warning,
+                    onTap: () =>
+                        context.push(AppRoutes.employeeAddMeterReading),
+                  ),
+                  QuickActionItem(
+                    icon: Icons.groups_rounded,
+                    label: 'View Households',
+                    color: theme.colorScheme.tertiary,
+                    onTap: () => context.push(AppRoutes.employeeViewHousehold),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              /// ── Today's Stats ─────────────────────────────────────────
 
               /// ── Recent Activity ───────────────────────────────────────
               Row(

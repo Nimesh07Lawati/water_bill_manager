@@ -18,13 +18,13 @@ class MainShellEmployee extends StatelessWidget {
       icon: Icons.receipt_long_outlined,
       activeIcon: Icons.receipt_long_rounded,
       label: 'Billing',
-      path: AppRoutes.employeeBilling,
+      path: AppRoutes.adminWaterBilling,
     ),
     _NavItem(
       icon: Icons.payments_outlined,
       activeIcon: Icons.payments_rounded,
       label: 'Payments',
-      path: AppRoutes.employeePayment,
+      path: AppRoutes.adminWaterPayment,
     ),
     _NavItem(
       icon: Icons.person_outline_rounded,
