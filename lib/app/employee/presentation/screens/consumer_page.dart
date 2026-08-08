@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 
@@ -71,28 +70,6 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.textTheme.bodySmall?.color?.withValues(
                         alpha: 0.6,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            /// Result count
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  const Spacer(),
-                  Text(
-                    state.hasValue
-                        ? '${state.value!.items.length} of ${state.value!.totalItems} result${state.value!.totalItems == 1 ? '' : 's'}'
-                        : '',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.textTheme.bodySmall?.color?.withValues(
-                        alpha: 0.5,
                       ),
                     ),
                   ),
@@ -253,13 +230,6 @@ class _ConsumerCard extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
-
-            const SizedBox(height: 12),
-
-            Divider(
-              height: 1,
-              color: theme.colorScheme.outline.withValues(alpha: 0.1),
             ),
 
             const SizedBox(height: 12),

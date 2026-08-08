@@ -17,4 +17,11 @@ class AppValidators {
     if (value.length < 6) return 'Minimum 6 characters';
     return null;
   }
+
+  // returns an error message on number fields, or null if valid.
+  static String? validateNumber(String value) {
+    if (value.isEmpty) return 'Required';
+    if (double.tryParse(value) == null) return 'Enter a valid number';
+    return null;
+  }
 }

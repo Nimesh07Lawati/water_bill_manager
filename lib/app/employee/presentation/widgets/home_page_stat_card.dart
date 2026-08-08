@@ -22,31 +22,31 @@ class StatCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: color.withValues(alpha: 0.15)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: color),
-          const SizedBox(height: 8),
+          Icon(icon, size: 16, color: color),
+          const SizedBox(height: 6),
           RichText(
             text: TextSpan(
               children: [
                 TextSpan(
                   text: value,
-                  style: theme.textTheme.titleLarge?.copyWith(
+                  style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: color,
-                    fontSize: 20,
+                    fontSize: 16,
                   ),
                 ),
                 TextSpan(
                   text: '/$total',
-                  style: theme.textTheme.bodySmall?.copyWith(
+                  style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.textTheme.bodySmall?.color?.withValues(
                       alpha: 0.45,
                     ),
@@ -55,10 +55,11 @@ class StatCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 1),
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 10,
               color: theme.textTheme.labelSmall?.color?.withValues(alpha: 0.6),
             ),
           ),

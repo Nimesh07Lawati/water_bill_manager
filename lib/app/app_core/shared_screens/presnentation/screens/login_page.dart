@@ -141,6 +141,10 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 errorText: _emailError,
+                labelStyle: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: theme.colorScheme.primary,
+                ),
                 onChanged: (_) {
                   if (_emailError != null) {
                     setState(() => _emailError = null);
@@ -155,6 +159,10 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                 obscureText: _obscurePassword,
                 textInputAction: TextInputAction.done,
                 errorText: _passwordError,
+                labelStyle: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w400,
+                  color: theme.colorScheme.primary,
+                ),
                 onChanged: (_) {
                   if (_passwordError != null) {
                     setState(() => _passwordError = null);
