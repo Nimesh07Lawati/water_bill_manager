@@ -99,26 +99,14 @@ class AppRouter {
             _rootNavigatorKey, // ← this is the key, keeps it outside the shell
         builder: (_, _) => const EmployeeProfilePage(),
       ),
-      GoRoute(
-        path: AppRoutes.adminWaterPayment,
-        parentNavigatorKey:
-            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
-        builder: (_, _) => const WaterPaymentPage(),
-      ),
+
       GoRoute(
         path: AppRoutes.employeeViewHousehold,
         parentNavigatorKey:
             _rootNavigatorKey, // ← this is the key, keeps it outside the shell
         builder: (_, _) => const ViewHouseholdsPage(),
       ),
-      GoRoute(
-        path: AppRoutes.employeeMeterReadingList,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) {
-          final householdId = state.extra as String? ?? '';
-          return MeterReadingList(householdId: householdId);
-        },
-      ),
+
       GoRoute(
         path: AppRoutes.employeeAddMeterReading,
         parentNavigatorKey: _rootNavigatorKey,
@@ -147,6 +135,11 @@ class AppRouter {
             path: AppRoutes.adminWaterBilling,
 
             builder: (_, _) => const WaterBillingPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.adminWaterPayment,
+
+            builder: (_, _) => const WaterPaymentPage(),
           ),
           GoRoute(
             path: AppRoutes.employeeConsumer,

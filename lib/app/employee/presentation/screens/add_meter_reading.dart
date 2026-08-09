@@ -11,8 +11,9 @@ class AddMeterReadingPage extends ConsumerStatefulWidget {
   const AddMeterReadingPage({super.key, this.prefill});
 
   /// When set (arrived here via QR scan), the household is pre-selected
-  /// and locked, and the previous reading is pre-filled from the last
-  /// recorded reading for that household.
+  /// and locked, the previous reading is pre-filled from the last
+  /// recorded reading for that household, and — when resolvable — the
+  /// staff who took that last reading is pre-selected and locked too.
   final MeterReadingPrefill? prefill;
 
   @override
@@ -43,6 +44,13 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
   /// picker is disabled and previous reading is read-only in that case.
   bool get _householdLocked => widget.prefill != null;
 
+  /// True when a staff member was successfully resolved from the QR
+  /// scan (via the last meter reading's staffId) — the picker is
+  /// disabled in that case. If resolution failed (e.g. not found in
+  /// the fetched staff page), this stays false and the field remains
+  /// a normal selectable picker.
+  bool get _staffLocked => widget.prefill?.staff != null;
+
   double get _consumption {
     final prev = double.tryParse(_previousReadingCtrl.text.trim()) ?? 0;
     final curr = double.tryParse(_currentReadingCtrl.text.trim()) ?? 0;
@@ -63,6 +71,7 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
       _selectedHousehold = prefill.household;
       _previousReadingCtrl.text = prefill.previousReading.toStringAsFixed(0);
       _amountPerUnit = prefill.amountPerUnit;
+      _selectedStaff = prefill.staff;
     }
   }
 
@@ -122,6 +131,8 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
   }
 
   Future<void> _pickStaff() async {
+    if (_staffLocked) return;
+
     final result = await showModalBottomSheet<StaffModel>(
       context: context,
       isScrollControlled: true,
@@ -314,16 +325,28 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
               const SizedBox(height: 16),
 
               /// ── Staff picker ─────────────────────────────────────────
-              Text(
-                'Staff',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
+              Row(
+                children: [
+                  Text(
+                    'Staff',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  if (_staffLocked) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.lock_rounded,
+                      size: 12,
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 8),
               InkWell(
                 borderRadius: BorderRadius.circular(14),
-                onTap: _pickStaff,
+                onTap: _staffLocked ? null : _pickStaff,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(
@@ -342,7 +365,9 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
                   child: Row(
                     children: [
                       Icon(
-                        Icons.badge_rounded,
+                        _staffLocked
+                            ? Icons.qr_code_rounded
+                            : Icons.badge_rounded,
                         color: theme.colorScheme.primary,
                         size: 20,
                       ),
@@ -363,7 +388,8 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      const Icon(Icons.chevron_right_rounded),
+                      if (!_staffLocked)
+                        const Icon(Icons.chevron_right_rounded),
                     ],
                   ),
                 ),

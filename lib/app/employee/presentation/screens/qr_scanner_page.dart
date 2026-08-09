@@ -1,8 +1,10 @@
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/staff_model.dart';
 import 'package:water_bill_manager/app/employee/data/repo/meter_reading_repo.dart';
 import 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart'; // update path
 // update path
 
 class QrScannerPage extends ConsumerStatefulWidget {
@@ -77,11 +79,13 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
   /// reading, e.g.
   /// ".../KhaneyPaniHouseHolds/MeterReading?HouseHoldId=<uuid>".
   /// We don't call that URL directly — we pull the id out of it, then
-  /// resolve the household (for name/meter number) and the last recorded
-  /// reading (its currentReading becomes the new previousReading) through
-  /// the app's own repositories, so it goes through the normal auth
-  /// headers / base URL / error handling. We land directly on the add
-  /// reading form pre-filled, skipping the separate list screen.
+  /// resolve the household (for name/meter number), the last recorded
+  /// reading (its currentReading becomes the new previousReading, and
+  /// its staffId resolves the staff who took it), and the current
+  /// per-unit rate, all through the app's own repositories, so it goes
+  /// through the normal auth headers / base URL / error handling. We
+  /// land directly on the add reading form pre-filled, skipping the
+  /// separate list screen.
   Future<void> _openMeterReading(String rawValue) async {
     final uri = Uri.tryParse(rawValue);
     final householdId = uri?.queryParameters['HouseHoldId'];
@@ -127,6 +131,23 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
       amountPerUnit = 0;
     }
 
+    // Resolve the staff who took the last reading, so the staff field
+    // can be locked too. Any failure here (no prior reading, staff not
+    // found in the fetched page, etc.) just leaves staff selectable —
+    // it never blocks the flow.
+    StaffModel? staff;
+    try {
+      final meterReading = await ref.read(
+        meterReadingByHouseholdProvider(householdId).future,
+      );
+      final staffResult = await ref
+          .read(staffRepositoryProvider)
+          .getStaffById(meterReading.staffId);
+      staff = staffResult.fold((_) => null, (s) => s);
+    } catch (_) {
+      staff = null;
+    }
+
     if (!mounted) return;
     setState(() => _isResolving = false);
 
@@ -138,6 +159,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
         household: household,
         previousReading: previousReading,
         amountPerUnit: amountPerUnit,
+        staff: staff,
       ),
     );
   }

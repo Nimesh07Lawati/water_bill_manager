@@ -2,8 +2,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/dio_client.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/consumer_statement_model.dart';
-import 'package:water_bill_manager/app/comitee/features/reports/due_report/due_details_report_model.dart';
-import 'package:water_bill_manager/app/comitee/features/reports/due_report/due_report_model.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/due_report/data/due_details_report_model.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/due_report/data/due_report_model.dart';
 
 class ReportRepository {
   const ReportRepository(this._dio);

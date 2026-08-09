@@ -21,7 +21,7 @@ abstract class MeterReadingRepository {
   );
 
   Future<Either<Failure, bool>> addMeterReading(AddMeterReadingRequest request);
-  // Add to the abstract class:
+
   Future<Either<Failure, MeterReadingListData>> getRecentMeterReadings({
     int pageSize = 5,
   });
@@ -39,6 +39,7 @@ final recentMeterReadingsProvider =
         return items.take(3).toList();
       });
     });
+
 final meterReadingRepositoryProvider = Provider<MeterReadingRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   return MeterReadingRepositoryImpl(apiClient);
@@ -50,6 +51,18 @@ final transactionDetailsByHouseholdProvider = FutureProvider.autoDispose
     .family<TransactionDetails, String>((ref, householdId) async {
       final repo = ref.read(meterReadingRepositoryProvider);
       final result = await repo.getTransactionDetailsByHousehold(householdId);
+      return result.fold((failure) => throw failure, (item) => item);
+    });
+
+/// Fetches the (root-level) meter reading record for a household —
+/// distinct from [transactionDetailsByHouseholdProvider]: this hits
+/// `.../KhaneyPaniHouseHolds/MeterReading?HouseHoldId=` and carries
+/// `staffId`, `currentReading`, `amount`, etc. Used after a QR scan to
+/// pre-lock the staff field alongside the household field.
+final meterReadingByHouseholdProvider = FutureProvider.autoDispose
+    .family<MeterReadingItem, String>((ref, householdId) async {
+      final repo = ref.read(meterReadingRepositoryProvider);
+      final result = await repo.getMeterReadingByHousehold(householdId);
       return result.fold((failure) => throw failure, (item) => item);
     });
 
@@ -91,7 +104,6 @@ class MeterReadingRepositoryImpl implements MeterReadingRepository {
     );
   }
 
-  // Add to MeterReadingRepositoryImpl:
   @override
   Future<Either<Failure, MeterReadingListData>> getRecentMeterReadings({
     int pageSize = 5,

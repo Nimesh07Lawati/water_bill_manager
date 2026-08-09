@@ -104,3 +104,16 @@ class PreviewStatColumn extends StatelessWidget {
     );
   }
 }
+
+/// Adds thousands separators without pulling in intl: 12500 -> "12,500"
+String formatAmount(num value) {
+  final isNegative = value < 0;
+  final intVal = value.abs().round();
+  final digits = intVal.toString();
+  final buffer = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(',');
+    buffer.write(digits[i]);
+  }
+  return '${isNegative ? '-' : ''}$buffer';
+}
