@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/report_preview_helpers.dart';
-import 'package:water_bill_manager/app/comitee/features/reports/due_report/report_provider.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/due_report/presentation/report_provider.dart';
 
 /// Repurposed "Consumer" tile — shows a consumer's billing statement
 /// (ConsumerStatement API). Requires a specific consumer to be selected;
