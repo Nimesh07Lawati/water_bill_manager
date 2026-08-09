@@ -199,6 +199,7 @@ void _showAddOptionsSheet(BuildContext context) {
                 fontWeight: FontWeight.bold,
               ),
             ),
+
             /* const SizedBox(height: 16),
             _AddOptionCard(
               icon: Icons.person_add_rounded,
@@ -209,26 +210,6 @@ void _showAddOptionsSheet(BuildContext context) {
                 context.push(AppRoutes.adminAddConsumer);
               },
             ),*/
-            const SizedBox(height: 12),
-            _AddOptionCard(
-              icon: Icons.receipt_long_rounded,
-              title: 'Add Water Receipt',
-              subtitle: 'Record a new meter reading / bill',
-              onTap: () {
-                Navigator.pop(sheetContext);
-                context.push(AppRoutes.adminAddWaterReceipt);
-              },
-            ),
-            const SizedBox(height: 12),
-            _AddOptionCard(
-              icon: Icons.payments_rounded,
-              title: 'Add Water Payment',
-              subtitle: 'Record a payment from a consumer',
-              onTap: () {
-                Navigator.pop(sheetContext);
-                context.push(AppRoutes.adminAddWaterPayment);
-              },
-            ),
             const SizedBox(height: 12),
             _AddOptionCard(
               icon: Icons.payment_sharp,

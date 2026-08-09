@@ -91,6 +91,13 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
     });
   }
 
+  void _onConsumerSelected(String? id, String? name) {
+    setState(() {
+      _selectedConsumerId = id;
+      _selectedConsumerName = name;
+    });
+  }
+
   /// Returns the correct preview widget for the selected report type
   Widget _buildPreview() {
     return switch (_selectedType) {
@@ -111,30 +118,6 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────
-
-  Future<void> _pickConsumer() async {
-    final result = await showModalBottomSheet<Map<String, String>>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => const _ConsumerPickerSheet(),
-    );
-    if (result == null) {
-      // Sheet was dismissed (e.g. swiped away) without picking anything —
-      // leave the current selection untouched.
-      return;
-    }
-    setState(() {
-      // Empty id is the "All Consumers" sentinel (see _ConsumerPickerSheet).
-      final id = result['id'];
-      _selectedConsumerId = (id == null || id.isEmpty) ? null : id;
-      _selectedConsumerName = (id == null || id.isEmpty)
-          ? null
-          : result['name'];
-    });
-  }
 
   Future<void> _generateReport({required bool isPrint}) async {
     setState(() => _isLoading = true);
@@ -209,19 +192,13 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _FilterTile(
-                icon: Icons.person_search_rounded,
+              _ConsumerFilterDropdown(
                 label: s.consumer,
-                value: _selectedConsumerName ?? s.allConsumers,
-                isSet: _selectedConsumerId != null,
                 activeColor: activeColor,
-                onTap: _pickConsumer,
-                onClear: _selectedConsumerId != null
-                    ? () => setState(() {
-                        _selectedConsumerId = null;
-                        _selectedConsumerName = null;
-                      })
-                    : null,
+                selectedId: _selectedConsumerId,
+                selectedName: _selectedConsumerName,
+                allConsumersLabel: s.allConsumers,
+                onSelected: _onConsumerSelected,
               ),
               const SizedBox(height: 24),
             ],
@@ -328,108 +305,38 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   }
 }
 
-// ── Filter Tile ───────────────────────────────────────────────────────────────
+// ── Consumer Filter Dropdown ─────────────────────────────────────────────────
 
-class _FilterTile extends StatelessWidget {
-  const _FilterTile({
-    required this.icon,
+/// Searchable dropdown for picking a household — replaces the old
+/// bottom-sheet picker with a `DropdownMenu`, which behaves like the
+/// [ReportTypeSelector] dropdown but lets you type to filter the list
+/// (households can run into the thousands, so a plain dropdown without
+/// filtering wouldn't be usable).
+class _ConsumerFilterDropdown extends ConsumerStatefulWidget {
+  const _ConsumerFilterDropdown({
     required this.label,
-    required this.value,
-    required this.isSet,
     required this.activeColor,
-    required this.onTap,
-    this.onClear,
+    required this.selectedId,
+    required this.selectedName,
+    required this.allConsumersLabel,
+    required this.onSelected,
   });
 
-  final IconData icon;
   final String label;
-  final String value;
-  final bool isSet;
   final Color activeColor;
-  final VoidCallback onTap;
-  final VoidCallback? onClear;
+  final String? selectedId;
+  final String? selectedName;
+  final String allConsumersLabel;
+  final void Function(String? id, String? name) onSelected;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        decoration: BoxDecoration(
-          color: isSet
-              ? activeColor.withValues(alpha: 0.06)
-              : theme.colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isSet
-                ? activeColor.withValues(alpha: 0.4)
-                : theme.colorScheme.outline.withValues(alpha: 0.15),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: isSet ? activeColor : theme.colorScheme.onSurfaceVariant,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: isSet
-                          ? activeColor
-                          : theme.colorScheme.onSurfaceVariant,
-                      fontWeight: isSet ? FontWeight.w600 : FontWeight.normal,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (onClear != null)
-              GestureDetector(
-                onTap: onClear,
-                child: Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              )
-            else
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  ConsumerState<_ConsumerFilterDropdown> createState() =>
+      _ConsumerFilterDropdownState();
 }
 
-class _ConsumerPickerSheet extends ConsumerStatefulWidget {
-  const _ConsumerPickerSheet();
-
-  @override
-  ConsumerState<_ConsumerPickerSheet> createState() =>
-      _ConsumerPickerSheetState();
-}
-
-class _ConsumerPickerSheetState extends ConsumerState<_ConsumerPickerSheet> {
-  final _controller = TextEditingController();
+class _ConsumerFilterDropdownState
+    extends ConsumerState<_ConsumerFilterDropdown> {
+  static const _allConsumersValue = '';
 
   @override
   void initState() {
@@ -442,153 +349,111 @@ class _ConsumerPickerSheetState extends ConsumerState<_ConsumerPickerSheet> {
   }
 
   @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _onSearchChanged(String value) {
-    ref
-        .read(householdListProvider.notifier)
-        .refresh(search: value.trim().isEmpty ? null : value.trim());
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final state = ref.watch(householdListProvider);
+    final isSet = widget.selectedId != null;
 
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.6,
-      maxChildSize: 0.9,
-      minChildSize: 0.4,
-      builder: (_, scrollController) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
-        child: Column(
-          children: [
-            const SizedBox(height: 12),
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.outline.withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2),
-              ),
+        const SizedBox(height: 6),
+        state.when(
+          loading: () =>
+              LinearProgressIndicator(minHeight: 2, color: widget.activeColor),
+          error: (error, _) => Text(
+            'Failed to load consumers: $error',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
             ),
-            const SizedBox(height: 16),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Select Consumer',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+          ),
+          data: (data) {
+            final entries = <DropdownMenuEntry<String>>[
+              DropdownMenuEntry(
+                value: _allConsumersValue,
+                label: widget.allConsumersLabel,
+                leadingIcon: const Icon(Icons.people_rounded, size: 18),
+              ),
+              ...data.items.map(
+                (HouseholdItem item) => DropdownMenuEntry<String>(
+                  value: item.id,
+                  label: item.consumerName,
+                  leadingIcon: const Icon(Icons.person_rounded, size: 18),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                controller: _controller,
-                autofocus: true,
-                onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search by name or ID…',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(
-                      color: theme.colorScheme.outline.withValues(alpha: 0.3),
-                    ),
+            ];
+
+            return DropdownMenu<String>(
+              key: ValueKey('consumer-dropdown-${data.items.length}'),
+              width: MediaQuery.sizeOf(context).width - 32,
+              initialSelection: widget.selectedId ?? _allConsumersValue,
+              enableFilter: true,
+              enableSearch: true,
+              requestFocusOnTap: true,
+              trailingIcon: Icon(
+                Icons.expand_more_rounded,
+                color: widget.activeColor,
+              ),
+              selectedTrailingIcon: Icon(
+                Icons.expand_less_rounded,
+                color: widget.activeColor,
+              ),
+              textStyle: theme.textTheme.bodyMedium?.copyWith(
+                color: isSet ? widget.activeColor : null,
+                fontWeight: isSet ? FontWeight.w600 : FontWeight.normal,
+              ),
+              inputDecorationTheme: InputDecorationTheme(
+                filled: true,
+                fillColor: isSet
+                    ? widget.activeColor.withValues(alpha: 0.06)
+                    : theme.colorScheme.surfaceContainerLow,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 4,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: theme.colorScheme.outline.withValues(alpha: 0.15),
                   ),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: state.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text('Failed to load households: $error'),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: isSet
+                        ? widget.activeColor.withValues(alpha: 0.4)
+                        : theme.colorScheme.outline.withValues(alpha: 0.15),
                   ),
                 ),
-                data: (data) => ListView(
-                  controller: scrollController,
-                  children: [
-                    ListTile(
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primaryContainer,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Icon(
-                          Icons.people_rounded,
-                          color: theme.colorScheme.primary,
-                          size: 20,
-                        ),
-                      ),
-                      title: const Text('All Consumers'),
-                      subtitle: const Text('Show report for all'),
-                      // Empty id = sentinel for "All Consumers", distinct
-                      // from a plain dismiss (which pops with null).
-                      onTap: () =>
-                          Navigator.pop(context, {'id': '', 'name': ''}),
-                    ),
-                    const Divider(indent: 16, endIndent: 16),
-                    if (data.items.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Center(
-                          child: Text(
-                            'No consumers found',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      )
-                    else
-                      ...data.items.map(
-                        (HouseholdItem item) => ListTile(
-                          leading: Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Icon(
-                              Icons.person_rounded,
-                              color: theme.colorScheme.onSurfaceVariant,
-                              size: 20,
-                            ),
-                          ),
-                          title: Text(item.consumerName),
-                          subtitle: Text(item.consumerId),
-                          // `item.id` is the real household GUID — this is
-                          // what gets passed as `houseHoldId` to the report
-                          // APIs (ConsumerStatement / DueReports / etc.).
-                          onTap: () => Navigator.pop(context, {
-                            'id': item.id,
-                            'name': item.consumerName,
-                          }),
-                        ),
-                      ),
-                  ],
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(color: widget.activeColor, width: 1.5),
                 ),
               ),
-            ),
-          ],
+              dropdownMenuEntries: entries,
+              onSelected: (value) {
+                if (value == null || value == _allConsumersValue) {
+                  widget.onSelected(null, null);
+                  return;
+                }
+                final match = data.items
+                    .where((item) => item.id == value)
+                    .toList();
+                widget.onSelected(
+                  value,
+                  match.isEmpty ? null : match.first.consumerName,
+                );
+              },
+            );
+          },
         ),
-      ),
+      ],
     );
   }
 }

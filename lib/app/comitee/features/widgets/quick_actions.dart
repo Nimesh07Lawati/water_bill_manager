@@ -30,14 +30,16 @@ class QuickActionsSection extends ConsumerWidget {
               icon: Icons.payment_rounded,
               label: "Water payment",
               color: Colors.teal,
-              onTap: () => context.push(AppRoutes.adminWaterPayment),
+              onTap: () {
+                //context.push(AppRoutes.adminWaterPayment);
+              },
             ),
             QuickActionItem(
               icon: Icons.receipt_sharp,
               label: "Water Bills ",
               color: AppColors.success,
               onTap: () {
-                context.push(AppRoutes.adminWaterBilling);
+                // context.push(AppRoutes.adminWaterBilling);
               },
             ),
             QuickActionItem(
@@ -45,7 +47,7 @@ class QuickActionsSection extends ConsumerWidget {
               label: "Water Receipt",
               color: AppColors.warning,
               onTap: () {
-                context.push(AppRoutes.adminWaterReceipt);
+                //context.push(AppRoutes.adminWaterReceipt);
               },
             ),
 
