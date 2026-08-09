@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/report_preview_helpers.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/due_report/presentation/report_provider.dart';
 
-/// Repurposed from "Meter Readings" to "Due Details" — shows a
-/// per-consumer breakdown of individual outstanding bills
-/// (DueDetailsReport API). Requires a specific consumer.
+/// Due Details — every individual outstanding bill for one consumer.
+/// This is the drill-down opened from a Due Report row.
 class MeterReadingsReportPreview extends ConsumerWidget {
   const MeterReadingsReportPreview({super.key, required this.houseHoldId});
 
@@ -17,7 +16,9 @@ class MeterReadingsReportPreview extends ConsumerWidget {
 
     final id = houseHoldId;
     if (id == null) {
-      return const SelectConsumerPrompt();
+      return const SelectConsumerPrompt(
+        message: 'Select a consumer to view their due details',
+      );
     }
 
     final detailsAsync = ref.watch(dueDetailsReportProvider(id));
@@ -58,45 +59,84 @@ class MeterReadingsReportPreview extends ConsumerWidget {
               ),
             ],
           ),
-          if (report.bills.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Divider(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
-            ...report.bills.map(
-              (bill) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            bill.billingNumber,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          Text(
-                            '${bill.billingDate} · ${bill.dueDays}d overdue',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      'Rs. ${bill.outStandingAmount}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: Colors.redAccent,
-                      ),
-                    ),
-                  ],
+          const SizedBox(height: 12),
+          Divider(color: theme.colorScheme.outline.withValues(alpha: 0.15)),
+          const SizedBox(height: 8),
+          if (report.bills.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'No outstanding bills for this consumer',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
+            )
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                headingRowHeight: 32,
+                dataRowMinHeight: 36,
+                dataRowMaxHeight: 44,
+                columnSpacing: 20,
+                columns: const [
+                  DataColumn(label: Text('Bill No.')),
+                  DataColumn(label: Text('Date')),
+                  DataColumn(label: Text('Total'), numeric: true),
+                  DataColumn(label: Text('Paid'), numeric: true),
+                  DataColumn(label: Text('Outstanding'), numeric: true),
+                  DataColumn(label: Text('Due')),
+                ],
+                rows: report.bills.map((bill) {
+                  return DataRow(
+                    cells: [
+                      DataCell(
+                        Text(
+                          bill.billingNumber,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          bill.billingDate,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          formatAmount(bill.totalAmount),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          formatAmount(bill.paidAmount),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: Colors.green,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          formatAmount(bill.outStandingAmount),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: Colors.redAccent,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      DataCell(
+                        Text(
+                          '${bill.dueDays}d',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  );
+                }).toList(),
+              ),
             ),
-          ],
         ],
       ),
     );

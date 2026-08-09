@@ -16,6 +16,16 @@ abstract class StaffRepository {
 
   /// Creates a new staff member.
   Future<Either<Failure, StaffModel>> addStaff(AddStaffRequest request);
+
+  /// Resolves a staffId (e.g. from a meter reading record) into a
+  /// [StaffModel]. There's no dedicated get-by-id endpoint yet, so this
+  /// pulls a page of staff and matches locally — replace with a real
+  /// backend call if your staff list can exceed [pageSize].
+  /// Returns `Right(null)` if no match is found (not a failure case).
+  Future<Either<Failure, StaffModel?>> getStaffById(
+    String staffId, {
+    int pageSize = 100,
+  });
 }
 
 final staffRepositoryProvider = Provider<StaffRepository>((ref) {
@@ -52,6 +62,18 @@ class StaffRepositoryImpl implements StaffRepository {
       data: request.toJson(),
       parser: (data) =>
           StaffModel.fromJson(data['Data'] as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, StaffModel?>> getStaffById(
+    String staffId, {
+    int pageSize = 100,
+  }) async {
+    final result = await getStaffList(pageSize: pageSize);
+    return result.fold(
+      Left.new,
+      (data) => Right(data.items.where((s) => s.id == staffId).firstOrNull),
     );
   }
 }

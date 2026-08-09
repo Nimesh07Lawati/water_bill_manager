@@ -20,7 +20,6 @@ export 'package:water_bill_manager/app/employee/presentation/screens/add_house_h
 export 'package:water_bill_manager/app/employee/presentation/screens/add_meter_reading.dart';
 export 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
 export 'package:water_bill_manager/app/employee/presentation/screens/consumer_detail_page.dart';
-export 'package:water_bill_manager/app/employee/presentation/screens/see_meter_reading.dart';
 export 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employee_profile_page.dart';
 export 'package:water_bill_manager/app/employee/presentation/screens/view_households.dart';
 export 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';

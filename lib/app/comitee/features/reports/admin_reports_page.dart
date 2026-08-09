@@ -5,18 +5,10 @@ import 'package:water_bill_manager/app/comitee/features/reports/due_report/prese
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/annual_report.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/expense_report.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/income_report.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/report_type_selector.dart';
 // Real household data for the consumer picker.
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
-
-enum ReportType {
-  consumer,
-  billCollection,
-  income,
-  expense,
-  annualSummary,
-  meterReadings,
-}
 
 class AdminReportScreen extends ConsumerStatefulWidget {
   const AdminReportScreen({super.key});
@@ -28,52 +20,50 @@ class AdminReportScreen extends ConsumerStatefulWidget {
 class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   ReportType _selectedType = ReportType.billCollection;
 
-  DateTimeRange? _dateRange;
   String? _selectedConsumerId;
   String? _selectedConsumerName;
 
   bool _isLoading = false;
 
   // ── Report type config ────────────────────────────────────────────────────
-  // NOTE: labelKeys 'consumerStatement', 'dueReport', and 'dueDetails' are
-  // handled with literal strings in _reportLabel (no AppStrings entries
-  // exist for them yet) — add getters to AppStrings and swap these back to
-  // `s.xxx` if you want them localized.
+  // NOTE: labels 'Due Report' and 'Consumer Statement' / 'Due Details' are
+  // hardcoded (no AppStrings entries exist for them yet) — add getters to
+  // AppStrings and swap these back to `s.xxx` if you want them localized.
 
-  static const _reportTypes = [
-    (
+  List<ReportTypeConfig> _reportTypes(AppStrings s) => [
+    const ReportTypeConfig(
       type: ReportType.billCollection,
-      labelKey: 'dueReport',
+      label: 'Due Report',
       icon: Icons.receipt_long_rounded,
       color: Colors.teal,
     ),
-    (
+    ReportTypeConfig(
       type: ReportType.income,
-      labelKey: 'income',
+      label: s.incomeReport,
       icon: Icons.trending_up_rounded,
-      color: Color(0xFF2E7D32),
+      color: const Color(0xFF2E7D32),
     ),
-    (
+    ReportTypeConfig(
       type: ReportType.expense,
-      labelKey: 'expense',
+      label: s.expenseReport,
       icon: Icons.trending_down_rounded,
-      color: Color(0xFFC62828),
+      color: const Color(0xFFC62828),
     ),
-    (
+    ReportTypeConfig(
       type: ReportType.annualSummary,
-      labelKey: 'annualSummary',
+      label: s.annualSummaryReport,
       icon: Icons.bar_chart_rounded,
       color: Colors.indigo,
     ),
-    (
+    const ReportTypeConfig(
       type: ReportType.consumer,
-      labelKey: 'consumerStatement',
+      label: 'Consumer Statement',
       icon: Icons.people_rounded,
       color: Colors.purple,
     ),
-    (
+    const ReportTypeConfig(
       type: ReportType.meterReadings,
-      labelKey: 'dueDetails',
+      label: 'Due Details',
       icon: Icons.fact_check_rounded,
       color: Colors.blueGrey,
     ),
@@ -81,37 +71,32 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  bool get _needsConsumerFilter =>
-      _selectedType == ReportType.consumer ||
-      _selectedType == ReportType.billCollection ||
-      _selectedType == ReportType.meterReadings;
-
-  String _reportLabel(String key, AppStrings s) {
-    return switch (key) {
-      'dueReport' => 'Due Report',
-      'income' => s.incomeReport,
-      'expense' => s.expenseReport,
-      'annualSummary' => s.annualSummaryReport,
-      'consumerStatement' => 'Consumer Statement',
-      'dueDetails' => 'Due Details',
-      _ => key,
-    };
+  /// Returns to the Due Report list, clearing whichever consumer was
+  /// drilled into so it reopens on "All Consumers".
+  void _backToDueReport() {
+    setState(() {
+      _selectedType = ReportType.billCollection;
+      _selectedConsumerId = null;
+      _selectedConsumerName = null;
+    });
   }
 
-  Color _activeColor() =>
-      _reportTypes.firstWhere((r) => r.type == _selectedType).color;
-
-  IconData _activeIcon() =>
-      _reportTypes.firstWhere((r) => r.type == _selectedType).icon;
-
-  String _formattedDate(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+  /// Called from BillCollectionReportPreview's "View" action — jumps to
+  /// the Due Details report for that consumer.
+  void _openDueDetails(String houseHoldId, String consumerName) {
+    setState(() {
+      _selectedType = ReportType.meterReadings;
+      _selectedConsumerId = houseHoldId;
+      _selectedConsumerName = consumerName;
+    });
+  }
 
   /// Returns the correct preview widget for the selected report type
   Widget _buildPreview() {
     return switch (_selectedType) {
       ReportType.billCollection => BillCollectionReportPreview(
         houseHoldId: _selectedConsumerId,
+        onViewDetails: _openDueDetails,
       ),
       ReportType.income => const IncomeReportPreview(),
       ReportType.expense => const ExpenseReportPreview(),
@@ -126,21 +111,6 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   }
 
   // ── Actions ───────────────────────────────────────────────────────────────
-
-  Future<void> _pickDateRange() async {
-    final now = DateTime.now();
-    final picked = await showDateRangePicker(
-      context: context,
-      firstDate: DateTime(2020),
-      lastDate: now,
-      initialDateRange:
-          _dateRange ??
-          DateTimeRange(start: DateTime(now.year, now.month, 1), end: now),
-      builder: (context, child) =>
-          Theme(data: Theme.of(context), child: child!),
-    );
-    if (picked != null) setState(() => _dateRange = picked);
-  }
 
   Future<void> _pickConsumer() async {
     final result = await showModalBottomSheet<Map<String, String>>(
@@ -167,10 +137,6 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   }
 
   Future<void> _generateReport({required bool isPrint}) async {
-    if (_dateRange == null) {
-      _showSnack('Please select a date range');
-      return;
-    }
     setState(() => _isLoading = true);
     await Future.delayed(const Duration(seconds: 2));
     setState(() => _isLoading = false);
@@ -189,7 +155,12 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
-    final activeColor = _activeColor();
+    final reportTypes = _reportTypes(s);
+    final activeConfig = reportTypeConfigFor(reportTypes, _selectedType);
+    final activeColor = activeConfig.color;
+    final isDrilledIntoDetails =
+        _selectedType == ReportType.meterReadings &&
+        _selectedConsumerId != null;
 
     return Scaffold(
       appBar: AppBar(title: Text(s.reports), centerTitle: false, elevation: 0),
@@ -205,96 +176,39 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 1.3,
-              children: _reportTypes.map((r) {
-                final isSelected = _selectedType == r.type;
-                final label = _reportLabel(r.labelKey, s);
-                return GestureDetector(
-                  onTap: () => setState(() {
-                    _selectedType = r.type;
-                    _selectedConsumerId = null;
-                    _selectedConsumerName = null;
-                  }),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? r.color.withValues(alpha: 0.12)
-                          : theme.colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isSelected
-                            ? r.color
-                            : theme.colorScheme.outline.withValues(alpha: 0.15),
-                        width: isSelected ? 1.5 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          r.icon,
-                          size: 24,
-                          color: isSelected
-                              ? r.color
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          label,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: isSelected
-                                ? r.color
-                                : theme.colorScheme.onSurfaceVariant,
-                            fontWeight: isSelected
-                                ? FontWeight.w700
-                                : FontWeight.normal,
-                          ),
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }).toList(),
+            const SizedBox(height: 8),
+            ReportTypeSelector(
+              types: reportTypes,
+              selected: _selectedType,
+              onChanged: (value) {
+                setState(() {
+                  _selectedType = value;
+                  _selectedConsumerId = null;
+                  _selectedConsumerName = null;
+                });
+              },
             ),
 
-            const SizedBox(height: 24),
+            if (isDrilledIntoDetails) ...[
+              const SizedBox(height: 8),
+              TextButton.icon(
+                onPressed: _backToDueReport,
+                icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                label: const Text('Back to Due Report'),
+              ),
+            ],
+
+            const SizedBox(height: 20),
 
             /// ── Filters ───────────────────────────────────────────────────
-            Text(
-              s.filters,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
+            if (reportTypeNeedsConsumerFilter(_selectedType)) ...[
+              Text(
+                s.filters,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-
-            _FilterTile(
-              icon: Icons.date_range_rounded,
-              label: s.dateRange,
-              value: _dateRange != null
-                  ? '${_formattedDate(_dateRange!.start)}  →  ${_formattedDate(_dateRange!.end)}'
-                  : s.selectDateRange,
-              isSet: _dateRange != null,
-              activeColor: activeColor,
-              onTap: _pickDateRange,
-              onClear: _dateRange != null
-                  ? () => setState(() => _dateRange = null)
-                  : null,
-            ),
-
-            if (_needsConsumerFilter) ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               _FilterTile(
                 icon: Icons.person_search_rounded,
                 label: s.consumer,
@@ -309,9 +223,8 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
                       })
                     : null,
               ),
+              const SizedBox(height: 24),
             ],
-
-            const SizedBox(height: 24),
 
             /// ── Report Preview ────────────────────────────────────────────
             Row(
@@ -322,33 +235,15 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
                     color: activeColor.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: Icon(_activeIcon(), color: activeColor, size: 18),
+                  child: Icon(activeConfig.icon, color: activeColor, size: 18),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _reportLabel(
-                          _reportTypes
-                              .firstWhere((r) => r.type == _selectedType)
-                              .labelKey,
-                          s,
-                        ),
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        _dateRange != null
-                            ? '${_formattedDate(_dateRange!.start)} – ${_formattedDate(_dateRange!.end)}'
-                            : s.noDateSelected,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    activeConfig.label,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 Container(
@@ -524,16 +419,6 @@ class _FilterTile extends StatelessWidget {
     );
   }
 }
-
-// ── Consumer Picker Sheet ─────────────────────────────────────────────────────
-// Now backed by real households via householdListProvider — the same
-// provider ConsumersPage/ViewHouseholdsPage use.
-//
-// CAVEAT: householdListProvider is shared app-wide. Calling `.refresh()`
-// here mutates its state, so opening this picker can reset any filter or
-// pagination those other pages had set. If that's a problem in practice,
-// this should use a dedicated lightweight search provider instead of
-// piggy-backing on the shared list.
 
 class _ConsumerPickerSheet extends ConsumerStatefulWidget {
   const _ConsumerPickerSheet();
