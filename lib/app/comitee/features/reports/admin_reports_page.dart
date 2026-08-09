@@ -1,10 +1,13 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/bill_collection_report.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/consumer_report.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/due_report/meter_reading_report.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/annual_report.dart';
-import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/bill_collection_report.dart';
-import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/consumer_report.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/expense_report.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/income_report.dart';
-import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/meter_reading_report.dart';
+// Real household data for the consumer picker.
+import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 
 enum ReportType {
   consumer,
@@ -32,11 +35,15 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   bool _isLoading = false;
 
   // ── Report type config ────────────────────────────────────────────────────
+  // NOTE: labelKeys 'consumerStatement', 'dueReport', and 'dueDetails' are
+  // handled with literal strings in _reportLabel (no AppStrings entries
+  // exist for them yet) — add getters to AppStrings and swap these back to
+  // `s.xxx` if you want them localized.
 
   static const _reportTypes = [
     (
       type: ReportType.billCollection,
-      labelKey: 'billCollection',
+      labelKey: 'dueReport',
       icon: Icons.receipt_long_rounded,
       color: Colors.teal,
     ),
@@ -60,14 +67,14 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
     ),
     (
       type: ReportType.consumer,
-      labelKey: 'consumer',
+      labelKey: 'consumerStatement',
       icon: Icons.people_rounded,
       color: Colors.purple,
     ),
     (
       type: ReportType.meterReadings,
-      labelKey: 'meterReadings',
-      icon: Icons.speed_rounded,
+      labelKey: 'dueDetails',
+      icon: Icons.fact_check_rounded,
       color: Colors.blueGrey,
     ),
   ];
@@ -81,12 +88,12 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
 
   String _reportLabel(String key, AppStrings s) {
     return switch (key) {
-      'billCollection' => s.billCollectionReport,
+      'dueReport' => 'Due Report',
       'income' => s.incomeReport,
       'expense' => s.expenseReport,
       'annualSummary' => s.annualSummaryReport,
-      'consumer' => s.consumerReport,
-      'meterReadings' => s.meterReadingsReport,
+      'consumerStatement' => 'Consumer Statement',
+      'dueDetails' => 'Due Details',
       _ => key,
     };
   }
@@ -103,12 +110,18 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   /// Returns the correct preview widget for the selected report type
   Widget _buildPreview() {
     return switch (_selectedType) {
-      ReportType.billCollection => const BillCollectionReportPreview(),
+      ReportType.billCollection => BillCollectionReportPreview(
+        houseHoldId: _selectedConsumerId,
+      ),
       ReportType.income => const IncomeReportPreview(),
       ReportType.expense => const ExpenseReportPreview(),
       ReportType.annualSummary => const AnnualSummaryReportPreview(),
-      ReportType.consumer => const ConsumerReportPreview(),
-      ReportType.meterReadings => const MeterReadingsReportPreview(),
+      ReportType.consumer => ConsumerReportPreview(
+        houseHoldId: _selectedConsumerId,
+      ),
+      ReportType.meterReadings => MeterReadingsReportPreview(
+        houseHoldId: _selectedConsumerId,
+      ),
     };
   }
 
@@ -138,12 +151,19 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
       ),
       builder: (_) => const _ConsumerPickerSheet(),
     );
-    if (result != null) {
-      setState(() {
-        _selectedConsumerId = result['id'];
-        _selectedConsumerName = result['name'];
-      });
+    if (result == null) {
+      // Sheet was dismissed (e.g. swiped away) without picking anything —
+      // leave the current selection untouched.
+      return;
     }
+    setState(() {
+      // Empty id is the "All Consumers" sentinel (see _ConsumerPickerSheet).
+      final id = result['id'];
+      _selectedConsumerId = (id == null || id.isEmpty) ? null : id;
+      _selectedConsumerName = (id == null || id.isEmpty)
+          ? null
+          : result['name'];
+    });
   }
 
   Future<void> _generateReport({required bool isPrint}) async {
@@ -353,7 +373,7 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
 
             const SizedBox(height: 12),
 
-            /// Preview card — animates when report type changes
+            /// Preview card — animates when report type OR consumer changes
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
               transitionBuilder: (child, anim) => FadeTransition(
@@ -367,7 +387,7 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
                 ),
               ),
               child: KeyedSubtree(
-                key: ValueKey(_selectedType),
+                key: ValueKey('$_selectedType-$_selectedConsumerId'),
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
@@ -519,37 +539,34 @@ class _FilterTile extends StatelessWidget {
 }
 
 // ── Consumer Picker Sheet ─────────────────────────────────────────────────────
+// Now backed by real households via householdListProvider — the same
+// provider ConsumersPage/ViewHouseholdsPage use.
+//
+// CAVEAT: householdListProvider is shared app-wide. Calling `.refresh()`
+// here mutates its state, so opening this picker can reset any filter or
+// pagination those other pages had set. If that's a problem in practice,
+// this should use a dedicated lightweight search provider instead of
+// piggy-backing on the shared list.
 
-class _ConsumerPickerSheet extends StatefulWidget {
+class _ConsumerPickerSheet extends ConsumerStatefulWidget {
   const _ConsumerPickerSheet();
 
   @override
-  State<_ConsumerPickerSheet> createState() => _ConsumerPickerSheetState();
+  ConsumerState<_ConsumerPickerSheet> createState() =>
+      _ConsumerPickerSheetState();
 }
 
-class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
+class _ConsumerPickerSheetState extends ConsumerState<_ConsumerPickerSheet> {
   final _controller = TextEditingController();
 
-  final _consumers = const [
-    {'id': 'WB-00421', 'name': 'Raman Upanya'},
-    {'id': 'WB-00422', 'name': 'Sita Sharma'},
-    {'id': 'WB-00423', 'name': 'Hari Prasad'},
-    {'id': 'WB-00424', 'name': 'Gita Thapa'},
-    {'id': 'WB-00425', 'name': 'Bikash Rai'},
-    {'id': 'WB-00426', 'name': 'Sunita Karki'},
-  ];
-
-  List<Map<String, String>> get _filtered {
-    final q = _controller.text.toLowerCase();
-    if (q.isEmpty) return _consumers.cast();
-    return _consumers
-        .cast<Map<String, String>>()
-        .where(
-          (c) =>
-              c['name']!.toLowerCase().contains(q) ||
-              c['id']!.toLowerCase().contains(q),
-        )
-        .toList();
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(householdListProvider.notifier).refresh();
+      }
+    });
   }
 
   @override
@@ -558,9 +575,17 @@ class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
     super.dispose();
   }
 
+  void _onSearchChanged(String value) {
+    ref
+        .read(householdListProvider.notifier)
+        .refresh(search: value.trim().isEmpty ? null : value.trim());
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final state = ref.watch(householdListProvider);
+
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.6,
@@ -597,7 +622,7 @@ class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
               child: TextField(
                 controller: _controller,
                 autofocus: true,
-                onChanged: (_) => setState(() {}),
+                onChanged: _onSearchChanged,
                 decoration: InputDecoration(
                   hintText: 'Search by name or ID…',
                   prefixIcon: const Icon(Icons.search_rounded),
@@ -613,49 +638,80 @@ class _ConsumerPickerSheetState extends State<_ConsumerPickerSheet> {
             ),
             const SizedBox(height: 8),
             Expanded(
-              child: ListView(
-                controller: scrollController,
-                children: [
-                  ListTile(
-                    leading: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Icon(
-                        Icons.people_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 20,
-                      ),
-                    ),
-                    title: const Text('All Consumers'),
-                    subtitle: const Text('Show report for all'),
-                    onTap: () => Navigator.pop(context, null),
+              child: state.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text('Failed to load households: $error'),
                   ),
-                  const Divider(indent: 16, endIndent: 16),
-                  ..._filtered.map(
-                    (c) => ListTile(
+                ),
+                data: (data) => ListView(
+                  controller: scrollController,
+                  children: [
+                    ListTile(
                       leading: Container(
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.surfaceContainerHighest,
+                          color: theme.colorScheme.primaryContainer,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Icon(
-                          Icons.person_rounded,
-                          color: theme.colorScheme.onSurfaceVariant,
+                          Icons.people_rounded,
+                          color: theme.colorScheme.primary,
                           size: 20,
                         ),
                       ),
-                      title: Text(c['name']!),
-                      subtitle: Text(c['id']!),
-                      onTap: () => Navigator.pop(context, c),
+                      title: const Text('All Consumers'),
+                      subtitle: const Text('Show report for all'),
+                      // Empty id = sentinel for "All Consumers", distinct
+                      // from a plain dismiss (which pops with null).
+                      onTap: () =>
+                          Navigator.pop(context, {'id': '', 'name': ''}),
                     ),
-                  ),
-                ],
+                    const Divider(indent: 16, endIndent: 16),
+                    if (data.items.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Center(
+                          child: Text(
+                            'No consumers found',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      ...data.items.map(
+                        (HouseholdItem item) => ListTile(
+                          leading: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(
+                              Icons.person_rounded,
+                              color: theme.colorScheme.onSurfaceVariant,
+                              size: 20,
+                            ),
+                          ),
+                          title: Text(item.consumerName),
+                          subtitle: Text(item.consumerId),
+                          // `item.id` is the real household GUID — this is
+                          // what gets passed as `houseHoldId` to the report
+                          // APIs (ConsumerStatement / DueReports / etc.).
+                          onTap: () => Navigator.pop(context, {
+                            'id': item.id,
+                            'name': item.consumerName,
+                          }),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
