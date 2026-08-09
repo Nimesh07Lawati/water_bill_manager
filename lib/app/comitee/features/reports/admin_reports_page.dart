@@ -400,20 +400,7 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildPreview(),
-                      const SizedBox(height: 12),
-                      Center(
-                        child: Text(
-                          'Showing sample data · Generate to get actual results',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontStyle: FontStyle.italic,
-                            fontSize: 9,
-                          ),
-                        ),
-                      ),
-                    ],
+                    children: [_buildPreview()],
                   ),
                 ),
               ),

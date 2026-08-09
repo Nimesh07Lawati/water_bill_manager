@@ -10,12 +10,9 @@ class ReportRepository {
 
   final Dio _dio;
 
-  // TODO: move these alongside your other endpoint constants in ApiConstants
-  // for consistency, rather than hardcoding them here.
-  static const _consumerStatementPath =
-      '/api/KhaneyPaniReport/ConsumerStatement';
-  static const _dueReportsPath = '/api/KhaneyPaniReport/DueReports';
-  static const _dueDetailsReportPath = '/api/KhaneyPaniReport/DueDetailsReport';
+  static const _consumerStatementPath = '/KhaneyPaniReport/ConsumerStatement';
+  static const _dueReportsPath = '/KhaneyPaniReport/DueReports';
+  static const _dueDetailsReportPath = '/KhaneyPaniReport/DueDetailsReport';
 
   Future<ConsumerStatement> getConsumerStatement(String houseHoldId) async {
     final response = await _dio.get<Map<String, dynamic>>(
