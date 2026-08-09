@@ -4,11 +4,77 @@ import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_s
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/presentation/widgets/quick_action_items.dart';
 
-class EmployeeHomePage extends ConsumerWidget {
+enum StatsPeriod { today, thisWeek, thisMonth }
+
+class _PeriodStats {
+  final String readingsValue;
+  final String readingsTotal;
+  final String billsValue;
+  final String billsTotal;
+  final String pendingValue;
+  final String pendingTotal;
+
+  const _PeriodStats({
+    required this.readingsValue,
+    required this.readingsTotal,
+    required this.billsValue,
+    required this.billsTotal,
+    required this.pendingValue,
+    required this.pendingTotal,
+  });
+}
+
+class EmployeeHomePage extends ConsumerStatefulWidget {
   const EmployeeHomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<EmployeeHomePage> createState() => _EmployeeHomePageState();
+}
+
+class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
+  StatsPeriod _selectedPeriod = StatsPeriod.today;
+
+  // TODO: replace with real data from your provider, keyed by period.
+  static const Map<StatsPeriod, _PeriodStats> _statsByPeriod = {
+    StatsPeriod.today: _PeriodStats(
+      readingsValue: '12',
+      readingsTotal: '45',
+      billsValue: '10',
+      billsTotal: '45',
+      pendingValue: '33',
+      pendingTotal: '45',
+    ),
+    StatsPeriod.thisWeek: _PeriodStats(
+      readingsValue: '68',
+      readingsTotal: '210',
+      billsValue: '61',
+      billsTotal: '210',
+      pendingValue: '84',
+      pendingTotal: '210',
+    ),
+    StatsPeriod.thisMonth: _PeriodStats(
+      readingsValue: '240',
+      readingsTotal: '900',
+      billsValue: '215',
+      billsTotal: '900',
+      pendingValue: '310',
+      pendingTotal: '900',
+    ),
+  };
+
+  String _periodLabel(StatsPeriod period, dynamic s) {
+    switch (period) {
+      case StatsPeriod.today:
+        return 'Today';
+      case StatsPeriod.thisWeek:
+        return 'This Week';
+      case StatsPeriod.thisMonth:
+        return 'This Month';
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
     final authState = ref.watch(authNotifierProvider);
@@ -16,6 +82,8 @@ class EmployeeHomePage extends ConsumerWidget {
       AuthAuthenticated(:final session) => session.claims.name,
       _ => '',
     };
+
+    final stats = _statsByPeriod[_selectedPeriod]!;
 
     return Scaffold(
       body: SafeArea(
@@ -113,8 +181,105 @@ class EmployeeHomePage extends ConsumerWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text(
+                    s.todaysOverview,
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
+                  ),
+                  const Spacer(),
+                ],
+              ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 15),
+
+              /// ── Period Filter ─────────────────────────────────────────
+              Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: theme.colorScheme.outline.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: Row(
+                  children: StatsPeriod.values.map((period) {
+                    final isSelected = period == _selectedPeriod;
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => _selectedPeriod = period),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? theme.colorScheme.primary
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Center(
+                            child: Text(
+                              _periodLabel(period, s),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? theme.colorScheme.onPrimary
+                                    : theme.colorScheme.onSurface.withValues(
+                                        alpha: 0.6,
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              /// Smaller stat cards — wrapped tighter; for a proper resize
+              /// share StatCard's source so padding/font can shrink internally.
+              Row(
+                children: [
+                  Expanded(
+                    child: StatCard(
+                      icon: Icons.speed_rounded,
+                      label: s.readingsDone,
+                      value: stats.readingsValue,
+                      total: stats.readingsTotal,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: StatCard(
+                      icon: Icons.receipt_long_rounded,
+                      label: s.billsGenerated,
+                      value: stats.billsValue,
+                      total: stats.billsTotal,
+                      color: AppColors.success,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: StatCard(
+                      icon: Icons.pending_actions_rounded,
+                      label: s.pending,
+                      value: stats.pendingValue,
+                      total: stats.pendingTotal,
+                      color: AppColors.warning,
+                    ),
+                  ),
+                ],
+              ),
+
               const SizedBox(height: 20),
 
               /// ── Quick Actions ─────────────────────────────────────────
@@ -129,125 +294,45 @@ class EmployeeHomePage extends ConsumerWidget {
               QuickActionsGrid(
                 actions: <QuickActionItem>[
                   QuickActionItem(
-                    icon: Icons.person_add_alt_1_rounded,
-                    label: "add Household",
-                    color: theme.colorScheme.primary,
-                    onTap: () => {context.push(AppRoutes.employeeAddHousehold)},
-                  ),
-                  QuickActionItem(
-                    icon: Icons.groups_rounded,
-                    label: "view Household",
+                    icon: Icons.payments_rounded,
+                    label: 'Add Payment',
                     color: AppColors.success,
-                    onTap: () => {
-                      context.push(AppRoutes.employeeViewHousehold),
-                    },
-                  ),
-                  QuickActionItem(
-                    icon: Icons.speed_rounded,
-                    label: "add Meter Reading",
-                    color: AppColors.warning,
-                    onTap: () => {
-                      context.push(AppRoutes.employeeAddMeterReading),
+                    onTap: () {
+                      context.push(AppRoutes.adminAddWaterPayment);
                     },
                   ),
                   QuickActionItem(
                     icon: Icons.receipt_long_rounded,
-                    label: "view Meter Reading",
+                    label: 'Add Receipt',
                     color: theme.colorScheme.secondary,
-                    onTap: () => {},
+                    onTap: () {
+                      context.push(AppRoutes.adminAddWaterReceipt);
+                    },
+                  ),
+                  QuickActionItem(
+                    icon: Icons.person_add_alt_1_rounded,
+                    label: 'Add Household',
+                    color: theme.colorScheme.primary,
+                    onTap: () => context.push(AppRoutes.employeeAddHousehold),
+                  ),
+                  QuickActionItem(
+                    icon: Icons.speed_rounded,
+                    label: 'Add Meter Reading',
+                    color: AppColors.warning,
+                    onTap: () =>
+                        context.push(AppRoutes.employeeAddMeterReading),
+                  ),
+                  QuickActionItem(
+                    icon: Icons.groups_rounded,
+                    label: 'View Households',
+                    color: theme.colorScheme.tertiary,
+                    onTap: () => context.push(AppRoutes.employeeViewHousehold),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
 
               /// ── Today's Stats ─────────────────────────────────────────
-              Text(
-                s.todaysOverview,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.speed_rounded,
-                      label: s.readingsDone,
-                      value: '12',
-                      total: '45',
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.receipt_long_rounded,
-                      label: s.billsGenerated,
-                      value: '10',
-                      total: '45',
-                      color: AppColors.success,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: StatCard(
-                      icon: Icons.pending_actions_rounded,
-                      label: s.pending,
-                      value: '33',
-                      total: '45',
-                      color: AppColors.warning,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              /// ── Weekly Stats Strip ────────────────────────────────────
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.12),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_view_week_rounded,
-                      size: 18,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      s.thisWeek,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                    const Spacer(),
-                    WeekStat(label: s.readings, value: '68'),
-                    const SizedBox(width: 16),
-                    WeekStat(label: s.bills, value: '61'),
-                    const SizedBox(width: 16),
-                    WeekStat(
-                      label: s.collection,
-                      value: 'Rs. 12.4k',
-                      highlight: true,
-                      color: AppColors.success,
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
 
               /// ── Recent Activity ───────────────────────────────────────
               Row(

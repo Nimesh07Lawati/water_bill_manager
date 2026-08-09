@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 
@@ -71,28 +70,6 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.textTheme.bodySmall?.color?.withValues(
                         alpha: 0.6,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            /// Result count
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  const Spacer(),
-                  Text(
-                    state.hasValue
-                        ? '${state.value!.items.length} of ${state.value!.totalItems} result${state.value!.totalItems == 1 ? '' : 's'}'
-                        : '',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.textTheme.bodySmall?.color?.withValues(
-                        alpha: 0.5,
                       ),
                     ),
                   ),
@@ -203,104 +180,61 @@ class _ConsumerCard extends StatelessWidget {
             color: theme.colorScheme.outline.withValues(alpha: 0.12),
           ),
         ),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            /// Top row — avatar + name + consumer ID
-            Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: theme.colorScheme.primary.withValues(alpha: 0.1),
+              ),
+              child: Center(
+                child: Text(
+                  item.consumerName.isNotEmpty
+                      ? item.consumerName.substring(0, 1).toUpperCase()
+                      : '?',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w600,
                   ),
-                  child: Center(
-                    child: Text(
-                      item.consumerName.isNotEmpty
-                          ? item.consumerName.substring(0, 1).toUpperCase()
-                          : '?',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.consumerName,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.consumerId,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.consumerName,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.consumerId,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            Divider(
-              height: 1,
-              color: theme.colorScheme.outline.withValues(alpha: 0.1),
-            ),
-
-            const SizedBox(height: 12),
-
-            /// Bottom info row — address + phone
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoChip(
+                  const SizedBox(height: 6),
+                  _InfoChip(
                     icon: Icons.location_on_outlined,
                     label: 'Ward ${item.wardNumber}, ${item.tole}',
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _InfoChip(
+                  const SizedBox(height: 4),
+                  _InfoChip(
                     icon: Icons.phone_outlined,
                     label: item.contactNumber,
                   ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 8),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoChip(
-                    icon: Icons.speed_outlined,
-                    label: 'Meter: ${item.meterNumber}',
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _InfoChip(
-                    icon: Icons.calendar_today_outlined,
-                    label: item.registrationDate,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
