@@ -99,12 +99,7 @@ class AppRouter {
             _rootNavigatorKey, // ← this is the key, keeps it outside the shell
         builder: (_, _) => const EmployeeProfilePage(),
       ),
-      GoRoute(
-        path: AppRoutes.adminWaterPayment,
-        parentNavigatorKey:
-            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
-        builder: (_, _) => const WaterPaymentPage(),
-      ),
+
       GoRoute(
         path: AppRoutes.employeeViewHousehold,
         parentNavigatorKey:
@@ -140,6 +135,11 @@ class AppRouter {
             path: AppRoutes.adminWaterBilling,
 
             builder: (_, _) => const WaterBillingPage(),
+          ),
+          GoRoute(
+            path: AppRoutes.adminWaterPayment,
+
+            builder: (_, _) => const WaterPaymentPage(),
           ),
           GoRoute(
             path: AppRoutes.employeeConsumer,
