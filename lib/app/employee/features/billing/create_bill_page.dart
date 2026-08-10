@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:water_bill_manager/app/app_core/widgets/app_inputs.dart';
-import 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
+import 'package:water_bill_manager/app/employee/core/widgets/create_bill_args.dart';
 
 class CreateBillPage extends StatefulWidget {
   final CreateBillArgs? args;

@@ -1,4 +1,4 @@
-import 'package:water_bill_manager/app/employee/data/model/meter_reading_list_model.dart'; // update path
+import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_list_model.dart'; // update path
 
 class MeterReadingListState {
   const MeterReadingListState({

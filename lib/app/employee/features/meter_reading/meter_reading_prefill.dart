@@ -1,5 +1,5 @@
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/staff_model.dart'; // update path
-import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 
 /// Args passed to AddMeterReadingPage when arriving via QR scan.
 /// Pre-fills and locks the household — and now the staff — fields.

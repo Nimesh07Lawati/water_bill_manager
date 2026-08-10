@@ -1,8 +1,8 @@
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
-import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
+import 'package:water_bill_manager/app/employee/core/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/employee/presentation/widgets/quick_action_items.dart';
+import 'package:water_bill_manager/app/employee/core/widgets/quick_action_items.dart';
 
 enum StatsPeriod { today, thisWeek, thisMonth }
 

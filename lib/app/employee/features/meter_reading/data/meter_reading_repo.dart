@@ -3,9 +3,9 @@ import 'package:water_bill_manager/app/app_core/extension/core_route_extension.d
 import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 
-import 'package:water_bill_manager/app/employee/data/model/meter_reading_list_model.dart';
-import 'package:water_bill_manager/app/employee/data/model/meter_reading_model.dart';
-import 'package:water_bill_manager/app/employee/data/model/transaction_detail_model.dart'; // update path
+import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_list_model.dart';
+import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_model.dart';
+import 'package:water_bill_manager/app/employee/features/meter_reading/data/transaction_detail_model.dart'; // update path
 
 abstract class MeterReadingRepository {
   Future<Either<Failure, MeterReadingItem>> getMeterReadingByHousehold(

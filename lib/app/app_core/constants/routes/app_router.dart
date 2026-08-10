@@ -2,8 +2,8 @@ import 'package:water_bill_manager/app/app_core/extension/page_route_extension.d
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_expense.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_income.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employe_billing_page.dart';
-import 'package:water_bill_manager/app/employee/presentation/screens/shell_pages/employee_payment_page.dart';
+import 'package:water_bill_manager/app/employee/features/billing/employe_billing_page.dart';
+import 'package:water_bill_manager/app/employee/features/payment/employee_payment_page.dart';
 
 class AppRouter {
   static final _rootNavigatorKey = GlobalKey<NavigatorState>();

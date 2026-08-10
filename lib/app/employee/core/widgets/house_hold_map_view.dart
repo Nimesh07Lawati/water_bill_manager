@@ -4,8 +4,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
-import 'package:water_bill_manager/app/employee/presentation/widgets/permission_denied_view.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/core/widgets/permission_denied_view.dart';
 
 /// Map view for a list of households, backed by OpenStreetMap tiles via
 /// flutter_map (no API key / billing needed, unlike Google Maps).
