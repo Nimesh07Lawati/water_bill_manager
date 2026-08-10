@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
@@ -15,13 +16,16 @@ class AdminConsumersScreen extends ConsumerStatefulWidget {
 class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
+
   Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+
     _scrollController.addListener(_onScroll);
     _searchController.addListener(_onSearchChanged);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(householdListProvider.notifier).refresh();
@@ -32,12 +36,19 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+
     super.dispose();
   }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Pagination
+  // ─────────────────────────────────────────────────────────────────────────
 
   void _onScroll() {
     if (_scrollController.position.pixels >=
@@ -46,14 +57,23 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
     }
   }
 
+  // ─────────────────────────────────────────────────────────────────────────
+  // Search
+  // ─────────────────────────────────────────────────────────────────────────
+
   void _onSearchChanged() {
     _debounce?.cancel();
+
     _debounce = Timer(const Duration(milliseconds: 400), () {
       ref
           .read(householdListProvider.notifier)
           .refresh(search: _searchController.text.trim());
     });
   }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // Detail Sheet
+  // ─────────────────────────────────────────────────────────────────────────
 
   void _openDetail(HouseholdItem consumer) {
     showModalBottomSheet(
@@ -70,84 +90,107 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
     final state = ref.watch(householdListProvider);
 
     return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
+
+      // ─────────────────────────────────────────────────────────────────────
+      // App Bar
+      // ─────────────────────────────────────────────────────────────────────
       appBar: AppBar(
         title: const Text('Consumers'),
         centerTitle: false,
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: Colors.white,
         elevation: 0,
       ),
-      body: Column(
-        children: [
-          const SizedBox(height: 8),
-          Expanded(
-            child: state.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => _ErrorView(
-                message: error.toString(),
-                onRetry: () =>
-                    ref.read(householdListProvider.notifier).refresh(),
-              ),
-              data: (data) {
-                if (data.items.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.person_search_rounded,
-                          size: 56,
-                          color: theme.colorScheme.outline,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No consumers found',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+
+      // ─────────────────────────────────────────────────────────────────────
+      // Body
+      // ─────────────────────────────────────────────────────────────────────
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ───────────────────────────────────────────────────────────────
+            // Consumer Count
+            // ───────────────────────────────────────────────────────────────
+
+            // ───────────────────────────────────────────────────────────────
+            const SizedBox(height: 12),
+
+            // ───────────────────────────────────────────────────────────────
+            // Consumer List
+            // ───────────────────────────────────────────────────────────────
+            Expanded(
+              child: state.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+
+                error: (error, _) => _ErrorView(
+                  message: error.toString(),
+                  onRetry: () => ref
+                      .read(householdListProvider.notifier)
+                      .refresh(search: _searchController.text.trim()),
+                ),
+
+                data: (data) {
+                  if (data.items.isEmpty) {
+                    return _EmptyConsumersView(
+                      hasSearch: _searchController.text.trim().isNotEmpty,
+                    );
+                  }
+
+                  return RefreshIndicator(
+                    onRefresh: () => ref
+                        .read(householdListProvider.notifier)
+                        .refresh(search: _searchController.text.trim()),
+
+                    child: ListView.separated(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      itemCount:
+                          data.items.length + (data.isLoadingMore ? 1 : 0),
+
+                      separatorBuilder: (_, _) => const SizedBox(height: 10),
+
+                      itemBuilder: (context, index) {
+                        // Loading more
+                        if (index >= data.items.length) {
+                          return const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 16),
+                            child: Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
+                        final item = data.items[index];
+
+                        return _ConsumerCard(
+                          item: item,
+                          onTap: () => _openDetail(item),
+                        );
+                      },
                     ),
                   );
-                }
-
-                return RefreshIndicator(
-                  onRefresh: () =>
-                      ref.read(householdListProvider.notifier).refresh(),
-                  child: ListView.separated(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                    itemCount: data.items.length + (data.isLoadingMore ? 1 : 0),
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      if (index >= data.items.length) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                        );
-                      }
-                      final item = data.items[index];
-                      return _ConsumerCard(
-                        item: item,
-                        onTap: () => _openDetail(item),
-                      );
-                    },
-                  ),
-                );
-              },
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
-// ── Consumer Card ─────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// Consumer Card
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _ConsumerCard extends StatelessWidget {
   final HouseholdItem item;
@@ -174,7 +217,11 @@ class _ConsumerCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // ─────────────────────────────────────────────────────────────
+            // Consumer Header
+            // ─────────────────────────────────────────────────────────────
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
                   width: 42,
@@ -195,7 +242,9 @@ class _ConsumerCard extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 const SizedBox(width: 12),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,7 +257,9 @@ class _ConsumerCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
+
                       const SizedBox(height: 2),
+
                       Text(
                         item.consumerId,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -219,14 +270,22 @@ class _ConsumerCard extends StatelessWidget {
                     ],
                   ),
                 ),
+
+                const SizedBox(width: 8),
+
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: theme.colorScheme.onSurfaceVariant,
+                  size: 22,
+                ),
               ],
             ),
+
             const SizedBox(height: 12),
-            Divider(
-              height: 1,
-              color: theme.colorScheme.outline.withValues(alpha: 0.1),
-            ),
-            const SizedBox(height: 12),
+
+            // ─────────────────────────────────────────────────────────────
+            // Location + Phone
+            // ─────────────────────────────────────────────────────────────
             Row(
               children: [
                 Expanded(
@@ -235,7 +294,9 @@ class _ConsumerCard extends StatelessWidget {
                     label: 'Ward ${item.wardNumber}, ${item.tole}',
                   ),
                 ),
+
                 const SizedBox(width: 8),
+
                 Expanded(
                   child: _InfoChip(
                     icon: Icons.phone_outlined,
@@ -244,7 +305,12 @@ class _ConsumerCard extends StatelessWidget {
                 ),
               ],
             ),
+
             const SizedBox(height: 8),
+
+            // ─────────────────────────────────────────────────────────────
+            // Meter + Registration
+            // ─────────────────────────────────────────────────────────────
             Row(
               children: [
                 Expanded(
@@ -253,7 +319,9 @@ class _ConsumerCard extends StatelessWidget {
                     label: 'Meter: ${item.meterNumber}',
                   ),
                 ),
+
                 const SizedBox(width: 8),
+
                 Expanded(
                   child: _InfoChip(
                     icon: Icons.calendar_today_outlined,
@@ -269,6 +337,10 @@ class _ConsumerCard extends StatelessWidget {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Info Chip
+// ─────────────────────────────────────────────────────────────────────────────
+
 class _InfoChip extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -279,13 +351,16 @@ class _InfoChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final resolvedColor =
         color ?? theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6);
 
     return Row(
       children: [
         Icon(icon, size: 13, color: resolvedColor),
+
         const SizedBox(width: 5),
+
         Expanded(
           child: Text(
             label,
@@ -299,7 +374,70 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-// ── Consumer Detail Sheet (read-only) ──────────────────────────────────────
+// ─────────────────────────────────────────────────────────────────────────────
+// Empty State
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _EmptyConsumersView extends StatelessWidget {
+  const _EmptyConsumersView({required this.hasSearch});
+
+  final bool hasSearch;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                hasSearch
+                    ? Icons.search_off_rounded
+                    : Icons.person_search_rounded,
+                size: 40,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            Text(
+              hasSearch ? 'No consumers found' : 'No consumers registered',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+
+            const SizedBox(height: 4),
+
+            Text(
+              hasSearch
+                  ? 'Try a different search term'
+                  : 'Consumers will appear here once registered',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Consumer Detail Sheet
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _ConsumerDetailSheet extends StatelessWidget {
   const _ConsumerDetailSheet({required this.consumer});
@@ -322,7 +460,9 @@ class _ConsumerDetailSheet extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          // Drag handle
           const SizedBox(height: 12),
+
           Container(
             width: 40,
             height: 4,
@@ -331,7 +471,10 @@ class _ConsumerDetailSheet extends StatelessWidget {
               borderRadius: BorderRadius.circular(2),
             ),
           ),
+
           const SizedBox(height: 16),
+
+          // Consumer header
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
@@ -355,7 +498,9 @@ class _ConsumerDetailSheet extends StatelessWidget {
                     ),
                   ),
                 ),
+
                 const SizedBox(width: 14),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,6 +511,9 @@ class _ConsumerDetailSheet extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+
+                      const SizedBox(height: 2),
+
                       Text(
                         c.consumerId,
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -378,11 +526,18 @@ class _ConsumerDetailSheet extends StatelessWidget {
               ],
             ),
           ),
+
           const SizedBox(height: 16),
-          Divider(color: theme.colorScheme.outline.withValues(alpha: 0.1)),
+
+          Divider(
+            height: 1,
+            color: theme.colorScheme.outline.withValues(alpha: 0.1),
+          ),
+
+          // Details
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -392,36 +547,42 @@ class _ConsumerDetailSheet extends StatelessWidget {
                     value: 'Ward ${c.wardNumber}, ${c.tole}',
                     color: theme.colorScheme.primary,
                   ),
+
                   _DetailRow(
                     icon: Icons.speed_rounded,
                     label: 'Meter Number',
                     value: c.meterNumber,
                     color: theme.colorScheme.primary,
                   ),
+
                   _DetailRow(
                     icon: Icons.phone_outlined,
                     label: 'Contact',
                     value: c.contactNumber,
                     color: theme.colorScheme.primary,
                   ),
+
                   _DetailRow(
                     icon: Icons.email_outlined,
                     label: 'Email',
                     value: c.email.isEmpty ? '—' : c.email,
                     color: theme.colorScheme.primary,
                   ),
+
                   _DetailRow(
                     icon: Icons.people_outline_rounded,
                     label: 'Family Members',
                     value: '${c.familyMember}',
                     color: theme.colorScheme.primary,
                   ),
+
                   _DetailRow(
                     icon: Icons.calendar_today_outlined,
                     label: 'Registered',
                     value: c.registrationDate,
                     color: theme.colorScheme.primary,
                   ),
+
                   const SizedBox(height: 8),
                 ],
               ),
@@ -432,6 +593,10 @@ class _ConsumerDetailSheet extends StatelessWidget {
     );
   }
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Detail Row
+// ─────────────────────────────────────────────────────────────────────────────
 
 class _DetailRow extends StatelessWidget {
   const _DetailRow({
@@ -449,6 +614,7 @@ class _DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Row(
@@ -462,7 +628,9 @@ class _DetailRow extends StatelessWidget {
             ),
             child: Icon(icon, size: 17, color: color),
           ),
+
           const SizedBox(width: 12),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -473,7 +641,9 @@ class _DetailRow extends StatelessWidget {
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+
                 const SizedBox(height: 2),
+
                 Text(
                   value,
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -489,8 +659,13 @@ class _DetailRow extends StatelessWidget {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Error View
+// ─────────────────────────────────────────────────────────────────────────────
+
 class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.message, required this.onRetry});
+
   final String message;
   final VoidCallback onRetry;
 
@@ -507,9 +682,13 @@ class _ErrorView extends StatelessWidget {
               size: 40,
               color: Colors.redAccent,
             ),
+
             const SizedBox(height: 12),
+
             Text(message, textAlign: TextAlign.center),
+
             const SizedBox(height: 16),
+
             OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
           ],
         ),

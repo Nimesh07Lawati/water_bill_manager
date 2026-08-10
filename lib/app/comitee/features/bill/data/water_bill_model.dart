@@ -36,26 +36,32 @@ class WaterBillingModel {
 
   factory WaterBillingModel.fromJson(Map<String, dynamic> json) {
     return WaterBillingModel(
-      id: json['id'] as String,
-      billNumber: json['billNumber'] as String,
-      houseHoldId: json['houseHoldId'] as String,
-      consumerName: json['consumerName'] as String,
-      meterReadingId: json['meterReadingId'] as String,
-      billingRuleId: json['billingRuleId'] as String,
+      id: json['id'] as String? ?? '',
+      billNumber: json['billNumber'] as String? ?? '',
+      houseHoldId: json['houseHoldId'] as String? ?? '',
+      consumerName: json['consumerName'] as String? ?? '',
+      meterReadingId: json['meterReadingId'] as String? ?? '',
+      billingRuleId: json['billingRuleId'] as String? ?? '',
       // NOTE: effectiveFrom/effectiveTo/billDate are BS (Bikram Sambat)
       // date strings, not valid Gregorian dates — DateTime.parse will
       // throw on these (e.g. "208310-12"). Kept as raw strings until
       // there's a BS date parser/formatter to plug in.
-      effectiveFrom: json['effectiveFrom'] as String,
-      effectiveTo: json['effectiveTo'] as String,
-      billDate: json['billDate'] as String,
-      previousReading: (json['previousReading'] as num).toDouble(),
-      currentReading: (json['currentReading'] as num).toDouble(),
-      consumption: (json['consumption'] as num).toDouble(),
-      penaltyAmount: (json['penaltyAmount'] as num).toDouble(),
-      discountAmount: (json['discountAmount'] as num).toDouble(),
-      dueAmount: (json['dueAmount'] as num).toDouble(),
-      billStatus: BillStatus.fromInt(json['billStatus'] as int),
+      effectiveFrom: json['effectiveFrom'] as String? ?? '',
+      effectiveTo: json['effectiveTo'] as String? ?? '',
+      billDate: json['billDate'] as String? ?? '',
+      previousReading: (json['previousReading'] as num?)?.toDouble() ?? 0,
+      currentReading: (json['currentReading'] as num?)?.toDouble() ?? 0,
+      consumption: (json['consumption'] as num?)?.toDouble() ?? 0,
+      // NOTE: the FilterWaterBilling list endpoint doesn't return these
+      // three fields at all (confirmed from the raw response) — they
+      // default to 0 here rather than throwing. If a due amount is
+      // needed on this list screen, that likely has to come from a
+      // different endpoint (e.g. the due reports API) rather than this
+      // one, since it's simply not part of this payload.
+      penaltyAmount: (json['penaltyAmount'] as num?)?.toDouble() ?? 0,
+      discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0,
+      dueAmount: (json['dueAmount'] as num?)?.toDouble() ?? 0,
+      billStatus: BillStatus.fromInt(json['billStatus'] as int? ?? 0),
     );
   }
 

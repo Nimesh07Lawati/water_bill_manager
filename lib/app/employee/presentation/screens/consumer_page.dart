@@ -11,13 +11,14 @@ class ConsumersPage extends ConsumerStatefulWidget {
 }
 
 class _ConsumersPageState extends ConsumerState<ConsumersPage> {
-  final _searchController = TextEditingController();
   final _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
+
     _scrollController.addListener(_onScroll);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         ref.read(householdListProvider.notifier).refresh();
@@ -29,7 +30,6 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-    _searchController.dispose();
     super.dispose();
   }
 
@@ -46,84 +46,62 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
     final state = ref.watch(householdListProvider);
 
     return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
+
+      // ─────────────────────────────────────────────────────────────
+      // App Bar
+      // ─────────────────────────────────────────────────────────────
+      appBar: AppBar(
+        title: const Text('Consumers'),
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+
+      // ─────────────────────────────────────────────────────────────
+      // Body
+      // ─────────────────────────────────────────────────────────────
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            /// Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Consumers',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    state.hasValue
-                        ? '${state.value!.totalItems} registered consumers'
-                        : 'Loading consumers...',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.textTheme.bodySmall?.color?.withValues(
-                        alpha: 0.6,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            /// List
+            // ─────────────────────────────────────────────────────────
+            // Header information
+            // ─────────────────────────────────────────────────────────
+            const SizedBox(height: 16),
+            // ─────────────────────────────────────────────────────────
+            // Consumer List
+            // ─────────────────────────────────────────────────────────
             Expanded(
               child: state.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
+
                 error: (error, _) => _ErrorView(
                   message: error.toString(),
                   onRetry: () =>
                       ref.read(householdListProvider.notifier).refresh(),
                 ),
+
                 data: (data) {
                   if (data.items.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.person_search_rounded,
-                            size: 48,
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.2,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'No consumers found',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.textTheme.bodyMedium?.color
-                                  ?.withValues(alpha: 0.4),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
+                    return const _EmptyConsumersView();
                   }
 
                   return RefreshIndicator(
                     onRefresh: () =>
                         ref.read(householdListProvider.notifier).refresh(),
+
                     child: ListView.separated(
                       controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                       itemCount:
                           data.items.length + (data.isLoadingMore ? 1 : 0),
+
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
+
                       itemBuilder: (context, index) {
+                        // Loading-more indicator
                         if (index >= data.items.length) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
@@ -138,11 +116,17 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                             ),
                           );
                         }
+
                         final item = data.items[index];
+
                         return _ConsumerCard(
                           item: item,
                           onTap: () {
-                            // TODO: context.push(AppRoutes.consumerDetail, extra: item)
+                            // TODO:
+                            // context.push(
+                            //   AppRoutes.consumerDetail,
+                            //   extra: item,
+                            // );
                           },
                         );
                       },
@@ -158,11 +142,15 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Consumer Card
+// ─────────────────────────────────────────────────────────────────────────────
+
 class _ConsumerCard extends StatelessWidget {
+  const _ConsumerCard({required this.item, required this.onTap});
+
   final HouseholdItem item;
   final VoidCallback onTap;
-
-  const _ConsumerCard({required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +171,7 @@ class _ConsumerCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Avatar
             Container(
               width: 42,
               height: 42,
@@ -202,7 +191,10 @@ class _ConsumerCard extends StatelessWidget {
                 ),
               ),
             ),
+
             const SizedBox(width: 12),
+
+            // Consumer information
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,7 +207,9 @@ class _ConsumerCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+
                   const SizedBox(height: 2),
+
                   Text(
                     item.consumerId,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -223,12 +217,16 @@ class _ConsumerCard extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
+
                   const SizedBox(height: 6),
+
                   _InfoChip(
                     icon: Icons.location_on_outlined,
                     label: 'Ward ${item.wardNumber}, ${item.tole}',
                   ),
+
                   const SizedBox(height: 4),
+
                   _InfoChip(
                     icon: Icons.phone_outlined,
                     label: item.contactNumber,
@@ -243,23 +241,30 @@ class _ConsumerCard extends StatelessWidget {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Info Chip
+// ─────────────────────────────────────────────────────────────────────────────
+
 class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.icon, required this.label, this.color});
+
   final IconData icon;
   final String label;
   final Color? color;
 
-  const _InfoChip({required this.icon, required this.label, this.color});
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final resolvedColor =
         color ?? theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6);
 
     return Row(
       children: [
         Icon(icon, size: 13, color: resolvedColor),
+
         const SizedBox(width: 5),
+
         Expanded(
           child: Text(
             label,
@@ -273,8 +278,62 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Empty State
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _EmptyConsumersView extends StatelessWidget {
+  const _EmptyConsumersView();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return RefreshIndicator(
+      onRefresh: () async {
+        // This empty state is inside the page, so the refresh
+        // can be triggered by pulling the list if needed.
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(
+            height: MediaQuery.of(context).size.height * 0.3,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.person_search_rounded,
+                  size: 48,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+                ),
+
+                const SizedBox(height: 12),
+
+                Text(
+                  'No consumers found',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.textTheme.bodyMedium?.color?.withValues(
+                      alpha: 0.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Error State
+// ─────────────────────────────────────────────────────────────────────────────
+
 class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.message, required this.onRetry});
+
   final String message;
   final VoidCallback onRetry;
 
@@ -291,9 +350,13 @@ class _ErrorView extends StatelessWidget {
               size: 40,
               color: Colors.redAccent,
             ),
+
             const SizedBox(height: 12),
+
             Text(message, textAlign: TextAlign.center),
+
             const SizedBox(height: 16),
+
             OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
           ],
         ),
