@@ -15,7 +15,7 @@ export 'package:water_bill_manager/app/comitee/features/receipt/presentation/wat
 export 'package:water_bill_manager/app/comitee/features/khaneypani_staff/presentation/screens/admin_add_staff_page.dart';
 export 'package:water_bill_manager/app/comitee/features/khaneypani_staff/presentation/screens/staff_list_page.dart';
 export 'package:water_bill_manager/app/employee/core/application_shell/main_shell_employee.dart';
-export 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
+export 'package:water_bill_manager/app/employee/features/consumer/data/consumer_model.dart';
 export 'package:water_bill_manager/app/employee/features/household/add_house_hold_page.dart';
 export 'package:water_bill_manager/app/employee/features/meter_reading/add_meter_reading.dart';
 export 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';

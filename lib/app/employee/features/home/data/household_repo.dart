@@ -2,9 +2,9 @@ import 'package:fpdart/fpdart.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
-import 'package:water_bill_manager/app/employee/data/model/add_house_hold_model.dart';
-import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
-import 'package:water_bill_manager/app/employee/data/model/water_tariff_plan_model.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
 
 abstract class HouseholdRepository {
   /// Fetches a paginated list of households, optionally filtered by [search].

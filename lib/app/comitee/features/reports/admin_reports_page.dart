@@ -7,7 +7,7 @@ import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/e
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/income_report.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/report_type_selector.dart';
 // Real household data for the consumer picker.
-import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 
 class AdminReportScreen extends ConsumerStatefulWidget {

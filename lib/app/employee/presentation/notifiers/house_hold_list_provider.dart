@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_bill_manager/app/employee/data/repo/household_repo.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_state.dart';
 
 const _pageSize = 20;

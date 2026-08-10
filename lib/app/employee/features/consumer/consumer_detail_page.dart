@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
-import 'package:water_bill_manager/app/employee/data/model/consumer_model.dart';
+import 'package:water_bill_manager/app/employee/features/consumer/data/consumer_model.dart';
 
 class ConsumerDetailPage extends StatelessWidget {
   final Consumer consumer;

@@ -4,7 +4,7 @@ import 'package:water_bill_manager/app/app_core/extension/failure_extensions.dar
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/add_water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_repo.dart';
-import 'package:water_bill_manager/app/employee/data/model/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/presentation/notifiers/house_hold_list_provider.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/water_expense_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
