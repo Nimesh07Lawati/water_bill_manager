@@ -1,7 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
 import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_list_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
-import 'package:water_bill_manager/app/employee/presentation/widgets/home_page_stat_card.dart';
+import 'package:water_bill_manager/app/employee/core/widgets/home_page_stat_card.dart';
 
 class RecentActivityTile extends ConsumerWidget {
   const RecentActivityTile({

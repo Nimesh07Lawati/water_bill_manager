@@ -4,8 +4,8 @@ import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/mo
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
-import 'package:water_bill_manager/app/employee/data/repo/meter_reading_repo.dart'; // update path
-import 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
+import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_repo.dart'; // update path
+import 'package:water_bill_manager/app/employee/features/meter_reading/meter_reading_prefill.dart';
 
 class AddMeterReadingPage extends ConsumerStatefulWidget {
   const AddMeterReadingPage({super.key, this.prefill});

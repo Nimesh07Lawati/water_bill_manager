@@ -18,11 +18,11 @@ export 'package:water_bill_manager/app/employee/core/application_shell/main_shel
 export 'package:water_bill_manager/app/employee/features/consumer/data/consumer_model.dart';
 export 'package:water_bill_manager/app/employee/features/household/add_house_hold_page.dart';
 export 'package:water_bill_manager/app/employee/features/meter_reading/add_meter_reading.dart';
-export 'package:water_bill_manager/app/employee/presentation/screens/args/meter_reading_prefill.dart';
+export 'package:water_bill_manager/app/employee/features/meter_reading/meter_reading_prefill.dart';
 export 'package:water_bill_manager/app/employee/features/consumer/consumer_detail_page.dart';
 export 'package:water_bill_manager/app/employee/features/profile/employee_profile_page.dart';
 export 'package:water_bill_manager/app/employee/features/household/view_households.dart';
-export 'package:water_bill_manager/app/employee/presentation/widgets/create_bill_args.dart';
+export 'package:water_bill_manager/app/employee/core/widgets/create_bill_args.dart';
 export 'package:water_bill_manager/app/employee/features/billing/create_bill_page.dart';
 export 'package:water_bill_manager/app/employee/features/home/presentation/employee_home_page.dart';
 export 'package:water_bill_manager/app/app_core/shared_screens/presnentation/screens/login_page.dart';

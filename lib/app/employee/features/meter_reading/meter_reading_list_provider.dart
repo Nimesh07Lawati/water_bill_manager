@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_list_model.dart';
-import 'package:water_bill_manager/app/employee/data/repo/meter_reading_repo.dart'; // update path
+import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_repo.dart'; // update path
 
 /// Fetches the current meter reading for a single household, keyed by
 /// householdId. Use `ref.watch(meterReadingByHouseholdProvider(householdId))`.

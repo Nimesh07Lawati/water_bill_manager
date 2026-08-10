@@ -1,10 +1,10 @@
 import 'package:latlong2/latlong.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
-import 'package:water_bill_manager/app/employee/features/household/data/nepal_locations_model.dart';
-import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
+import 'package:water_bill_manager/app/employee/features/meter_reading/household/data/nepal_locations_model.dart';
+import 'package:water_bill_manager/app/employee/features/meter_reading/household/data/water_tariff_plan_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart'; // update path to wherever you place household_repo.dart
-import 'package:water_bill_manager/app/employee/presentation/pick_location/pick_location_page.dart'; // update path to wherever you place it
+import 'package:water_bill_manager/app/employee/features/household/pick_location_page.dart'; // update path to wherever you place it
 
 class AddHouseholdPage extends ConsumerStatefulWidget {
   const AddHouseholdPage({super.key});
