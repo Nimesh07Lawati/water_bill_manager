@@ -1,5 +1,6 @@
 import 'package:permission_handler/permission_handler.dart';
 
+//rebase test
 enum AppPermission { camera, location }
 
 enum PermissionResult { granted, denied, permanentlyDenied }
