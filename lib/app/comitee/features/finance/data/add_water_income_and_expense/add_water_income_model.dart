@@ -1,7 +1,6 @@
 // lib/app/comitee/features/finance/data/add_water_income_model.dart
 
 import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.dart';
-import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart';
 
 class AddWaterIncomeRequest {
   const AddWaterIncomeRequest({
