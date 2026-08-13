@@ -3,26 +3,9 @@ import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/pro
 import 'package:water_bill_manager/app/employee/core/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/core/widgets/quick_action_items.dart';
+import 'package:water_bill_manager/app/employee/features/home/presentation/water_billing_stats_provider.dart';
 
 enum StatsPeriod { today, thisWeek, thisMonth }
-
-class _PeriodStats {
-  final String readingsValue;
-  final String readingsTotal;
-  final String billsValue;
-  final String billsTotal;
-  final String pendingValue;
-  final String pendingTotal;
-
-  const _PeriodStats({
-    required this.readingsValue,
-    required this.readingsTotal,
-    required this.billsValue,
-    required this.billsTotal,
-    required this.pendingValue,
-    required this.pendingTotal,
-  });
-}
 
 class EmployeeHomePage extends ConsumerStatefulWidget {
   const EmployeeHomePage({super.key});
@@ -32,35 +15,9 @@ class EmployeeHomePage extends ConsumerStatefulWidget {
 }
 
 class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
+  // NOTE: period tabs are currently visual-only — no filter logic wired up
+  // yet, so switching tabs doesn't change the stats below.
   StatsPeriod _selectedPeriod = StatsPeriod.today;
-
-  // TODO: replace with real data from your provider, keyed by period.
-  static const Map<StatsPeriod, _PeriodStats> _statsByPeriod = {
-    StatsPeriod.today: _PeriodStats(
-      readingsValue: '12',
-      readingsTotal: '45',
-      billsValue: '10',
-      billsTotal: '45',
-      pendingValue: '33',
-      pendingTotal: '45',
-    ),
-    StatsPeriod.thisWeek: _PeriodStats(
-      readingsValue: '68',
-      readingsTotal: '210',
-      billsValue: '61',
-      billsTotal: '210',
-      pendingValue: '84',
-      pendingTotal: '210',
-    ),
-    StatsPeriod.thisMonth: _PeriodStats(
-      readingsValue: '240',
-      readingsTotal: '900',
-      billsValue: '215',
-      billsTotal: '900',
-      pendingValue: '310',
-      pendingTotal: '900',
-    ),
-  };
 
   String _periodLabel(StatsPeriod period, dynamic s) {
     switch (period) {
@@ -73,6 +30,8 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
     }
   }
 
+  String _fmt(int? n) => n?.toString() ?? '—';
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -83,7 +42,11 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
       _ => '',
     };
 
-    final stats = _statsByPeriod[_selectedPeriod]!;
+    final billingCountsAsync = ref.watch(waterBillingCountsProvider);
+    final counts = billingCountsAsync.value?.fold(
+      (failure) => null,
+      (counts) => counts,
+    );
 
     return Scaffold(
       body: SafeArea(
@@ -244,16 +207,19 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
 
               const SizedBox(height: 12),
 
-              /// Smaller stat cards — wrapped tighter; for a proper resize
-              /// share StatCard's source so padding/font can shrink internally.
+              /// ── Stat Cards ───────────────────────────────────────────
+              /// Readings Done is a placeholder (no readings repo wired up
+              /// here yet). Bills Generated / Pending come from
+              /// waterBillingCountsProvider — raw counts, no period
+              /// filtering applied.
               Row(
                 children: [
                   Expanded(
                     child: StatCard(
                       icon: Icons.speed_rounded,
                       label: s.readingsDone,
-                      value: stats.readingsValue,
-                      total: stats.readingsTotal,
+                      value: '—',
+                      total: '—',
                       color: theme.colorScheme.primary,
                     ),
                   ),
@@ -262,8 +228,8 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                     child: StatCard(
                       icon: Icons.receipt_long_rounded,
                       label: s.billsGenerated,
-                      value: stats.billsValue,
-                      total: stats.billsTotal,
+                      value: _fmt(counts?.paid),
+                      total: _fmt(counts?.total),
                       color: AppColors.success,
                     ),
                   ),
@@ -272,8 +238,10 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                     child: StatCard(
                       icon: Icons.pending_actions_rounded,
                       label: s.pending,
-                      value: stats.pendingValue,
-                      total: stats.pendingTotal,
+                      value: _fmt(
+                        counts == null ? null : counts.unpaid + counts.overdue,
+                      ),
+                      total: _fmt(counts?.total),
                       color: AppColors.warning,
                     ),
                   ),
@@ -331,8 +299,6 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                 ],
               ),
               const SizedBox(height: 12),
-
-              /// ── Today's Stats ─────────────────────────────────────────
 
               /// ── Recent Activity ───────────────────────────────────────
               Row(
@@ -414,7 +380,9 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      s.leftCount(33),
+                      s.leftCount(
+                        counts == null ? 0 : counts.unpaid + counts.overdue,
+                      ),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: AppColors.warning,
                         fontWeight: FontWeight.w600,
