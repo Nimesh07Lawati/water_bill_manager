@@ -1,6 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 
-//rebase test
 /// A single tappable quick-action tile (icon + label) used inside
 /// [QuickActionsGrid].
 class QuickActionItem {
@@ -17,7 +17,8 @@ class QuickActionItem {
   final VoidCallback onTap;
 }
 
-/// 2x2 grid of quick-action shortcuts shown on the employee home page.
+/// Grid of quick-action shortcuts shown on the employee home page.
+/// Icon-on-top, label-below layout — 4 columns per row.
 class QuickActionsGrid extends StatelessWidget {
   const QuickActionsGrid({super.key, required this.actions});
 
@@ -30,10 +31,10 @@ class QuickActionsGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       itemCount: actions.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
+        crossAxisCount: 4,
         mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 2.4,
+        crossAxisSpacing: 5,
+        childAspectRatio: 0.78,
       ),
       itemBuilder: (BuildContext context, int index) {
         final QuickActionItem action = actions[index];
@@ -52,40 +53,34 @@ class _QuickActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Material(
-      color: theme.colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: action.onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: theme.colorScheme.outline.withValues(alpha: 0.12),
-            ),
-          ),
-          child: Row(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Container(
-                width: 36,
-                height: 36,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
                   color: action.color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(action.icon, size: 20, color: action.color),
+                child: Icon(action.icon, size: 24, color: action.color),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  action.label,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+              const SizedBox(height: 8),
+              Text(
+                action.label,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  fontSize: 11.5,
                 ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
