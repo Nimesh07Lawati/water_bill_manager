@@ -4,8 +4,8 @@ import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart';
-import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
-import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_repo.dart';
 
 class AdminAddWaterReceiptPage extends ConsumerStatefulWidget {
@@ -21,15 +21,15 @@ class _AdminAddWaterReceiptPageState
   DateTime _receiptDate = DateTime.now();
   PaymentMethod _method = PaymentMethod.cash;
 
-  WaterBillingModel? _selectedBill;
-  String? _billError;
+  WaterPaymentModel? _selectedPayment;
+  String? _paymentError;
   bool _isLoading = false;
 
   bool _validate() {
     setState(() {
-      _billError = _selectedBill == null ? 'Select a bill' : null;
+      _paymentError = _selectedPayment == null ? 'Select a payment' : null;
     });
-    return _billError == null;
+    return _paymentError == null;
   }
 
   Future<void> _pickDate() async {
@@ -48,8 +48,9 @@ class _AdminAddWaterReceiptPageState
     setState(() => _isLoading = true);
 
     final request = AddWaterReceiptRequest(
-      waterBillingId: _selectedBill!.id,
+      waterPaymentId: _selectedPayment!.id,
       receiptDate: _receiptDate,
+      paidAmount: _selectedPayment!.paidAmount,
       paymentMethod: _method,
     );
 
@@ -85,7 +86,7 @@ class _AdminAddWaterReceiptPageState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    final billsAsync = ref.watch(waterBillingNotifierProvider);
+    final paymentsAsync = ref.watch(waterPaymentNotifierProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -103,20 +104,20 @@ class _AdminAddWaterReceiptPageState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _SectionLabel(label: 'Water Bill', theme: theme),
+            _SectionLabel(label: 'Water Payment', theme: theme),
             const SizedBox(height: 12),
-            billsAsync.when(
+            paymentsAsync.when(
               loading: () => const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
                 child: LinearProgressIndicator(minHeight: 2),
               ),
               error: (err, _) => Text(
-                'Could not load bills',
+                'Could not load payments',
                 style: theme.textTheme.bodySmall,
               ),
               data: (page) {
-                return DropdownButtonFormField<WaterBillingModel>(
-                  initialValue: _selectedBill,
+                return DropdownButtonFormField<WaterPaymentModel>(
+                  initialValue: _selectedPayment,
                   isExpanded: true,
                   decoration: InputDecoration(
                     filled: true,
@@ -133,27 +134,58 @@ class _AdminAddWaterReceiptPageState
                         ),
                       ),
                     ),
-                    errorText: _billError,
-                    hintText: 'Select a bill',
+                    errorText: _paymentError,
+                    hintText: 'Select a payment',
                   ),
-                  items: page.items.map((bill) {
+                  items: page.items.map((payment) {
                     return DropdownMenuItem(
-                      value: bill,
+                      value: payment,
                       child: Text(
-                        '${bill.consumerName} · ${bill.billNumber} · Rs. ${bill.dueAmount.toStringAsFixed(0)}',
+                        '${payment.consumerName} · ${payment.paymentNumber} · Rs. ${payment.paidAmount.toStringAsFixed(0)}',
                         overflow: TextOverflow.ellipsis,
                       ),
                     );
                   }).toList(),
-                  onChanged: (bill) {
+                  onChanged: (payment) {
                     setState(() {
-                      _selectedBill = bill;
-                      _billError = null;
+                      _selectedPayment = payment;
+                      _paymentError = null;
                     });
                   },
                 );
               },
             ),
+            if (_selectedPayment != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.currency_rupee_rounded,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Amount: Rs. ${_selectedPayment!.paidAmount.toStringAsFixed(0)}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             _SectionLabel(label: 'Receipt Date', theme: theme),
             const SizedBox(height: 12),

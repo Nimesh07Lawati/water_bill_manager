@@ -93,69 +93,46 @@ class _BillTile extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // ── Header: logo | centered title | date ───────────────────────
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 36,
+                height: 36,
                 decoration: BoxDecoration(
-                  color: meta.color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  Icons.receipt_long_rounded,
-                  color: meta.color,
-                  size: 22,
+                  Icons.water_drop_rounded,
+                  color: theme.colorScheme.primary,
+                  size: 20,
                 ),
               ),
-              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      bill.consumerName,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                child: Center(
+                  child: Text(
+                    'Jalakanya Khaneypani',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      bill.billNumber,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
+                  ),
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: meta.color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(meta.icon, size: 12, color: meta.color),
-                    const SizedBox(width: 4),
-                    Text(
-                      meta.label,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: meta.color,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 72),
+                child: Text(
+                  bill.billDate,
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],
@@ -166,25 +143,39 @@ class _BillTile extends StatelessWidget {
             color: theme.colorScheme.outline.withValues(alpha: 0.1),
           ),
           const SizedBox(height: 12),
-          Row(
+
+          // ── Fields — table format ────────────────────────────────────
+          Table(
+            columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(1)},
             children: [
-              _BillDetail(
-                icon: Icons.water_drop_rounded,
-                label: 'Units',
-                value: '${bill.consumption.toStringAsFixed(0)} kL',
-                color: Colors.teal,
+              _row(theme, 'Consumer Name', bill.consumerName),
+              _row(theme, 'Bill Number', bill.billNumber),
+              _statusRow(theme, meta),
+              _row(
+                theme,
+                'Previous Reading',
+                bill.previousReading.toStringAsFixed(0),
               ),
-              _BillDetail(
-                icon: Icons.calendar_month_rounded,
-                label: 'Date',
-                value: bill.billDate,
-                color: Colors.indigo,
+              _row(
+                theme,
+                'Current Reading',
+                bill.currentReading.toStringAsFixed(0),
               ),
-              _BillDetail(
-                icon: Icons.currency_rupee_rounded,
-                label: 'Due',
-                value: 'Rs. ${bill.dueAmount.toStringAsFixed(0)}',
-                color: meta.color,
+              _row(
+                theme,
+                'Consumption',
+                '${bill.consumption.toStringAsFixed(0)} kL',
+              ),
+              _row(
+                theme,
+                'Total Amount',
+                // NOTE: model has no separate totalAmount field — using
+                // dueAmount here. Swap to bill.totalAmount if your model
+                // actually has that field.
+                'Rs. ${bill.dueAmount.toStringAsFixed(0)}',
+                valueColor: meta.color,
+                bold: true,
+                isLast: true,
               ),
             ],
           ),
@@ -192,53 +183,102 @@ class _BillTile extends StatelessWidget {
       ),
     );
   }
-}
 
-class _BillDetail extends StatelessWidget {
-  const _BillDetail({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 11, color: color),
-              const SizedBox(width: 3),
-              Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  fontSize: 9,
+  TableRow _row(
+    ThemeData theme,
+    String label,
+    String value, {
+    Color? valueColor,
+    bool bold = false,
+    bool isLast = false,
+  }) {
+    return TableRow(
+      decoration: isLast
+          ? null
+          : BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.08),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: color,
             ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+              color: valueColor,
+            ),
           ),
-        ],
+        ),
+      ],
+    );
+  }
+
+  TableRow _statusRow(
+    ThemeData theme,
+    ({String label, Color color, IconData icon}) meta,
+  ) {
+    return TableRow(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.outline.withValues(alpha: 0.08),
+          ),
+        ),
       ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            'Status',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+              decoration: BoxDecoration(
+                color: meta.color.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(meta.icon, size: 12, color: meta.color),
+                  const SizedBox(width: 4),
+                  Text(
+                    meta.label,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: meta.color,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

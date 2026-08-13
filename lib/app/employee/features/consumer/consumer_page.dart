@@ -48,9 +48,6 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
 
-      // ─────────────────────────────────────────────────────────────
-      // App Bar
-      // ─────────────────────────────────────────────────────────────
       appBar: AppBar(
         title: const Text('Consumers'),
         backgroundColor: theme.colorScheme.primary,
@@ -58,20 +55,11 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
         elevation: 0,
       ),
 
-      // ─────────────────────────────────────────────────────────────
-      // Body
-      // ─────────────────────────────────────────────────────────────
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ─────────────────────────────────────────────────────────
-            // Header information
-            // ─────────────────────────────────────────────────────────
             const SizedBox(height: 16),
-            // ─────────────────────────────────────────────────────────
-            // Consumer List
-            // ─────────────────────────────────────────────────────────
             Expanded(
               child: state.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -101,7 +89,6 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
 
                       itemBuilder: (context, index) {
-                        // Loading-more indicator
                         if (index >= data.items.length) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
@@ -142,9 +129,7 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Consumer Card
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Consumer card ────────────────────────────────────────────────────────────
 
 class _ConsumerCard extends StatelessWidget {
   const _ConsumerCard({required this.item, required this.onTap});
@@ -160,7 +145,7 @@ class _ConsumerCard extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow,
           borderRadius: BorderRadius.circular(16),
@@ -168,82 +153,88 @@ class _ConsumerCard extends StatelessWidget {
             color: theme.colorScheme.outline.withValues(alpha: 0.12),
           ),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Avatar
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: theme.colorScheme.primary.withValues(alpha: 0.1),
-              ),
-              child: Center(
-                child: Text(
-                  item.consumerName.isNotEmpty
-                      ? item.consumerName.substring(0, 1).toUpperCase()
-                      : '?',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
+        // IntrinsicHeight gives the Row a finite height (equal to its
+        // tallest child) so CrossAxisAlignment.stretch can make the
+        // image column fill that same height as the details column.
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ── Image placeholder column ──────────────────────────
+              Container(
+                width: 72,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Center(
+                  child: Text(
+                    item.consumerName.isNotEmpty
+                        ? item.consumerName.substring(0, 1).toUpperCase()
+                        : '?',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-            ),
 
-            const SizedBox(width: 12),
+              const SizedBox(width: 12),
 
-            // Consumer information
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.consumerName,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w500,
+              // ── Details column ────────────────────────────────────
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.consumerName,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          item.consumerId,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-
-                  const SizedBox(height: 2),
-
-                  Text(
-                    item.consumerId,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w500,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _InfoChip(
+                          icon: Icons.location_on_outlined,
+                          label: 'Ward ${item.wardNumber}, ${item.tole}',
+                        ),
+                        const SizedBox(height: 4),
+                        _InfoChip(
+                          icon: Icons.phone_outlined,
+                          label: item.contactNumber,
+                        ),
+                      ],
                     ),
-                  ),
-
-                  const SizedBox(height: 6),
-
-                  _InfoChip(
-                    icon: Icons.location_on_outlined,
-                    label: 'Ward ${item.wardNumber}, ${item.tole}',
-                  ),
-
-                  const SizedBox(height: 4),
-
-                  _InfoChip(
-                    icon: Icons.phone_outlined,
-                    label: item.contactNumber,
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Info Chip
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Info chip ─────────────────────────────────────────────────────────────────
 
 class _InfoChip extends StatelessWidget {
   const _InfoChip({required this.icon, required this.label, this.color});
@@ -278,9 +269,7 @@ class _InfoChip extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Empty State
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Empty state ───────────────────────────────────────────────────────────────
 
 class _EmptyConsumersView extends StatelessWidget {
   const _EmptyConsumersView();
@@ -327,9 +316,7 @@ class _EmptyConsumersView extends StatelessWidget {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Error State
-// ─────────────────────────────────────────────────────────────────────────────
+// ── Error state ───────────────────────────────────────────────────────────────
 
 class _ErrorView extends StatelessWidget {
   const _ErrorView({required this.message, required this.onRetry});

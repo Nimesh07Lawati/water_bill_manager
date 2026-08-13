@@ -5,8 +5,6 @@ import 'package:water_bill_manager/app/app_core/extension/core_route_extension.d
 import 'package:water_bill_manager/app/comitee/features/payment/model/add_water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_repo.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
-import 'package:water_bill_manager/app/comitee/features/finance/data/water_expense_model.dart';
-import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 
 import '../../../../app_core/constants/enums/payment_methods.dart';
@@ -26,20 +24,10 @@ class _AdminAddWaterPaymentPageState
   PaymentMethod _selectedPaymentMethod = PaymentMethod.cash;
 
   HouseholdItem? _selectedHousehold;
-  WaterExpenseModel? _selectedExpense;
 
   String? _consumerError;
-  String? _expenseError;
   String? _amountError;
   bool _isLoading = false;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(waterExpenseNotifierProvider.notifier).refresh();
-    });
-  }
 
   @override
   void dispose() {
@@ -64,18 +52,13 @@ class _AdminAddWaterPaymentPageState
   bool _validate(AppStrings s) {
     setState(() {
       _consumerError = _selectedHousehold == null ? 'Select a consumer' : null;
-      _expenseError = _selectedExpense == null ? 'Select an expense' : null;
       _amountError = _amountCtrl.text.trim().isEmpty
           ? s.fieldRequired
           : double.tryParse(_amountCtrl.text.trim()) == null
           ? s.enterValidNumber
           : null;
     });
-    return [
-      _consumerError,
-      _expenseError,
-      _amountError,
-    ].every((e) => e == null);
+    return [_consumerError, _amountError].every((e) => e == null);
   }
 
   Future<void> _pickDate() async {
@@ -94,7 +77,6 @@ class _AdminAddWaterPaymentPageState
     setState(() => _isLoading = true);
 
     final request = AddWaterPaymentRequest(
-      expensesId: _selectedExpense!.id,
       houseHoldId: _selectedHousehold!.id,
       paymentDate: _paymentDate,
       paidAmount: double.parse(_amountCtrl.text.trim()),
@@ -133,7 +115,6 @@ class _AdminAddWaterPaymentPageState
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
-    final expenseState = ref.watch(waterExpenseNotifierProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -184,76 +165,6 @@ class _AdminAddWaterPaymentPageState
                   ),
                 ),
               ),
-            ),
-
-            const SizedBox(height: 24),
-            _SectionLabel(label: 'Expense', theme: theme),
-            const SizedBox(height: 12),
-            expenseState.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, _) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Could not load expenses',
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => ref
-                          .read(waterExpenseNotifierProvider.notifier)
-                          .refresh(),
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
-              data: (page) {
-                return DropdownButtonFormField<WaterExpenseModel>(
-                  initialValue: _selectedExpense,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceContainerLow,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: theme.colorScheme.outline.withValues(
-                          alpha: 0.12,
-                        ),
-                      ),
-                    ),
-                    errorText: _expenseError,
-                    hintText: 'Select expense',
-                  ),
-                  items: page.items
-                      .map(
-                        (e) => DropdownMenuItem(
-                          value: e,
-                          child: Text(
-                            '${e.category} — ${e.expensesNo}',
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (e) {
-                    setState(() {
-                      _selectedExpense = e;
-                      _expenseError = null;
-                    });
-                  },
-                );
-              },
             ),
 
             const SizedBox(height: 24),
