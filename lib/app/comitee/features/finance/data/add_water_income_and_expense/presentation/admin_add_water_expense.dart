@@ -7,8 +7,6 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_i
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/water_expense_category_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/water_expense_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
-import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart'
-    show PaymentMethod;
 
 class AdminAddWaterExpensePage extends ConsumerStatefulWidget {
   const AdminAddWaterExpensePage({super.key});

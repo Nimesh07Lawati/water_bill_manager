@@ -1,4 +1,5 @@
 /// Model for GET /api/KhaneyPaniReport/ConsumerStatement?houseHoldId=...
+library;
 
 class ConsumerStatementTransaction {
   const ConsumerStatementTransaction({

@@ -53,7 +53,7 @@ class ReportTypeSelector extends StatelessWidget {
     final activeColor = reportTypeConfigFor(types, selected).color;
 
     return DropdownButtonFormField<ReportType>(
-      value: selected,
+      initialValue: selected,
       isExpanded: true,
       icon: Icon(Icons.expand_more_rounded, color: activeColor),
       decoration: InputDecoration(

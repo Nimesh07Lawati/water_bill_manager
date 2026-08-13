@@ -1,4 +1,5 @@
 /// Model for GET /api/KhaneyPaniReport/DueReports?houseHoldId=... (houseHoldId optional)
+library;
 
 class DueReportItem {
   const DueReportItem({
