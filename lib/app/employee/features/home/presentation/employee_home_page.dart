@@ -283,13 +283,13 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                     color: theme.colorScheme.primary,
                     onTap: () => context.push(AppRoutes.employeeAddHousehold),
                   ),
-                  QuickActionItem(
+                  /* QuickActionItem(
                     icon: Icons.speed_rounded,
                     label: 'Add Meter Reading',
                     color: AppColors.warning,
                     onTap: () =>
                         context.push(AppRoutes.employeeAddMeterReading),
-                  ),
+                  ),*/
                   QuickActionItem(
                     icon: Icons.groups_rounded,
                     label: 'View Households',
