@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "176384095307",
+    "project_id": "water-bill-manager-dev",
+    "storage_bucket": "water-bill-manager-dev.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:176384095307:android:885c36454ff574949c49ce",
+        "android_client_info": {
+          "package_name": "com.example.water_bill_manager"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWKMl78Do4b1ZT-LrvjyTozbkfzbOGhnI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
