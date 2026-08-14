@@ -1,0 +1,17 @@
+default_platform(:android)
+
+platform :android do
+  desc "Build Flutter APK and distribute to Firebase App Distribution"
+
+  lane :firebase_beta do
+    sh("flutter pub get")
+    sh("flutter build apk --release")
+
+    firebase_app_distribution(
+      app: "1:176384095307:android:885c36454ff574949c49ce",
+      apk_path: "build/app/outputs/flutter-apk/app-release.apk",
+      groups: "Tester",
+      release_notes: "New QA build"
+    )
+  end
+end
