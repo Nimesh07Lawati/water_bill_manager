@@ -14,19 +14,16 @@ class AddWaterReceiptRequest {
   final DateTime receiptDate;
   final double paidAmount;
   final PaymentMethod paymentMethod;
-
   Map<String, dynamic> toJson() => <String, dynamic>{
-    // NOTE: schema key is lowercase "waterpaymentId" (not waterPaymentId) —
-    // keep this exact casing on the wire even though the Dart field is
-    // camelCase.
-    'waterpaymentId': waterPaymentId,
+    'waterPaymentId': waterPaymentId,
     // yyyy-MM-dd — same assumption as before; confirm against a real
     // accepted request.
     'receiptDate':
         '${receiptDate.year.toString().padLeft(4, '0')}-'
         '${receiptDate.month.toString().padLeft(2, '0')}-'
         '${receiptDate.day.toString().padLeft(2, '0')}',
-    'paidAmount': paidAmount,
+    // schema expects paidAmount as a string, not a number.
+    'paidAmount': paidAmount.toString(),
     'paymentMethods': paymentMethod.value,
   };
 }
