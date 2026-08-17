@@ -9,7 +9,11 @@ import 'package:water_bill_manager/app/comitee/features/payment/presentation/wat
 import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_repo.dart';
 
 class AdminAddWaterReceiptPage extends ConsumerStatefulWidget {
-  const AdminAddWaterReceiptPage({super.key});
+  const AdminAddWaterReceiptPage({super.key, this.initialPayment});
+
+  /// Pre-selected payment when navigating here from a specific payment tile
+  /// (e.g. the "Add Receipt" button on the water payments list).
+  final WaterPaymentModel? initialPayment;
 
   @override
   ConsumerState<AdminAddWaterReceiptPage> createState() =>
@@ -24,6 +28,20 @@ class _AdminAddWaterReceiptPageState
   WaterPaymentModel? _selectedPayment;
   String? _paymentError;
   bool _isLoading = false;
+
+  // Set from widget.initialPayment; cleared once we've matched it against a
+  // real item instance from the provider's list (needed because
+  // DropdownButtonFormField requires its value to be `==` one of its items —
+  // the instance passed in via the constructor won't match unless we swap it
+  // for the one that comes back from the live list).
+  String? _pendingInitialPaymentId;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedPayment = widget.initialPayment;
+    _pendingInitialPaymentId = widget.initialPayment?.id;
+  }
 
   bool _validate() {
     setState(() {
@@ -116,6 +134,19 @@ class _AdminAddWaterReceiptPageState
                 style: theme.textTheme.bodySmall,
               ),
               data: (page) {
+                // If we arrived here pre-targeting a payment, swap it for the
+                // matching instance from the live list so the dropdown's
+                // value is recognized among its items. Only attempted once.
+                if (_pendingInitialPaymentId != null) {
+                  final match = page.items.where(
+                    (p) => p.id == _pendingInitialPaymentId,
+                  );
+                  if (match.isNotEmpty) {
+                    _selectedPayment = match.first;
+                  }
+                  _pendingInitialPaymentId = null;
+                }
+
                 return DropdownButtonFormField<WaterPaymentModel>(
                   initialValue: _selectedPayment,
                   isExpanded: true,

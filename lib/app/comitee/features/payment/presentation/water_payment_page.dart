@@ -2,9 +2,14 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/presentation/admin_add_water_receipt.dart';
 
 class WaterPaymentPage extends ConsumerStatefulWidget {
   const WaterPaymentPage({super.key});
@@ -52,8 +57,12 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   itemCount: page.items.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) =>
-                      _PaymentTile(payment: page.items[index]),
+                  itemBuilder: (context, index) => _PaymentTile(
+                    payment: page.items[index],
+                    onAddReceipt: () =>
+                        _navigateToAddReceipt(context, page.items[index]),
+                    onPrint: () => _handlePrint(context, page.items[index]),
+                  ),
                 ),
         ),
       ),
@@ -64,13 +73,116 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
     if (err is Failure) return err.message;
     return 'Something went wrong. Please try again.';
   }
+
+  Future<void> _navigateToAddReceipt(
+    BuildContext context,
+    WaterPaymentModel payment,
+  ) async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => AdminAddWaterReceiptPage(initialPayment: payment),
+      ),
+    );
+    if (added == true && mounted) {
+      ref.read(waterPaymentNotifierProvider.notifier).refresh();
+    }
+  }
+
+  Future<void> _handlePrint(
+    BuildContext context,
+    WaterPaymentModel payment,
+  ) async {
+    try {
+      final pdf = pw.Document();
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a5,
+          build: (context) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Center(
+                child: pw.Text(
+                  'Jalakanya Khaneypani',
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+              pw.Center(
+                child: pw.Text(
+                  'Water Payment Receipt',
+                  style: const pw.TextStyle(fontSize: 11),
+                ),
+              ),
+              pw.SizedBox(height: 20),
+              pw.Divider(),
+              _pdfRow('Consumer Name', payment.consumerName),
+              _pdfRow('Payment Number', payment.paymentNumber),
+              _pdfRow('Payment Date', payment.paymentDate),
+              pw.Divider(),
+              pw.SizedBox(height: 12),
+              pw.Align(
+                alignment: pw.Alignment.centerRight,
+                child: pw.Text(
+                  'Amount Paid: Rs. ${payment.paidAmount.toStringAsFixed(0)}',
+                  style: pw.TextStyle(
+                    fontSize: 14,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await Printing.layoutPdf(
+        onLayout: (_) async => pdf.save(),
+        name: 'receipt_${payment.paymentNumber}.pdf',
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Could not generate the receipt PDF',
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    }
+  }
+
+  pw.Widget _pdfRow(String label, String value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(label, style: const pw.TextStyle(fontSize: 11)),
+          pw.Text(
+            value,
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ── Payment tile ──────────────────────────────────────────────────────────────
 
+// ── Payment tile ──────────────────────────────────────────────────────────────
+
 class _PaymentTile extends StatelessWidget {
-  const _PaymentTile({required this.payment});
+  const _PaymentTile({
+    required this.payment,
+    required this.onAddReceipt,
+    required this.onPrint,
+  });
+
   final WaterPaymentModel payment;
+  final VoidCallback onAddReceipt;
+  final VoidCallback onPrint;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +199,7 @@ class _PaymentTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // ── Header: logo | centered title | date ───────────────────────
+          // ── Header: logo | centered title | print & add-receipt icons ──
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -117,21 +229,46 @@ class _PaymentTile extends StatelessWidget {
                   ),
                 ),
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 72),
-                child: Text(
-                  payment.paymentDate,
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: IconButton(
+                  onPressed: onPrint,
+                  icon: const Icon(Icons.print_outlined),
+                  iconSize: 18,
+                  padding: EdgeInsets.zero,
+                  color: theme.colorScheme.primary,
+                  tooltip: 'Print receipt',
+                ),
+              ),
+              const SizedBox(width: 4),
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: IconButton(
+                  onPressed: onAddReceipt,
+                  icon: const Icon(Icons.receipt_long_rounded),
+                  iconSize: 18,
+                  padding: EdgeInsets.zero,
+                  color: theme.colorScheme.primary,
+                  tooltip: 'Add water receipt',
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
+
+          // ── Payment date — moved below the header ──────────────────────
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              payment.paymentDate,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           Divider(
             height: 1,
             color: theme.colorScheme.outline.withValues(alpha: 0.1),
@@ -204,7 +341,6 @@ class _PaymentTile extends StatelessWidget {
     );
   }
 }
-
 // ── Empty state ───────────────────────────────────────────────────────────────
 
 class _EmptyView extends StatelessWidget {

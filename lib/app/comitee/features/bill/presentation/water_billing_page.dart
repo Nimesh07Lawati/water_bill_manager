@@ -2,7 +2,11 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
 
@@ -39,8 +43,10 @@ class WaterBillingPage extends ConsumerWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   itemCount: page.items.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) =>
-                      _BillTile(bill: page.items[index]),
+                  itemBuilder: (context, index) => _BillTile(
+                    bill: page.items[index],
+                    onPrint: () => _handlePrint(context, page.items[index]),
+                  ),
                 ),
         ),
       ),
@@ -51,13 +57,107 @@ class WaterBillingPage extends ConsumerWidget {
     if (err is Failure) return err.message;
     return 'Something went wrong. Please try again.';
   }
+
+  static Future<void> _handlePrint(
+    BuildContext context,
+    WaterBillingModel bill,
+  ) async {
+    try {
+      final pdf = pw.Document();
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a5,
+          build: (context) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Center(
+                child: pw.Text(
+                  'Jalakanya Khaneypani',
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+              pw.Center(
+                child: pw.Text(
+                  'Water Bill',
+                  style: const pw.TextStyle(fontSize: 11),
+                ),
+              ),
+              pw.SizedBox(height: 20),
+              pw.Divider(),
+              _pdfRow('Consumer Name', bill.consumerName),
+              _pdfRow('Bill Number', bill.billNumber),
+              _pdfRow('Bill Date', bill.billDate),
+              _pdfRow('Status', bill.billStatus.name),
+              _pdfRow(
+                'Previous Reading',
+                bill.previousReading.toStringAsFixed(0),
+              ),
+              _pdfRow(
+                'Current Reading',
+                bill.currentReading.toStringAsFixed(0),
+              ),
+              _pdfRow(
+                'Consumption',
+                '${bill.consumption.toStringAsFixed(0)} kL',
+              ),
+              pw.Divider(),
+              pw.SizedBox(height: 12),
+              pw.Align(
+                alignment: pw.Alignment.centerRight,
+                child: pw.Text(
+                  'Total Amount: Rs. ${bill.dueAmount.toStringAsFixed(0)}',
+                  style: pw.TextStyle(
+                    fontSize: 14,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await Printing.layoutPdf(
+        onLayout: (_) async => pdf.save(),
+        name: 'bill_${bill.billNumber}.pdf',
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Could not generate the bill PDF',
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    }
+  }
+
+  static pw.Widget _pdfRow(String label, String value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(label, style: const pw.TextStyle(fontSize: 11)),
+          pw.Text(
+            value,
+            style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ── Bill tile ─────────────────────────────────────────────────────────────────
 
 class _BillTile extends StatelessWidget {
-  const _BillTile({required this.bill});
+  const _BillTile({required this.bill, required this.onPrint});
   final WaterBillingModel bill;
+  final VoidCallback onPrint;
 
   static const _statusMeta = {
     BillStatus.paid: (
@@ -93,7 +193,7 @@ class _BillTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // ── Header: logo | centered title | date ───────────────────────
+          // ── Header: logo | centered title | print icon ─────────────────
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -123,21 +223,33 @@ class _BillTile extends StatelessWidget {
                   ),
                 ),
               ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 72),
-                child: Text(
-                  bill.billDate,
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              SizedBox(
+                width: 36,
+                height: 36,
+                child: IconButton(
+                  onPressed: onPrint,
+                  icon: const Icon(Icons.print_outlined),
+                  iconSize: 20,
+                  padding: EdgeInsets.zero,
+                  color: theme.colorScheme.primary,
+                  tooltip: 'Print bill',
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 6),
+
+          // ── Bill date — moved below the header ─────────────────────────
+          Align(
+            alignment: Alignment.center,
+            child: Text(
+              bill.billDate,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           Divider(
             height: 1,
             color: theme.colorScheme.outline.withValues(alpha: 0.1),
