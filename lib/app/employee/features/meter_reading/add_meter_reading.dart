@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart'; // update path
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/staff_model.dart'; // update path
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
@@ -221,6 +222,7 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
           icon: Icons.check_circle_outline_rounded,
           backgroundColor: Colors.green.shade600,
         );
+        ref.read(activityNotifierProvider.notifier).refresh();
         context.pop(request);
       },
     );

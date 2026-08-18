@@ -3,6 +3,7 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_i
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_income.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_page.dart';
 import 'package:water_bill_manager/app/employee/features/billing/employe_billing_page.dart';
+import 'package:water_bill_manager/app/employee/features/home/presentation/employee_activity_list_page.dart';
 import 'package:water_bill_manager/app/employee/features/payment/employee_payment_page.dart';
 
 class AppRouter {
@@ -61,6 +62,11 @@ class AppRouter {
         path: AppRoutes.employeeAddWaterReceipt,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const EmployeeAddWaterReceiptPage(),
+      ),
+      GoRoute(
+        path: AppRoutes.employeeActivityList,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const EmployeeActivityListPage(),
       ),
       GoRoute(
         path: AppRoutes.adminBillHistory,

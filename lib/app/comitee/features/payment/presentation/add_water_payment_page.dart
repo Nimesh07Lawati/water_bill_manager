@@ -2,6 +2,7 @@
 
 import 'package:water_bill_manager/app/app_core/extension/failure_extensions.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/add_water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_repo.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
@@ -105,6 +106,7 @@ class _EmployeeAddWaterPayemtnState
           icon: Icons.check_circle_outline_rounded,
           backgroundColor: Colors.green.shade600,
         );
+        ref.read(activityNotifierProvider.notifier).refresh();
         context.pop(true);
       },
     );

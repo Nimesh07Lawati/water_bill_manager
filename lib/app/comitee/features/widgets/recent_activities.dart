@@ -103,6 +103,7 @@ class RecentActivitySection extends ConsumerWidget {
       ActivityType.billing => Icons.receipt_long_rounded,
       ActivityType.receipt => Icons.description_rounded,
       ActivityType.payment => Icons.payments_rounded,
+      ActivityType.meterReading => Icons.speed_rounded,
     };
   }
 
@@ -111,6 +112,7 @@ class RecentActivitySection extends ConsumerWidget {
       ActivityType.billing => Colors.blue,
       ActivityType.receipt => Colors.purple,
       ActivityType.payment => Colors.green,
+      ActivityType.meterReading => Colors.orange,
     };
   }
 }

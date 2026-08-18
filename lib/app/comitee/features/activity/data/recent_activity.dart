@@ -3,8 +3,9 @@
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_model.dart';
+import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_list_model.dart';
 
-enum ActivityType { billing, receipt, payment }
+enum ActivityType { billing, receipt, payment, meterReading }
 
 class ActivityItem {
   const ActivityItem({
@@ -42,6 +43,16 @@ class ActivityItem {
       subtitle: 'Payment ${payment.paymentNumber} received',
       date: payment.paymentDate,
       amount: payment.paidAmount,
+    );
+  }
+
+  factory ActivityItem.fromMeterReading(MeterReadingItem reading) {
+    return ActivityItem(
+      type: ActivityType.meterReading,
+      title: 'Meter Reading',
+      subtitle: 'Reading: ${reading.currentReading.toStringAsFixed(0)} (consumed ${reading.consumptions.toStringAsFixed(0)})',
+      date: reading.readingDate,
+      amount: reading.amount,
     );
   }
 
