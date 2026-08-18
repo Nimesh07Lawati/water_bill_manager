@@ -9,16 +9,16 @@ import 'package:water_bill_manager/app/employee/features/household/house_hold_li
 
 import '../../../../app_core/constants/enums/payment_methods.dart';
 
-class AdminAddWaterPaymentPage extends ConsumerStatefulWidget {
-  const AdminAddWaterPaymentPage({super.key});
+class EmployeeAddWaterPayemntPage extends ConsumerStatefulWidget {
+  const EmployeeAddWaterPayemntPage({super.key});
 
   @override
-  ConsumerState<AdminAddWaterPaymentPage> createState() =>
-      _AdminAddWaterPaymentPageState();
+  ConsumerState<EmployeeAddWaterPayemntPage> createState() =>
+      _EmployeeAddWaterPayemtnState();
 }
 
-class _AdminAddWaterPaymentPageState
-    extends ConsumerState<AdminAddWaterPaymentPage> {
+class _EmployeeAddWaterPayemtnState
+    extends ConsumerState<EmployeeAddWaterPayemntPage> {
   final _amountCtrl = TextEditingController();
   DateTime _paymentDate = DateTime.now();
   PaymentMethod _selectedPaymentMethod = PaymentMethod.cash;

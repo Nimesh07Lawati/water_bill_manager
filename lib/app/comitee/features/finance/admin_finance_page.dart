@@ -8,21 +8,6 @@ import 'package:water_bill_manager/app/comitee/features/finance/presentation/wat
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/admin_finance_page_widgets/transaction_tab.dart';
 
-const _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
 class AdminFinanceScreen extends ConsumerStatefulWidget {
   const AdminFinanceScreen({super.key});
 

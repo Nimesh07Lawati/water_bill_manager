@@ -10,6 +10,8 @@ import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart'
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
 
+import '../../../../app_core/constants/enums/bill_status.dart';
+
 class WaterBillingPage extends ConsumerWidget {
   const WaterBillingPage({super.key});
 
@@ -90,7 +92,7 @@ class WaterBillingPage extends ConsumerWidget {
               _pdfRow('Consumer Name', bill.consumerName),
               _pdfRow('Bill Number', bill.billNumber),
               _pdfRow('Bill Date', bill.billDate),
-              _pdfRow('Status', bill.billStatus.name),
+              _pdfRow('Status', bill.billStatus.label),
               _pdfRow(
                 'Previous Reading',
                 bill.previousReading.toStringAsFixed(0),
@@ -159,28 +161,10 @@ class _BillTile extends StatelessWidget {
   final WaterBillingModel bill;
   final VoidCallback onPrint;
 
-  static const _statusMeta = {
-    BillStatus.paid: (
-      label: 'Paid',
-      color: Colors.green,
-      icon: Icons.check_circle_rounded,
-    ),
-    BillStatus.unpaid: (
-      label: 'Unpaid',
-      color: Colors.orange,
-      icon: Icons.radio_button_unchecked_rounded,
-    ),
-    BillStatus.overdue: (
-      label: 'Overdue',
-      color: Colors.red,
-      icon: Icons.error_rounded,
-    ),
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final meta = _statusMeta[bill.billStatus]!;
+    final status = bill.billStatus;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -262,7 +246,7 @@ class _BillTile extends StatelessWidget {
             children: [
               _row(theme, 'Consumer Name', bill.consumerName),
               _row(theme, 'Bill Number', bill.billNumber),
-              _statusRow(theme, meta),
+              _statusRow(theme, status),
               _row(
                 theme,
                 'Previous Reading',
@@ -285,7 +269,7 @@ class _BillTile extends StatelessWidget {
                 // dueAmount here. Swap to bill.totalAmount if your model
                 // actually has that field.
                 'Rs. ${bill.dueAmount.toStringAsFixed(0)}',
-                valueColor: meta.color,
+                valueColor: status.color,
                 bold: true,
                 isLast: true,
               ),
@@ -341,10 +325,7 @@ class _BillTile extends StatelessWidget {
     );
   }
 
-  TableRow _statusRow(
-    ThemeData theme,
-    ({String label, Color color, IconData icon}) meta,
-  ) {
+  TableRow _statusRow(ThemeData theme, BillStatus status) {
     return TableRow(
       decoration: BoxDecoration(
         border: Border(
@@ -370,18 +351,18 @@ class _BillTile extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(
-                color: meta.color.withValues(alpha: 0.1),
+                color: status.color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(meta.icon, size: 12, color: meta.color),
+                  Icon(status.icon, size: 12, color: status.color),
                   const SizedBox(width: 4),
                   Text(
-                    meta.label,
+                    status.label,
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: meta.color,
+                      color: status.color,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

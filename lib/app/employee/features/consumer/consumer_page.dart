@@ -130,6 +130,8 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
 }
 
 // ── Consumer card ────────────────────────────────────────────────────────────
+// Styled to match the water bill tile: circular icon header, centered-ish
+// title row, divider, then a clean label/value table below.
 
 class _ConsumerCard extends StatelessWidget {
   const _ConsumerCard({required this.item, required this.onTap});
@@ -143,125 +145,138 @@ class _ConsumerCard extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: 0.12),
+            color: theme.colorScheme.outline.withValues(alpha: 0.15),
           ),
         ),
-        // IntrinsicHeight gives the Row a finite height (equal to its
-        // tallest child) so CrossAxisAlignment.stretch can make the
-        // image column fill that same height as the details column.
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ── Image placeholder column ──────────────────────────
-              Container(
-                width: 72,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Center(
-                  child: Text(
-                    item.consumerName.isNotEmpty
-                        ? item.consumerName.substring(0, 1).toUpperCase()
-                        : '?',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w600,
+        child: Column(
+          children: [
+            // ── Header: avatar | name + consumer id | chevron ──────────
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Text(
+                      item.consumerName.isNotEmpty
+                          ? item.consumerName.substring(0, 1).toUpperCase()
+                          : '?',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-              ),
-
-              const SizedBox(width: 12),
-
-              // ── Details column ────────────────────────────────────
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.consumerName,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.consumerName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          item.consumerId,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w500,
-                          ),
+                      ),
+                      Text(
+                        item.consumerId,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w500,
                         ),
-                      ],
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _InfoChip(
-                          icon: Icons.location_on_outlined,
-                          label: 'Ward ${item.wardNumber}, ${item.tole}',
-                        ),
-                        const SizedBox(height: 4),
-                        _InfoChip(
-                          icon: Icons.phone_outlined,
-                          label: item.contactNumber,
-                        ),
-                      ],
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+                SizedBox(
+                  width: 36,
+                  height: 36,
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Divider(
+              height: 1,
+              color: theme.colorScheme.outline.withValues(alpha: 0.1),
+            ),
+            const SizedBox(height: 8),
+
+            // ── Fields — table format, matches bill tile ───────────────
+            Table(
+              columnWidths: const {
+                0: FlexColumnWidth(1),
+                1: FlexColumnWidth(1),
+              },
+              children: [
+                _row(
+                  theme,
+                  'Location',
+                  'Ward ${item.wardNumber}, ${item.tole}',
+                ),
+                _row(theme, 'Contact', item.contactNumber, isLast: true),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
-}
 
-// ── Info chip ─────────────────────────────────────────────────────────────────
-
-class _InfoChip extends StatelessWidget {
-  const _InfoChip({required this.icon, required this.label, this.color});
-
-  final IconData icon;
-  final String label;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final resolvedColor =
-        color ?? theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6);
-
-    return Row(
+  TableRow _row(
+    ThemeData theme,
+    String label,
+    String value, {
+    bool isLast = false,
+  }) {
+    return TableRow(
+      decoration: isLast
+          ? null
+          : BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.08),
+                ),
+              ),
+            ),
       children: [
-        Icon(icon, size: 13, color: resolvedColor),
-
-        const SizedBox(width: 5),
-
-        Expanded(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
           child: Text(
             label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: resolvedColor),
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -291,20 +306,30 @@ class _EmptyConsumersView extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.person_search_rounded,
-                  size: 48,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.person_search_rounded,
+                    size: 40,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-
-                const SizedBox(height: 12),
-
+                const SizedBox(height: 16),
                 Text(
                   'No consumers found',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.textTheme.bodyMedium?.color?.withValues(
-                      alpha: 0.4,
-                    ),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Consumers will appear here once added',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
