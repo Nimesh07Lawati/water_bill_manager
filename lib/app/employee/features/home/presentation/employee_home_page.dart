@@ -1,5 +1,8 @@
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
+import 'package:water_bill_manager/app/comitee/features/activity/data/recent_activity.dart';
+import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/widgets/recent_activities.dart';
 import 'package:water_bill_manager/app/employee/core/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/core/widgets/quick_action_items.dart';
@@ -47,6 +50,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
       (failure) => null,
       (counts) => counts,
     );
+    final activityAsync = ref.watch(activityNotifierProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -311,7 +315,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                   const Spacer(),
                   GestureDetector(
                     onTap: () {
-                      // TODO: navigate to full activity list
+                      context.push(AppRoutes.employeeActivityList);
                     },
                     child: Text(
                       s.viewAll,
@@ -326,33 +330,55 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
 
               const SizedBox(height: 12),
 
-              Card(
-                child: Column(
-                  children: const [
-                    ActivityTile(
-                      name: 'Raman Upanya',
-                      consumerId: 'WB-00421',
-                      reading: '1,245 L',
-                      time: '10:32 AM',
-                      status: ActivityStatus.billed,
-                    ),
-                    ActivityTile(
-                      name: 'Sita Sharma',
-                      consumerId: 'WB-00422',
-                      reading: '980 L',
-                      time: '10:15 AM',
-                      status: ActivityStatus.billed,
-                    ),
-                    ActivityTile(
-                      name: 'Hari Prasad',
-                      consumerId: 'WB-00423',
-                      reading: '1,102 L',
-                      time: '09:58 AM',
-                      status: ActivityStatus.readingOnly,
-                      isLast: true,
-                    ),
-                  ],
+              activityAsync.when(
+                loading: () => const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
                 ),
+                error: (err, stack) {
+                  debugPrint('Activity feed error: $err');
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text('Could not load recent activity'),
+                    ),
+                  );
+                },
+                data: (items) {
+                  if (items.isEmpty) {
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          'No recent activity',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
+                  final preview = items.take(5).toList();
+
+                  return Card(
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < preview.length; i++)
+                          AdminActivityTile(
+                            title: preview[i].title,
+                            subtitle: preview[i].subtitle,
+                            time: preview[i].date,
+                            icon: _activityIcon(preview[i].type),
+                            iconColor: _activityColor(preview[i].type),
+                            isLast: i == preview.length - 1,
+                          ),
+                      ],
+                    ),
+                  );
+                },
               ),
 
               const SizedBox(height: 24),
@@ -419,5 +445,23 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
         ),
       ),
     );
+  }
+
+  IconData _activityIcon(ActivityType type) {
+    return switch (type) {
+      ActivityType.billing => Icons.receipt_long_rounded,
+      ActivityType.receipt => Icons.description_rounded,
+      ActivityType.payment => Icons.payments_rounded,
+      ActivityType.meterReading => Icons.speed_rounded,
+    };
+  }
+
+  Color _activityColor(ActivityType type) {
+    return switch (type) {
+      ActivityType.billing => Colors.blue,
+      ActivityType.receipt => Colors.purple,
+      ActivityType.payment => Colors.green,
+      ActivityType.meterReading => Colors.orange,
+    };
   }
 }
