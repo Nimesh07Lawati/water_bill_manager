@@ -1,18 +1,6 @@
 // lib/features/finance/model/water_billing_model.dart
 
-enum BillStatus {
-  unpaid(0),
-  paid(1),
-  overdue(2);
-
-  const BillStatus(this.value);
-  final int value;
-
-  static BillStatus fromInt(int value) => BillStatus.values.firstWhere(
-    (s) => s.value == value,
-    orElse: () => BillStatus.unpaid,
-  );
-}
+import 'package:water_bill_manager/app/app_core/constants/enums/bill_status.dart';
 
 class WaterBillingModel {
   const WaterBillingModel({
@@ -61,7 +49,7 @@ class WaterBillingModel {
       penaltyAmount: (json['penaltyAmount'] as num?)?.toDouble() ?? 0,
       discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0,
       dueAmount: (json['dueAmount'] as num?)?.toDouble() ?? 0,
-      billStatus: BillStatus.fromInt(json['billStatus'] as int? ?? 0),
+      billStatus: BillStatus.fromInt(json['billStatus'] as int? ?? 1),
     );
   }
 

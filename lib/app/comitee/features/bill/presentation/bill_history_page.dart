@@ -1,8 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import '../../../../app_core/constants/enums/bill_status.dart';
 
 // ── Model ─────────────────────────────────────────────────────────────────────
-
-enum BillStatus { paid, unpaid, overdue }
 
 class BillRecord {
   const BillRecord({
@@ -64,7 +63,7 @@ class _BillHistoryPageState extends ConsumerState<BillHistoryPage> {
       month: 'June 2025',
       amount: 620,
       dueDate: DateTime(2025, 7, 15),
-      status: BillStatus.unpaid,
+      status: BillStatus.generated,
       unitsConsumed: 25,
     ),
     BillRecord(
@@ -91,7 +90,7 @@ class _BillHistoryPageState extends ConsumerState<BillHistoryPage> {
       month: 'May 2025',
       amount: 290,
       dueDate: DateTime(2025, 6, 15),
-      status: BillStatus.paid,
+      status: BillStatus.partiallyPaid,
       unitsConsumed: 11,
     ),
     BillRecord(
@@ -112,8 +111,13 @@ class _BillHistoryPageState extends ConsumerState<BillHistoryPage> {
   // Summary counts for the filtered list
   int get _paidCount =>
       _filtered.where((b) => b.status == BillStatus.paid).length;
-  int get _unpaidCount =>
-      _filtered.where((b) => b.status == BillStatus.unpaid).length;
+  int get _pendingCount => _filtered
+      .where(
+        (b) =>
+            b.status == BillStatus.generated ||
+            b.status == BillStatus.partiallyPaid,
+      )
+      .length;
   int get _overdueCount =>
       _filtered.where((b) => b.status == BillStatus.overdue).length;
 
@@ -193,13 +197,13 @@ class _BillHistoryPageState extends ConsumerState<BillHistoryPage> {
                           ),
                           _Divider(),
                           _HeaderStat(
-                            label: 'Unpaid',
-                            value: '$_unpaidCount',
+                            label: 'Pending',
+                            value: '$_pendingCount',
                             color: Colors.orangeAccent,
                           ),
                           _Divider(),
                           _HeaderStat(
-                            label: 'overdue',
+                            label: 'Overdue',
                             value: '$_overdueCount',
                             color: Colors.redAccent.shade100,
                           ),
@@ -308,29 +312,11 @@ class _BillCard extends StatelessWidget {
 
   final BillRecord bill;
 
-  static const _statusMeta = {
-    BillStatus.paid: (
-      label: 'Paid',
-      color: AppColors.success,
-      icon: Icons.check_circle_rounded,
-    ),
-    BillStatus.unpaid: (
-      label: 'Unpaid',
-      color: AppColors.warning,
-      icon: Icons.radio_button_unchecked_rounded,
-    ),
-    BillStatus.overdue: (
-      label: 'Overdue',
-      color: AppColors.error,
-      icon: Icons.error_rounded,
-    ),
-  };
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final meta = _statusMeta[bill.status]!;
-    final color = meta.color;
+    final status = bill.status;
+    final color = status.color;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -397,10 +383,10 @@ class _BillCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(meta.icon, size: 12, color: color),
+                    Icon(status.icon, size: 12, color: color),
                     const SizedBox(width: 4),
                     Text(
-                      meta.label,
+                      status.label,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: color,
                         fontWeight: FontWeight.w600,
@@ -447,8 +433,8 @@ class _BillCard extends StatelessWidget {
                 label: 'Due',
                 value:
                     '${bill.dueDate.day}/${bill.dueDate.month}/${bill.dueDate.year}',
-                color: bill.status == BillStatus.overdue
-                    ? AppColors.error
+                color: status == BillStatus.overdue
+                    ? Colors.red
                     : theme.colorScheme.onSurfaceVariant,
               ),
             ],

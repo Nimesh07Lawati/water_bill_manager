@@ -238,9 +238,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                     child: StatCard(
                       icon: Icons.pending_actions_rounded,
                       label: s.pending,
-                      value: _fmt(
-                        counts == null ? null : counts.unpaid + counts.overdue,
-                      ),
+                      value: _fmt(counts?.outstanding),
                       total: _fmt(counts?.total),
                       color: AppColors.warning,
                     ),
@@ -380,9 +378,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      s.leftCount(
-                        counts == null ? 0 : counts.unpaid + counts.overdue,
-                      ),
+                      s.leftCount(counts?.outstanding ?? 0),
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: AppColors.warning,
                         fontWeight: FontWeight.w600,

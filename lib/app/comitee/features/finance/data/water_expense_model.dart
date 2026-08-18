@@ -14,17 +14,14 @@ class WaterExpenseModel {
 
   factory WaterExpenseModel.fromJson(Map<String, dynamic> json) {
     return WaterExpenseModel(
-      id: json['id'] as String,
-      expensesNo: json['expensesNo'] as String,
-      expensesDate: json['expensesDate'] as String,
-      category: json['expensesCategory'] as String,
-      amount: (json['amount'] as num).toDouble(),
-      paymentMethod: json['paymentMethods'] as int,
-      vendorName:
-          json['venderName'] as String? ?? '', // note: API spells it "vender"
-      description:
-          json['descriptions'] as String? ??
-          '', // note: plural, unlike income's "description"
+      id: json['id'] as String? ?? '',
+      expensesNo: json['expensesNo'] as String? ?? '',
+      expensesDate: json['expenseDate'] as String? ?? '', // was "expensesDate"
+      category: json['expensesCategory'] as String? ?? '',
+      amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      paymentMethod: json['paymentMethod'] as int? ?? 0, // was "paymentMethods"
+      vendorName: json['venderName'] as String? ?? '',
+      description: json['description'] as String? ?? '', // was "descriptions"
     );
   }
 

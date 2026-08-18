@@ -1,6 +1,6 @@
 // lib/features/finance/model/water_receipt_model.dart
 
-import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
+import '../../../../app_core/constants/enums/bill_status.dart';
 
 class WaterReceiptModel {
   const WaterReceiptModel({
