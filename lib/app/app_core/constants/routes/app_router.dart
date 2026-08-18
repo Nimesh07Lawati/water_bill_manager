@@ -40,10 +40,9 @@ class AppRouter {
       ),
 
       GoRoute(
-        // 👈moved outside ShellRoute
-        path: AppRoutes.adminAddWaterPayment,
+        path: AppRoutes.employeeAddWaterPayment,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, _) => const AdminAddWaterPaymentPage(),
+        builder: (_, _) => const EmployeeAddWaterPayemntPage(),
       ),
       GoRoute(
         // 👈moved outside ShellRoute
@@ -59,9 +58,9 @@ class AppRouter {
       ),
       GoRoute(
         // 👈moved outside ShellRoute
-        path: AppRoutes.adminAddWaterReceipt,
+        path: AppRoutes.employeeAddWaterReceipt,
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, _) => const AdminAddWaterReceiptPage(),
+        builder: (_, _) => const EmployeeAddWaterReceiptPage(),
       ),
       GoRoute(
         path: AppRoutes.adminBillHistory,

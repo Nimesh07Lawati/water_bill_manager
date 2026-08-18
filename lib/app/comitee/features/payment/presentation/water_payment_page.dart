@@ -80,7 +80,7 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
   ) async {
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => AdminAddWaterReceiptPage(initialPayment: payment),
+        builder: (_) => EmployeeAddWaterReceiptPage(initialPayment: payment),
       ),
     );
     if (added == true && mounted) {

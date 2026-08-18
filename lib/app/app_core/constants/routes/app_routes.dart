@@ -18,6 +18,8 @@ abstract class AppRoutes {
   static const employeeAddHousehold = '/employee/addHousehold';
   static const employeeViewHousehold = '/employee/viewHousehold';
   static const employeeMeterReadingList = '/employee/consumerMeterReadingList';
+  static const employeeAddWaterPayment = '/employee/add-water-payment';
+  static const employeeAddWaterReceipt = '/employee/add-water-receipt';
 
   // comitee shell
   static const adminShell = '/admin';
@@ -30,8 +32,7 @@ abstract class AppRoutes {
   static const adminBillHistory = '/admin/bill-history';
   static const adminAddStaff = '/admin/add-staff';
   static const adminStaffList = '/admin/staff-list';
-  static const adminAddWaterPayment = '/admin/add-water-payment';
-  static const adminAddWaterReceipt = '/admin/add-water-receipt';
+
   static const adminWaterBilling = '/admin/water-billing';
   static const adminWaterReceipt = '/admin/water-receipt';
   static const adminWaterPayment = '/admin/water-payment';

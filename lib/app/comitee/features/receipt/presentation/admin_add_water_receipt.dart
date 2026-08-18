@@ -8,20 +8,20 @@ import 'package:water_bill_manager/app/comitee/features/payment/model/water_paym
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_repo.dart';
 
-class AdminAddWaterReceiptPage extends ConsumerStatefulWidget {
-  const AdminAddWaterReceiptPage({super.key, this.initialPayment});
+class EmployeeAddWaterReceiptPage extends ConsumerStatefulWidget {
+  const EmployeeAddWaterReceiptPage({super.key, this.initialPayment});
 
   /// Pre-selected payment when navigating here from a specific payment tile
   /// (e.g. the "Add Receipt" button on the water payments list).
   final WaterPaymentModel? initialPayment;
 
   @override
-  ConsumerState<AdminAddWaterReceiptPage> createState() =>
-      _AdminAddWaterReceiptPageState();
+  ConsumerState<EmployeeAddWaterReceiptPage> createState() =>
+      _EmployeeAddWaterReceiptPageState();
 }
 
-class _AdminAddWaterReceiptPageState
-    extends ConsumerState<AdminAddWaterReceiptPage> {
+class _EmployeeAddWaterReceiptPageState
+    extends ConsumerState<EmployeeAddWaterReceiptPage> {
   DateTime _receiptDate = DateTime.now();
   PaymentMethod _method = PaymentMethod.cash;
 

@@ -264,7 +264,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                     label: 'Add Payment',
                     color: AppColors.success,
                     onTap: () {
-                      context.push(AppRoutes.adminAddWaterPayment);
+                      context.push(AppRoutes.employeeAddWaterPayment);
                     },
                   ),
                   QuickActionItem(
@@ -272,7 +272,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                     label: 'Add Receipt',
                     color: theme.colorScheme.secondary,
                     onTap: () {
-                      context.push(AppRoutes.adminAddWaterReceipt);
+                      context.push(AppRoutes.employeeAddWaterReceipt);
                     },
                   ),
                   QuickActionItem(
