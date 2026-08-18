@@ -9,7 +9,7 @@ import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
-import 'package:water_bill_manager/app/comitee/features/receipt/presentation/admin_add_water_receipt.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/presentation/employee_add_water_receipt.dart';
 
 class WaterPaymentPage extends ConsumerStatefulWidget {
   const WaterPaymentPage({super.key});
