@@ -64,6 +64,12 @@ class AppRouter {
         builder: (_, _) => const EmployeeAddWaterReceiptPage(),
       ),
       GoRoute(
+        // 👈moved outside ShellRoute
+        path: AppRoutes.employeeWaterReceipt,
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const WaterReceiptPage(),
+      ),
+      GoRoute(
         path: AppRoutes.employeeActivityList,
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const EmployeeActivityListPage(),
@@ -80,12 +86,7 @@ class AppRouter {
             _rootNavigatorKey, // ← this is the key, keeps it outside the shell
         builder: (_, _) => const AddStaffScreen(),
       ),
-      GoRoute(
-        path: AppRoutes.adminWaterReceipt,
-        parentNavigatorKey:
-            _rootNavigatorKey, // ← this is the key, keeps it outside the shell
-        builder: (_, _) => const WaterReceiptPage(),
-      ),
+
       GoRoute(
         path: AppRoutes.adminStaffList,
         parentNavigatorKey:
