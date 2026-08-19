@@ -110,7 +110,15 @@ class WaterBillingPage extends ConsumerWidget {
               pw.Align(
                 alignment: pw.Alignment.centerRight,
                 child: pw.Text(
-                  'Total Amount: Rs. ${bill.dueAmount.toStringAsFixed(0)}',
+                  'Total Amount: Rs. ${bill.totalAmount.toStringAsFixed(0)}',
+                  style: const pw.TextStyle(fontSize: 11),
+                ),
+              ),
+              pw.SizedBox(height: 4),
+              pw.Align(
+                alignment: pw.Alignment.centerRight,
+                child: pw.Text(
+                  'Amount Due: Rs. ${bill.outstandingAmount.toStringAsFixed(0)}',
                   style: pw.TextStyle(
                     fontSize: 14,
                     fontWeight: pw.FontWeight.bold,
@@ -262,14 +270,19 @@ class _BillTile extends StatelessWidget {
                 'Consumption',
                 '${bill.consumption.toStringAsFixed(0)} kL',
               ),
+              // inside _BillTile.build(), replace the final _row(...) entry:
               _row(
                 theme,
                 'Total Amount',
-                // NOTE: model has no separate totalAmount field — using
-                // dueAmount here. Swap to bill.totalAmount if your model
-                // actually has that field.
-                'Rs. ${bill.dueAmount.toStringAsFixed(0)}',
-                valueColor: status.color,
+                'Rs. ${bill.totalAmount.toStringAsFixed(0)}',
+              ),
+              _row(
+                theme,
+                'Amount Due',
+                'Rs. ${bill.outstandingAmount.toStringAsFixed(0)}',
+                valueColor: bill.outstandingAmount > 0
+                    ? status.color
+                    : Colors.green,
                 bold: true,
                 isLast: true,
               ),
