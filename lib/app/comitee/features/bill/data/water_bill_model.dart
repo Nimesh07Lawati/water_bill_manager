@@ -16,6 +16,8 @@ class WaterBillingModel {
     required this.previousReading,
     required this.currentReading,
     required this.consumption,
+    required this.totalAmount,
+    required this.outstandingAmount,
     required this.penaltyAmount,
     required this.discountAmount,
     required this.dueAmount,
@@ -40,12 +42,15 @@ class WaterBillingModel {
       previousReading: (json['previousReading'] as num?)?.toDouble() ?? 0,
       currentReading: (json['currentReading'] as num?)?.toDouble() ?? 0,
       consumption: (json['consumption'] as num?)?.toDouble() ?? 0,
-      // NOTE: the FilterWaterBilling list endpoint doesn't return these
-      // three fields at all (confirmed from the raw response) — they
-      // default to 0 here rather than throwing. If a due amount is
-      // needed on this list screen, that likely has to come from a
-      // different endpoint (e.g. the due reports API) rather than this
-      // one, since it's simply not part of this payload.
+      // These two ARE returned by FilterWaterBilling — this is the
+      // amount to use for display on this list screen.
+      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0,
+      outstandingAmount: (json['outstandingAmount'] as num?)?.toDouble() ?? 0,
+      // NOTE: penaltyAmount/discountAmount/dueAmount are NOT part of
+      // the FilterWaterBilling list payload (confirmed from the raw
+      // response) — they default to 0 here rather than throwing. If
+      // these are needed on this screen, they'll have to come from a
+      // different endpoint (e.g. a due-reports/detail API).
       penaltyAmount: (json['penaltyAmount'] as num?)?.toDouble() ?? 0,
       discountAmount: (json['discountAmount'] as num?)?.toDouble() ?? 0,
       dueAmount: (json['dueAmount'] as num?)?.toDouble() ?? 0,
@@ -65,6 +70,8 @@ class WaterBillingModel {
   final double previousReading;
   final double currentReading;
   final double consumption;
+  final double totalAmount;
+  final double outstandingAmount;
   final double penaltyAmount;
   final double discountAmount;
   final double dueAmount;

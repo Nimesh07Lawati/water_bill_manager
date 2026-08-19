@@ -9,7 +9,8 @@ import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
-import 'package:water_bill_manager/app/comitee/features/receipt/presentation/employee_add_water_receipt.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart';
+import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_repo.dart';
 
 class WaterPaymentPage extends ConsumerStatefulWidget {
   const WaterPaymentPage({super.key});
@@ -19,6 +20,10 @@ class WaterPaymentPage extends ConsumerStatefulWidget {
 }
 
 class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
+  // Tracks which payment's print is in flight, so only that tile shows a
+  // spinner instead of blocking the whole screen.
+  String? _printingPaymentId;
+
   @override
   void initState() {
     super.initState();
@@ -57,12 +62,14 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   itemCount: page.items.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) => _PaymentTile(
-                    payment: page.items[index],
-                    onAddReceipt: () =>
-                        _navigateToAddReceipt(context, page.items[index]),
-                    onPrint: () => _handlePrint(context, page.items[index]),
-                  ),
+                  itemBuilder: (context, index) {
+                    final payment = page.items[index];
+                    return _PaymentTile(
+                      payment: payment,
+                      isPrinting: _printingPaymentId == payment.id,
+                      onPrint: () => _handlePrint(context, payment),
+                    );
+                  },
                 ),
         ),
       ),
@@ -74,85 +81,127 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
     return 'Something went wrong. Please try again.';
   }
 
-  Future<void> _navigateToAddReceipt(
-    BuildContext context,
-    WaterPaymentModel payment,
-  ) async {
-    final added = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => EmployeeAddWaterReceiptPage(initialPayment: payment),
-      ),
-    );
-    if (added == true && mounted) {
-      ref.read(waterPaymentNotifierProvider.notifier).refresh();
-    }
-  }
-
   Future<void> _handlePrint(
     BuildContext context,
     WaterPaymentModel payment,
   ) async {
-    try {
-      final pdf = pw.Document();
-      pdf.addPage(
-        pw.Page(
-          pageFormat: PdfPageFormat.a5,
-          build: (context) => pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.start,
-            children: [
-              pw.Center(
-                child: pw.Text(
-                  'Jalakanya Khaneypani',
-                  style: pw.TextStyle(
-                    fontSize: 18,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ),
-              pw.Center(
-                child: pw.Text(
-                  'Water Payment Receipt',
-                  style: const pw.TextStyle(fontSize: 11),
-                ),
-              ),
-              pw.SizedBox(height: 20),
-              pw.Divider(),
-              _pdfRow('Consumer Name', payment.consumerName),
-              _pdfRow('Payment Number', payment.paymentNumber),
-              _pdfRow('Payment Date', payment.paymentDate),
-              pw.Divider(),
-              pw.SizedBox(height: 12),
-              pw.Align(
-                alignment: pw.Alignment.centerRight,
-                child: pw.Text(
-                  'Amount Paid: Rs. ${payment.paidAmount.toStringAsFixed(0)}',
-                  style: pw.TextStyle(
-                    fontSize: 14,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+    setState(() => _printingPaymentId = payment.id);
 
-      await Printing.layoutPdf(
-        onLayout: (_) async => pdf.save(),
-        name: 'receipt_${payment.paymentNumber}.pdf',
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      SnackbarService.showTop(
-        context,
-        'Could not generate the receipt PDF',
-        icon: Icons.error_outline_rounded,
-        backgroundColor: Colors.red.shade600,
-      );
-    }
+    final repo = ref.read(waterReceiptRepositoryProvider);
+    final result = await repo.addWaterReceipt(
+      AddWaterReceiptRequest(waterPaymentId: payment.id),
+    );
+
+    if (!mounted) return;
+    setState(() => _printingPaymentId = null);
+
+    await result.match(
+      (failure) {
+        if (!context.mounted) return;
+        SnackbarService.showTop(
+          context,
+          failure.message,
+          icon: Icons.error_outline_rounded,
+          backgroundColor: Colors.red.shade600,
+        );
+      },
+      (detail) async {
+        try {
+          final pdf = pw.Document();
+          pdf.addPage(
+            pw.Page(
+              pageFormat: PdfPageFormat.a5,
+              build: (context) => pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Center(
+                    child: pw.Text(
+                      'Jalakanya Khaneypani',
+                      style: pw.TextStyle(
+                        fontSize: 18,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  pw.Center(
+                    child: pw.Text(
+                      'Water Payment Receipt',
+                      style: const pw.TextStyle(fontSize: 11),
+                    ),
+                  ),
+                  pw.SizedBox(height: 20),
+                  pw.Divider(),
+                  _pdfRow('Consumer Name', detail.consumerName),
+                  _pdfRow('Consumer Id', detail.consumerId),
+                  _pdfRow('Address', detail.address),
+                  _pdfRow('Contact Number', detail.contactNumber),
+                  _pdfRow('Bill Number', detail.billNumber),
+                  _pdfRow('Bill Date', detail.billDate),
+                  _pdfRow('Status', detail.billStatus.label),
+                  pw.SizedBox(height: 8),
+                  _pdfRow(
+                    'Previous Reading',
+                    detail.previousReading.toStringAsFixed(0),
+                  ),
+                  _pdfRow(
+                    'Current Reading',
+                    detail.currentReading.toStringAsFixed(0),
+                  ),
+                  _pdfRow(
+                    'Consumption',
+                    '${detail.consumption.toStringAsFixed(0)} kL',
+                  ),
+                  pw.Divider(),
+                  pw.SizedBox(height: 12),
+                  pw.Align(
+                    alignment: pw.Alignment.centerRight,
+                    child: pw.Text(
+                      'Total Amount: Rs. ${detail.totalAmount.toStringAsFixed(0)}',
+                      style: const pw.TextStyle(fontSize: 11),
+                    ),
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Align(
+                    alignment: pw.Alignment.centerRight,
+                    child: pw.Text(
+                      'Amount Paid: Rs. ${detail.paidAmount.toStringAsFixed(0)}',
+                      style: pw.TextStyle(
+                        fontSize: 14,
+                        fontWeight: pw.FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  pw.SizedBox(height: 4),
+                  pw.Align(
+                    alignment: pw.Alignment.centerRight,
+                    child: pw.Text(
+                      'Outstanding: Rs. ${detail.outstandingAmount.toStringAsFixed(0)}',
+                      style: const pw.TextStyle(fontSize: 11),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          await Printing.layoutPdf(
+            onLayout: (_) async => pdf.save(),
+            name: 'receipt_${detail.billNumber}.pdf',
+          );
+        } catch (e) {
+          if (!context.mounted) return;
+          SnackbarService.showTop(
+            context,
+            'Could not generate the receipt PDF',
+            icon: Icons.error_outline_rounded,
+            backgroundColor: Colors.red.shade600,
+          );
+        }
+      },
+    );
   }
 
-  pw.Widget _pdfRow(String label, String value) {
+  static pw.Widget _pdfRow(String label, String value) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 4),
       child: pw.Row(
@@ -171,18 +220,16 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
 
 // ── Payment tile ──────────────────────────────────────────────────────────────
 
-// ── Payment tile ──────────────────────────────────────────────────────────────
-
 class _PaymentTile extends StatelessWidget {
   const _PaymentTile({
     required this.payment,
-    required this.onAddReceipt,
     required this.onPrint,
+    this.isPrinting = false,
   });
 
   final WaterPaymentModel payment;
-  final VoidCallback onAddReceipt;
   final VoidCallback onPrint;
+  final bool isPrinting;
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +246,7 @@ class _PaymentTile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // ── Header: logo | centered title | print & add-receipt icons ──
+          // ── Header: logo | centered title | print icon ─────────────────
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -230,29 +277,21 @@ class _PaymentTile extends StatelessWidget {
                 ),
               ),
               SizedBox(
-                width: 32,
-                height: 32,
-                child: IconButton(
-                  onPressed: onPrint,
-                  icon: const Icon(Icons.print_outlined),
-                  iconSize: 18,
-                  padding: EdgeInsets.zero,
-                  color: theme.colorScheme.primary,
-                  tooltip: 'Print receipt',
-                ),
-              ),
-              const SizedBox(width: 4),
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: IconButton(
-                  onPressed: onAddReceipt,
-                  icon: const Icon(Icons.receipt_long_rounded),
-                  iconSize: 18,
-                  padding: EdgeInsets.zero,
-                  color: theme.colorScheme.primary,
-                  tooltip: 'Add water receipt',
-                ),
+                width: 36,
+                height: 36,
+                child: isPrinting
+                    ? const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : IconButton(
+                        onPressed: onPrint,
+                        icon: const Icon(Icons.print_outlined),
+                        iconSize: 20,
+                        padding: EdgeInsets.zero,
+                        color: theme.colorScheme.primary,
+                        tooltip: 'Print receipt',
+                      ),
               ),
             ],
           ),
@@ -341,6 +380,7 @@ class _PaymentTile extends StatelessWidget {
     );
   }
 }
+
 // ── Empty state ───────────────────────────────────────────────────────────────
 
 class _EmptyView extends StatelessWidget {

@@ -273,10 +273,10 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
                   ),
                   QuickActionItem(
                     icon: Icons.receipt_long_rounded,
-                    label: 'Add Receipt',
+                    label: 'View Receipt',
                     color: theme.colorScheme.secondary,
                     onTap: () {
-                      context.push(AppRoutes.employeeAddWaterReceipt);
+                      context.push(AppRoutes.employeeWaterReceipt);
                     },
                   ),
                   QuickActionItem(

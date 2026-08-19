@@ -13,7 +13,9 @@ abstract class WaterReceiptRepository {
   Future<Either<Failure, PaginatedResult<WaterReceiptModel>>>
   getWaterReceipts();
 
-  Future<Either<Failure, bool>> addWaterReceipt(AddWaterReceiptRequest request);
+  Future<Either<Failure, WaterReceiptDetailModel>> addWaterReceipt(
+    AddWaterReceiptRequest request,
+  );
 }
 
 final waterReceiptRepositoryProvider = Provider<WaterReceiptRepository>((ref) {
@@ -38,13 +40,15 @@ class WaterReceiptRepositoryImpl implements WaterReceiptRepository {
   }
 
   @override
-  Future<Either<Failure, bool>> addWaterReceipt(
+  Future<Either<Failure, WaterReceiptDetailModel>> addWaterReceipt(
     AddWaterReceiptRequest request,
   ) {
-    return _apiClient.post<bool>(
+    return _apiClient.post<WaterReceiptDetailModel>(
       ApiConstants.addWaterReceipt,
       data: request.toJson(),
-      parser: (data) => true,
+      parser: (data) => WaterReceiptDetailModel.fromJson(
+        (data as JsonMap)['Data'] as JsonMap,
+      ),
     );
   }
 }
