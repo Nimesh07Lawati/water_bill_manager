@@ -1,5 +1,5 @@
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/staff_model.dart';
-import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/presentation/providers/staff_list_provider.dart'; // update path
+import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/presentation/providers/staff_list_provider.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 
 class StaffListScreen extends ConsumerStatefulWidget {
@@ -43,9 +43,11 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final staffListAsync = ref.watch(staffListProvider);
 
     return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(title: const Text('Staff'), elevation: 0),
 
       body: staffListAsync.when(
@@ -89,6 +91,8 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
   }
 }
 
+// ── Staff card ────────────────────────────────────────────────────────────────
+
 class _StaffCard extends StatelessWidget {
   const _StaffCard({required this.staff});
 
@@ -104,70 +108,174 @@ class _StaffCard extends StatelessWidget {
         color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.12),
+          color: theme.colorScheme.outline.withValues(alpha: 0.15),
         ),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              staff.isMale ? Icons.person_rounded : Icons.person_2_rounded,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  staff.fullName,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          // ── Header: avatar | name + code | gender badge ────────────────
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  staff.employeeCode,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Row(
+                child: staff.imgUrl.isNotEmpty
+                    ? ClipOval(
+                        child: Image.network(
+                          staff.imgUrl,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Icon(
+                            staff.isMale
+                                ? Icons.person_rounded
+                                : Icons.person_2_rounded,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      )
+                    : Icon(
+                        staff.isMale
+                            ? Icons.person_rounded
+                            : Icons.person_2_rounded,
+                        color: theme.colorScheme.primary,
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(
-                      Icons.phone_rounded,
-                      size: 13,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 4),
                     Text(
-                      staff.contactNumber,
+                      staff.fullName,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      staff.employeeCode,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      staff.isMale ? Icons.male_rounded : Icons.female_rounded,
+                      size: 14,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      staff.isMale ? 'Male' : 'Female',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Icon(Icons.chevron_right_rounded, color: theme.colorScheme.outline),
+          const SizedBox(height: 12),
+          Divider(
+            height: 1,
+            color: theme.colorScheme.outline.withValues(alpha: 0.1),
+          ),
+          const SizedBox(height: 12),
+
+          // ── Fields — table format, matching bill/payment/receipt tiles ──
+          Table(
+            columnWidths: const {
+              0: FlexColumnWidth(1),
+              1: FlexColumnWidth(1.4),
+            },
+            children: [
+              _row(theme, 'Contact', staff.contactNumber),
+              if (staff.email.isNotEmpty) _row(theme, 'Email', staff.email),
+              if (staff.address.isNotEmpty)
+                _row(theme, 'Address', staff.address),
+              if (staff.dob.isNotEmpty) _row(theme, 'Date of Birth', staff.dob),
+              _row(
+                theme,
+                'Joined',
+                staff.joiningDate.isNotEmpty ? staff.joiningDate : '—',
+                isLast: true,
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
+
+  TableRow _row(
+    ThemeData theme,
+    String label,
+    String value, {
+    bool isLast = false,
+  }) {
+    return TableRow(
+      decoration: isLast
+          ? null
+          : BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.08),
+                ),
+              ),
+            ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
+
+// ── Empty state ───────────────────────────────────────────────────────────────
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.onAdd});
@@ -215,6 +323,8 @@ class _EmptyState extends StatelessWidget {
     );
   }
 }
+
+// ── Error state ───────────────────────────────────────────────────────────────
 
 class _ErrorState extends StatelessWidget {
   const _ErrorState({required this.message, required this.onRetry});
