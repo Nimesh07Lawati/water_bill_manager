@@ -19,7 +19,6 @@ abstract class AppRoutes {
   static const employeeViewHousehold = '/employee/viewHousehold';
   static const employeeMeterReadingList = '/employee/consumerMeterReadingList';
   static const employeeAddWaterPayment = '/employee/add-water-payment';
-  static const employeeAddWaterReceipt = '/employee/add-water-receipt';
   static const employeeWaterReceipt = '/employee/view-water-receipt';
   static const employeeActivityList = '/employee/activity-list';
 

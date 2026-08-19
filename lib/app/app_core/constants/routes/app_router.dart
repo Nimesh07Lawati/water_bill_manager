@@ -57,12 +57,7 @@ class AppRouter {
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const AdminAddWaterExpensePage(),
       ),
-      GoRoute(
-        // 👈moved outside ShellRoute
-        path: AppRoutes.employeeAddWaterReceipt,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (_, _) => const EmployeeAddWaterReceiptPage(),
-      ),
+
       GoRoute(
         // 👈moved outside ShellRoute
         path: AppRoutes.employeeWaterReceipt,

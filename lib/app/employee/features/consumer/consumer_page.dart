@@ -203,14 +203,6 @@ class _ConsumerCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(
-                  width: 36,
-                  height: 36,
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 12),

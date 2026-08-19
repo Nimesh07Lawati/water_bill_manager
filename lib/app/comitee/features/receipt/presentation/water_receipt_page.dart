@@ -67,7 +67,7 @@ class _WaterReceiptPageState extends ConsumerState<WaterReceiptPage> {
   }
 }
 
-// ── Receipt tile ──────────────────────────────────────────────────────────────
+// ── Receipt tile ─────────────────────────────────────────────────────────────
 
 class _ReceiptTile extends StatelessWidget {
   const _ReceiptTile({required this.receipt});
@@ -114,72 +114,135 @@ class _ReceiptTile extends StatelessWidget {
           color: theme.colorScheme.outline.withValues(alpha: 0.15),
         ),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.purple.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: Colors.purple, size: 22),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  receipt.receiptNo,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
+          // ── Header: icon | centered title | method chip ────────────────
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: Colors.purple.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: Colors.purple, size: 20),
+              ),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    'Jalakanya Khaneypani',
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
-
-                const SizedBox(height: 2),
-                Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_today_rounded,
-                      size: 11,
-                      color: theme.colorScheme.onSurfaceVariant.withValues(
-                        alpha: 0.7,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      receipt.receiptDate,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant.withValues(
-                          alpha: 0.7,
-                        ),
-                      ),
-                    ),
-                  ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
                 ),
-              ],
-            ),
+                decoration: BoxDecoration(
+                  color: Colors.purple.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  _methodLabel(method),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: Colors.purple.shade700,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.purple.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
+          const SizedBox(height: 6),
+
+          // ── Receipt date — below the header, matching bill/payment tiles
+          Align(
+            alignment: Alignment.center,
             child: Text(
-              _methodLabel(method),
+              receipt.receiptDate,
               style: theme.textTheme.labelSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: Colors.purple.shade700,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          Divider(
+            height: 1,
+            color: theme.colorScheme.outline.withValues(alpha: 0.1),
+          ),
+          const SizedBox(height: 12),
+
+          // ── Fields — table format ────────────────────────────────────
+          Table(
+            columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(1)},
+            children: [
+              _row(theme, 'Receipt Number', receipt.receiptNo),
+              _row(theme, 'Payment Number', receipt.paymentNumber),
+              _row(
+                theme,
+                'Amount Paid',
+                'Rs. ${receipt.paidAmount.toStringAsFixed(0)}',
+                valueColor: Colors.purple.shade700,
+                bold: true,
+                isLast: true,
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  TableRow _row(
+    ThemeData theme,
+    String label,
+    String value, {
+    Color? valueColor,
+    bool bold = false,
+    bool isLast = false,
+  }) {
+    return TableRow(
+      decoration: isLast
+          ? null
+          : BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.08),
+                ),
+              ),
+            ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+              color: valueColor,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
