@@ -16,6 +16,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
 
   bool _obscurePassword = true;
   bool _isLoading = false;
+  bool _rememberMe = false;
   String? _emailError;
   String? _passwordError;
 
@@ -50,6 +51,8 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
         .login(
           email: _emailController.text.trim(),
           password: _passwordController.text,
+          // TODO: pass _rememberMe through to your auth layer if it should
+          // affect token persistence (e.g. persist refresh token vs session-only).
         );
 
     if (!mounted) return;
@@ -186,33 +189,29 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                       children: [
                         AppInput(
                           label: 'Email address',
-                          hintText: 'you@example.com',
+                          floatingLabel: true,
+
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
                           errorText: _emailError,
-                          labelStyle: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: theme.colorScheme.primary,
-                          ),
+                          prefixIcon: const Icon(Icons.mail_outline_rounded),
                           onChanged: (_) {
                             if (_emailError != null) {
                               setState(() => _emailError = null);
                             }
                           },
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 18),
                         AppInput(
                           label: 'Password',
-                          hintText: '••••••••',
+
+                          floatingLabel: true,
                           controller: _passwordController,
                           obscureText: _obscurePassword,
                           textInputAction: TextInputAction.done,
                           errorText: _passwordError,
-                          labelStyle: theme.textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w500,
-                            color: theme.colorScheme.primary,
-                          ),
+                          prefixIcon: const Icon(Icons.lock_outline_rounded),
                           onChanged: (_) {
                             if (_passwordError != null) {
                               setState(() => _passwordError = null);
@@ -233,26 +232,63 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () {
-                              // TODO: navigate to forgot password
-                            },
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            child: Text(
-                              'Forgot password?',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w600,
+                        const SizedBox(height: 14),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            GestureDetector(
+                              onTap: () =>
+                                  setState(() => _rememberMe = !_rememberMe),
+                              behavior: HitTestBehavior.opaque,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: Checkbox(
+                                      value: _rememberMe,
+                                      onChanged: (val) => setState(
+                                        () => _rememberMe = val ?? false,
+                                      ),
+                                      activeColor: theme.colorScheme.primary,
+                                      visualDensity: VisualDensity.compact,
+                                      materialTapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'Remember me',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.textTheme.bodySmall?.color
+                                          ?.withValues(alpha: 0.7),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
+                            TextButton(
+                              onPressed: () {
+                                // TODO: navigate to forgot password
+                              },
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                'Forgot password?',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 24),
                         SizedBox(

@@ -6,6 +6,7 @@ class AppInput extends StatelessWidget {
   final String? hintText;
   final TextEditingController? controller;
   final bool obscureText;
+  final Widget? prefixIcon;
   final Widget? suffixIcon;
   final String? errorText;
   final TextInputType? keyboardType;
@@ -23,6 +24,7 @@ class AppInput extends StatelessWidget {
   final bool autocorrect;
   final bool enableSuggestions;
   final TextCapitalization textCapitalization;
+  final bool floatingLabel;
 
   const AppInput({
     super.key,
@@ -30,6 +32,7 @@ class AppInput extends StatelessWidget {
     this.hintText,
     this.controller,
     this.obscureText = false,
+    this.prefixIcon,
     this.suffixIcon,
     this.errorText,
     this.keyboardType,
@@ -47,6 +50,7 @@ class AppInput extends StatelessWidget {
     this.autocorrect = false,
     this.enableSuggestions = true,
     this.textCapitalization = TextCapitalization.none,
+    this.floatingLabel = false,
   });
 
   @override
@@ -55,16 +59,24 @@ class AppInput extends StatelessWidget {
     final hasError = errorText != null && errorText!.isNotEmpty;
     final borderRadius = BorderRadius.circular(24);
 
+    // The color the input field itself uses for its border/outline.
+    // Non-floating labels reuse this so the label matches the field styling.
+    final fieldColor = hasError
+        ? theme.colorScheme.error
+        : theme.colorScheme.outline;
+
     final defaultLabelStyle = theme.textTheme.labelMedium?.copyWith(
-      fontWeight: FontWeight.w400,
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+      fontWeight: FontWeight.w500,
+      color: fieldColor,
     );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: labelStyle ?? defaultLabelStyle),
-        const SizedBox(height: 8),
+        if (!floatingLabel) ...[
+          Text(label, style: labelStyle ?? defaultLabelStyle),
+          const SizedBox(height: 8),
+        ],
         GestureDetector(
           onTap: readOnly ? onTap : null,
           child: AbsorbPointer(
@@ -91,11 +103,35 @@ class AppInput extends StatelessWidget {
                 letterSpacing: letterSpacing,
               ),
               decoration: InputDecoration(
-                hintText: hintText,
+                label: floatingLabel ? Text(label) : null,
+                labelStyle: floatingLabel
+                    ? (labelStyle ?? defaultLabelStyle)
+                    : null,
+                floatingLabelStyle: floatingLabel
+                    ? (labelStyle ?? defaultLabelStyle)?.copyWith(
+                        color: hasError
+                            ? theme.colorScheme.error
+                            : theme.colorScheme.primary,
+                      )
+                    : null,
+                hintText: floatingLabel ? null : hintText,
                 hintStyle: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                 ),
                 counterText: maxLength != null ? '' : null,
+                prefixIcon: prefixIcon != null
+                    ? IconTheme(
+                        data: IconThemeData(
+                          color: hasError
+                              ? theme.colorScheme.error
+                              : theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.45,
+                                ),
+                          size: 20,
+                        ),
+                        child: prefixIcon!,
+                      )
+                    : null,
                 suffixIcon: suffixIcon,
                 filled: true,
                 fillColor: hasError
