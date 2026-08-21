@@ -23,10 +23,18 @@ class WaterBillingPage extends ConsumerWidget {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: const Text('Water Billing'),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
+        title: Text(
+          'Water Billing',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        centerTitle: false,
       ),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -270,7 +278,6 @@ class _BillTile extends StatelessWidget {
                 'Consumption',
                 '${bill.consumption.toStringAsFixed(0)} kL',
               ),
-              // inside _BillTile.build(), replace the final _row(...) entry:
               _row(
                 theme,
                 'Total Amount',
