@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-class AppInput extends StatelessWidget {
+class AppInput extends StatefulWidget {
   final String label;
   final String? hintText;
   final TextEditingController? controller;
@@ -54,10 +54,58 @@ class AppInput extends StatelessWidget {
   });
 
   @override
+  State<AppInput> createState() => _AppInputState();
+}
+
+class _AppInputState extends State<AppInput> {
+  FocusNode? _internalFocusNode;
+  bool _isFocused = false;
+
+  FocusNode get _focusNode => widget.focusNode ?? _internalFocusNode!;
+
+  @override
+  void initState() {
+    super.initState();
+    // Only create our own FocusNode if the caller didn't pass one.
+    if (widget.focusNode == null) {
+      _internalFocusNode = FocusNode();
+    }
+    _focusNode.addListener(_handleFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      // Swap listeners if the caller starts/stops passing their own node.
+      (oldWidget.focusNode ?? _internalFocusNode)?.removeListener(
+        _handleFocusChange,
+      );
+      if (widget.focusNode == null && _internalFocusNode == null) {
+        _internalFocusNode = FocusNode();
+      }
+      _focusNode.addListener(_handleFocusChange);
+    }
+  }
+
+  void _handleFocusChange() {
+    if (_isFocused != _focusNode.hasFocus) {
+      setState(() => _isFocused = _focusNode.hasFocus);
+    }
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_handleFocusChange);
+    _internalFocusNode?.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasError = errorText != null && errorText!.isNotEmpty;
-    final borderRadius = BorderRadius.circular(24);
+    final hasError = widget.errorText != null && widget.errorText!.isNotEmpty;
+    final borderRadius = BorderRadius.circular(18);
 
     // The color the input field itself uses for its border/outline.
     // Non-floating labels reuse this so the label matches the field styling.
@@ -70,89 +118,88 @@ class AppInput extends StatelessWidget {
       color: fieldColor,
     );
 
+    // Icon follows the same state as the border: error > focused > default.
+    final iconColor = hasError
+        ? theme.colorScheme.error
+        : _isFocused
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurface.withValues(alpha: 0.45);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!floatingLabel) ...[
-          Text(label, style: labelStyle ?? defaultLabelStyle),
+        if (!widget.floatingLabel) ...[
+          Text(widget.label, style: widget.labelStyle ?? defaultLabelStyle),
           const SizedBox(height: 8),
         ],
         GestureDetector(
-          onTap: readOnly ? onTap : null,
+          onTap: widget.readOnly ? widget.onTap : null,
           child: AbsorbPointer(
-            absorbing: readOnly && onTap != null,
+            absorbing: widget.readOnly && widget.onTap != null,
             child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              onEditingComplete: onEditingComplete,
-              textCapitalization: textCapitalization,
+              controller: widget.controller,
+              focusNode: _focusNode,
+              onEditingComplete: widget.onEditingComplete,
+              textCapitalization: widget.textCapitalization,
               onTapOutside: (_) =>
                   FocusManager.instance.primaryFocus?.unfocus(),
-              obscureText: obscureText,
-              keyboardType: keyboardType,
-              textInputAction: textInputAction,
-              onChanged: onChanged,
-              readOnly: readOnly,
-              maxLines: maxLines,
-              maxLength: maxLength,
-              inputFormatters: inputFormatters,
-              autocorrect: autocorrect,
-              enableSuggestions: enableSuggestions,
+              obscureText: widget.obscureText,
+              keyboardType: widget.keyboardType,
+              textInputAction: widget.textInputAction,
+              onChanged: widget.onChanged,
+              readOnly: widget.readOnly,
+              maxLines: widget.maxLines,
+              maxLength: widget.maxLength,
+              inputFormatters: widget.inputFormatters,
+              autocorrect: widget.autocorrect,
+              enableSuggestions: widget.enableSuggestions,
+              cursorColor: theme.colorScheme.primary,
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurface,
-                letterSpacing: letterSpacing,
+                letterSpacing: widget.letterSpacing,
               ),
               decoration: InputDecoration(
-                label: floatingLabel ? Text(label) : null,
-                labelStyle: floatingLabel
-                    ? (labelStyle ?? defaultLabelStyle)
+                label: widget.floatingLabel ? Text(widget.label) : null,
+                labelStyle: widget.floatingLabel
+                    ? (widget.labelStyle ?? defaultLabelStyle)
                     : null,
-                floatingLabelStyle: floatingLabel
-                    ? (labelStyle ?? defaultLabelStyle)?.copyWith(
+                floatingLabelStyle: widget.floatingLabel
+                    ? (widget.labelStyle ?? defaultLabelStyle)?.copyWith(
                         color: hasError
                             ? theme.colorScheme.error
                             : theme.colorScheme.primary,
                       )
                     : null,
-                hintText: floatingLabel ? null : hintText,
+                hintText: widget.floatingLabel ? null : widget.hintText,
                 hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
                 ),
-                counterText: maxLength != null ? '' : null,
-                prefixIcon: prefixIcon != null
+                counterText: widget.maxLength != null ? '' : null,
+                prefixIcon: widget.prefixIcon != null
                     ? IconTheme(
-                        data: IconThemeData(
-                          color: hasError
-                              ? theme.colorScheme.error
-                              : theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.45,
-                                ),
-                          size: 20,
-                        ),
-                        child: prefixIcon!,
+                        data: IconThemeData(color: iconColor, size: 20),
+                        child: widget.prefixIcon!,
                       )
                     : null,
-                suffixIcon: suffixIcon,
+                suffixIcon: widget.suffixIcon,
                 filled: true,
                 fillColor: hasError
                     ? theme.colorScheme.error.withValues(alpha: 0.06)
-                    : Colors.transparent,
+                    : theme.colorScheme.surfaceContainerLow,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 16,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: borderRadius,
-                  borderSide: BorderSide(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.4),
-                  ),
+                  borderSide: BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: borderRadius,
                   borderSide: BorderSide(
                     color: hasError
                         ? theme.colorScheme.error
-                        : theme.colorScheme.outline.withValues(alpha: 0.4),
+                        : theme.colorScheme.outline.withValues(alpha: 0.18),
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
@@ -182,7 +229,7 @@ class AppInput extends StatelessWidget {
         if (hasError) ...[
           const SizedBox(height: 6),
           Text(
-            errorText!,
+            widget.errorText!,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.error,
             ),
