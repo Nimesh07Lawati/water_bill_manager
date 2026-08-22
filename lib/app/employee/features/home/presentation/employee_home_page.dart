@@ -18,23 +18,6 @@ class EmployeeHomePage extends ConsumerStatefulWidget {
 }
 
 class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
-  // NOTE: period tabs are currently visual-only — no filter logic wired up
-  // yet, so switching tabs doesn't change the stats below.
-  StatsPeriod _selectedPeriod = StatsPeriod.today;
-
-  String _periodLabel(StatsPeriod period, dynamic s) {
-    switch (period) {
-      case StatsPeriod.today:
-        return 'Today';
-      case StatsPeriod.thisWeek:
-        return 'This Week';
-      case StatsPeriod.thisMonth:
-        return 'This Month';
-    }
-  }
-
-  String _fmt(int? n) => n?.toString() ?? '—';
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
