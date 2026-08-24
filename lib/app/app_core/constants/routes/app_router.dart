@@ -42,12 +42,17 @@ class AppRouter {
 
         // Already authenticated but sitting on the login screen → send
         // them to the right home based on role.
+        // Already authenticated but sitting on the login screen → send
+        // them to the right home based on role.
         if (isAuthed && goingToLogin) {
-          final role = (authState).session.claims.role;
+          final role = (authState).user.role;
           return role == 'khaneypaniadmin'
               ? AppRoutes.adminHome
               : AppRoutes.employeeHome;
         }
+
+        // --- OLD JWT-based role check, kept for reference / future API restore ---
+        // final role = (authState).session.claims.role;
 
         return null;
       },

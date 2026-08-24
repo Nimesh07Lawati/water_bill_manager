@@ -54,11 +54,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final state = ref.read(authNotifierProvider);
 
     switch (state) {
-      case AuthAuthenticated(:final session):
-        final role = session.claims.role;
-        if (role == 'khaneypaniadmin') {
+      case AuthAuthenticated(:final user):
+        if (user.role == 'khaneypaniadmin') {
           context.go(AppRoutes.adminHome);
-        } else if (role == 'meteruser') {
+        } else if (user.role == 'meteruser') {
           context.go(AppRoutes.employeeHome);
         } else {
           context.go(AppRoutes.login);
@@ -67,6 +66,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         context.go(AppRoutes.login);
     }
   }
+
+  // --- OLD JWT-based bootstrap logic, kept for reference / future API restore ---
+  // switch (state) {
+  //   case AuthAuthenticated(:final session):
+  //     final role = session.claims.role;
+  //     if (role == 'khaneypaniadmin') {
+  //       context.go(AppRoutes.adminHome);
+  //     } else if (role == 'meteruser') {
+  //       context.go(AppRoutes.employeeHome);
+  //     } else {
+  //       context.go(AppRoutes.login);
+  //     }
+  //   default:
+  //     context.go(AppRoutes.login);
+  // }
 
   @override
   void dispose() {

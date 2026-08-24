@@ -18,9 +18,12 @@ class AdminHomeScreen extends ConsumerWidget {
     final s = ref.watch(stringsProvider);
     final authState = ref.watch(authNotifierProvider);
     final userName = switch (authState) {
-      AuthAuthenticated(:final session) => session.claims.name,
+      AuthAuthenticated(:final user) => user.displayName ?? user.email,
       _ => '',
     };
+
+    // --- OLD JWT-based name lookup, kept for reference / future API restore ---
+    // AuthAuthenticated(:final session) => session.claims.name,
 
     // No date parsing needed here — total income/expense sums every
     // record's amount regardless of calendar system, so the BS/AD

@@ -449,10 +449,13 @@ Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
   final confirmed = await AppLogoutDialog.show(context);
   if (!confirmed) return;
 
-  await ref.read(authLocalDataSourceProvider).clear();
-  ref.read(authNotifierProvider.notifier).reset();
+  await ref.read(authNotifierProvider.notifier).logout();
 
   if (context.mounted) {
     context.go(AppRoutes.login);
   }
 }
+
+// --- OLD JWT-based logout, kept for reference / future API restore ---
+// await ref.read(authLocalDataSourceProvider).clear();
+// ref.read(authNotifierProvider.notifier).reset();

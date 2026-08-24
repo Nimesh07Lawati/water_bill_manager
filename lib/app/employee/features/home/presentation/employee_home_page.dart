@@ -24,7 +24,7 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
     final s = ref.watch(stringsProvider);
     final authState = ref.watch(authNotifierProvider);
     final userName = switch (authState) {
-      AuthAuthenticated(:final session) => session.claims.name,
+      AuthAuthenticated(:final user) => user.displayName ?? user.email,
       _ => '',
     };
 
