@@ -12,7 +12,20 @@
           "package_name": "com.example.water_bill_manager"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "176384095307-661aku4lm4dculh6db5udr4j9lluloar.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.water_bill_manager",
+            "certificate_hash": "a8b57ca0ec04262384bf5f795812d38fc51a00bf"
+          }
+        },
+        {
+          "client_id": "176384095307-rl14fieimqma6hcbk5dk0ccrgcek0e6g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDWKMl78Do4b1ZT-LrvjyTozbkfzbOGhnI"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "176384095307-rl14fieimqma6hcbk5dk0ccrgcek0e6g.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "176384095307-c7rf4gap1ou9t1bfl256hrb8jbo7qlo3.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.waterBillManager"
+              }
+            }
+          ]
         }
       }
     }
