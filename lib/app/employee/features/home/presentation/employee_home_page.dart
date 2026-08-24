@@ -3,8 +3,8 @@ import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/pro
 import 'package:water_bill_manager/app/comitee/features/activity/data/recent_activity.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/recent_activities.dart';
-import 'package:water_bill_manager/app/employee/core/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/employee/core/widgets/home_page_stat_card.dart';
 import 'package:water_bill_manager/app/employee/core/widgets/quick_action_items.dart';
 import 'package:water_bill_manager/app/employee/features/home/presentation/water_billing_stats_provider.dart';
 
@@ -43,77 +43,142 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               /// ── Header ─────────────────────────────────────────────
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: theme.colorScheme.primary.withValues(
-                      alpha: 0.1,
+              /// Lifted off the page with a soft shadow + rounded card.
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: theme.colorScheme.shadow.withValues(alpha: 0.06),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
                     ),
-                    child: Icon(
-                      Icons.person_rounded,
-                      color: theme.colorScheme.primary,
-                      size: 28,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => context.push(AppRoutes.employeeProfile),
-                      behavior: HitTestBehavior.opaque,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            userName,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            s.meterReader,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface.withValues(
-                                alpha: 0.55,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  GestureDetector(
-                    onTap: () {
-                      // TODO: navigate to notifications screen
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(9),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: theme.colorScheme.surfaceContainerLow,
-                        border: Border.all(
-                          color: theme.colorScheme.outline.withValues(
-                            alpha: 0.12,
-                          ),
-                        ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: theme.colorScheme.primary.withValues(
+                        alpha: 0.1,
                       ),
                       child: Icon(
-                        Icons.notifications_none_rounded,
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.75,
-                        ),
-                        size: 20,
+                        Icons.person_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 28,
                       ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => context.push(AppRoutes.employeeProfile),
+                        behavior: HitTestBehavior.opaque,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              userName,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              s.meterReader,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.55,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    GestureDetector(
+                      onTap: () {
+                        // TODO: navigate to notifications screen
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: theme.colorScheme.surfaceContainerLow,
+                          border: Border.all(
+                            color: theme.colorScheme.outline.withValues(
+                              alpha: 0.12,
+                            ),
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.notifications_none_rounded,
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.75,
+                          ),
+                          size: 20,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 24),
+
+              /// ── Monthly Stats (static) ────────────────────────────────
+              /// Hardcoded for now — swap for a real provider once monthly
+              /// aggregation is available on the backend.
+              Text(
+                'This Month',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MonthlyStatCard(
+                      icon: Icons.speed_rounded,
+                      label: 'Readings',
+                      value: '182',
+                      total: '210',
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MonthlyStatCard(
+                      icon: Icons.receipt_long_rounded,
+                      label: 'Bills Generated',
+                      value: '164',
+                      total: '210',
+                      color: AppColors.success,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MonthlyStatCard(
+                      icon: Icons.payments_rounded,
+                      label: 'Collected',
+                      value: 'Rs. 82K',
+                      total: 'Rs. 96K',
+                      color: AppColors.warning,
                     ),
                   ),
                 ],
               ),
 
-              const SizedBox(height: 38),
+              const SizedBox(height: 24),
 
               /// ── Quick Actions ─────────────────────────────────────────
               Text(
@@ -326,5 +391,82 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
       ActivityType.payment => Colors.green,
       ActivityType.meterReading => Colors.orange,
     };
+  }
+}
+
+// ── Monthly stat card ─────────────────────────────────────────────────────────
+// Local to this page — no external StatCard widget exists in the project, so
+// this mirrors the icon-chip + value/label style already used by
+// _QuickActionCard / ActivityTile / PendingTile in recent_activities.dart.
+
+class _MonthlyStatCard extends StatelessWidget {
+  const _MonthlyStatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.total,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final String total;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, color: color, size: 17),
+            ),
+            const SizedBox(height: 10),
+            RichText(
+              text: TextSpan(
+                children: [
+                  TextSpan(
+                    text: value,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  TextSpan(
+                    text: ' / $total',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(
+                        alpha: 0.45,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
