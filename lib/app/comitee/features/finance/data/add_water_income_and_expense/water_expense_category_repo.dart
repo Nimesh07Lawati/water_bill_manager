@@ -1,11 +1,9 @@
-// lib/app/comitee/features/finance/data/water_expense_category_repository.dart
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:water_bill_manager/app/app_core/network/api_client.dart';
-import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/network/paginated_result.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/water_expense_category_model.dart';
 
 abstract class WaterExpenseCategoryRepository {
@@ -15,24 +13,60 @@ abstract class WaterExpenseCategoryRepository {
 
 final waterExpenseCategoryRepositoryProvider =
     Provider<WaterExpenseCategoryRepository>((ref) {
-      final apiClient = ref.watch(apiClientProvider);
-      return WaterExpenseCategoryRepositoryImpl(apiClient);
+      final firestore = ref.watch(firestoreProvider);
+      return WaterExpenseCategoryRepositoryImpl(firestore);
     });
 
 class WaterExpenseCategoryRepositoryImpl
     implements WaterExpenseCategoryRepository {
-  WaterExpenseCategoryRepositoryImpl(this._apiClient);
-  final ApiClient _apiClient;
+  const WaterExpenseCategoryRepositoryImpl(this._firestore);
+  final FirebaseFirestore _firestore;
+
+  CollectionReference<Map<String, dynamic>> get _categories =>
+      _firestore.collection('water_expense_categories');
 
   @override
   Future<Either<Failure, PaginatedResult<WaterExpenseCategoryModel>>>
-  getExpenseCategories() {
-    return _apiClient.get<PaginatedResult<WaterExpenseCategoryModel>>(
-      ApiConstants.filterWaterExpensesCategory, // add this key to ApiConstants
-      parser: (data) => PaginatedResult.fromJson(
-        (data as JsonMap)['Data'] as JsonMap,
-        WaterExpenseCategoryModel.fromJson,
-      ),
-    );
+  getExpenseCategories() async {
+    try {
+      final snapshot = await _categories.get();
+      final items = snapshot.docs
+          .map((doc) => WaterExpenseCategoryModel.fromJson({...doc.data(), 'id': doc.id}))
+          .toList();
+
+      return Right(
+        PaginatedResult<WaterExpenseCategoryModel>(
+          items: items,
+          totalItems: items.length,
+          pageIndex: 1,
+          pageSize: items.isEmpty ? 10 : items.length,
+          totalPages: 1,
+        ),
+      );
+    } on FirebaseException catch (e) {
+      return Left(mapFirebaseExceptionToFailure(e));
+    } catch (_) {
+      return const Left(UnknownFailure('Failed to load expense categories.'));
+    }
   }
 }
+
+// --- OLD Dio/API-based implementation, kept for reference / future API restore ---
+// class WaterExpenseCategoryRepositoryImpl
+//     implements WaterExpenseCategoryRepository {
+//   WaterExpenseCategoryRepositoryImpl(this._apiClient);
+//   final ApiClient _apiClient;
+// 
+//   @override
+//   Future<Either<Failure, PaginatedResult<WaterExpenseCategoryModel>>>
+//   getExpenseCategories() {
+//     return _apiClient.get<PaginatedResult<WaterExpenseCategoryModel>>(
+//       ApiConstants.filterWaterExpensesCategory,
+//       parser: (data) => PaginatedResult.fromJson(
+//         (data as JsonMap)['Data'] as JsonMap,
+//         WaterExpenseCategoryModel.fromJson,
+//       ),
+//     );
+//   }
+// }
+
