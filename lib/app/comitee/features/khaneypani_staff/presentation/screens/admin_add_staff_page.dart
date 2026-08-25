@@ -54,7 +54,6 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
   String? _addressError;
   String? _dobError;
   String? _joiningDateError;
-  String? _rolesError;
 
   @override
   void dispose() {
@@ -123,9 +122,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
       _joiningDateError = _joiningDate == null
           ? 'Joining date is required'
           : null;
-      _rolesError = _selectedRoleIds.isEmpty
-          ? 'Select at least one role'
-          : null;
+      // _rolesError removed — roles are now optional
     });
 
     return _usernameError == null &&
@@ -136,8 +133,8 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
         _nidError == null &&
         _addressError == null &&
         _dobError == null &&
-        _joiningDateError == null &&
-        _rolesError == null;
+        _joiningDateError == null;
+    // _rolesError check removed
   }
 
   Future<void> _submit() async {
@@ -399,7 +396,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                                 _selectedRoleIds.remove(role.id);
                               }
                               if (_selectedRoleIds.isNotEmpty) {
-                                _rolesError = null;
+                                // _rolesError = null;
                               }
                             });
                           },
@@ -419,16 +416,6 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
                     );
                   },
                 ),
-                if (_rolesError != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6, left: 4),
-                    child: Text(
-                      _rolesError!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.red,
-                      ),
-                    ),
-                  ),
 
                 const SizedBox(height: 32),
 
