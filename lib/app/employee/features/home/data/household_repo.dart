@@ -1,7 +1,8 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/app_core/network/api_client.dart';
-import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
+import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
@@ -22,8 +23,8 @@ abstract class HouseholdRepository {
 }
 
 final householdRepositoryProvider = Provider<HouseholdRepository>((ref) {
-  final apiClient = ref.watch(apiClientProvider);
-  return HouseholdRepositoryImpl(apiClient);
+  final firestore = ref.watch(firestoreProvider);
+  return HouseholdRepositoryImpl(firestore);
 });
 
 final householdByIdProvider = FutureProvider.family<HouseholdItem?, String>((
@@ -67,43 +68,135 @@ final waterTariffPlansProvider = FutureProvider<List<WaterTariffPlan>>((
 });
 
 class HouseholdRepositoryImpl implements HouseholdRepository {
-  const HouseholdRepositoryImpl(this._apiClient);
-  final ApiClient _apiClient;
+  const HouseholdRepositoryImpl(this._firestore);
+  final FirebaseFirestore _firestore;
+
+  CollectionReference<Map<String, dynamic>> get _households =>
+      _firestore.collection('households');
+
+  CollectionReference<Map<String, dynamic>> get _tariffPlans =>
+      _firestore.collection('water_tariff_plans');
 
   @override
   Future<Either<Failure, HouseholdData>> getHouseholdList({
     int pageIndex = 1,
     int pageSize = 10,
     String? search,
-  }) {
-    return _apiClient.get<HouseholdData>(
-      ApiConstants.filterHousehold, // add this key to ApiConstants
-      queryParameters: {
-        'PageIndex': pageIndex,
-        'PageSize': pageSize,
-        if (search != null && search.isNotEmpty) 'Search': search,
-      },
-      parser: (data) =>
-          HouseholdData.fromJson(data['Data'] as Map<String, dynamic>),
-    );
+  }) async {
+    try {
+      final snapshot = await _households.orderBy('consumerName').get();
+
+      var items = snapshot.docs
+          .map((doc) => HouseholdItem.fromJson({...doc.data(), 'id': doc.id}))
+          .toList();
+
+      if (search != null && search.isNotEmpty) {
+        final query = search.toLowerCase();
+        items = items
+            .where(
+              (item) =>
+                  item.id == search ||
+                  item.consumerName.toLowerCase().contains(query),
+            )
+            .toList();
+      }
+
+      final totalItems = items.length;
+      final totalPages = totalItems == 0 ? 1 : (totalItems / pageSize).ceil();
+      final start = ((pageIndex - 1) * pageSize).clamp(0, totalItems);
+      final end = (start + pageSize).clamp(0, totalItems);
+      final pageItems = items.sublist(start, end);
+
+      return Right(
+        HouseholdData(
+          items: pageItems,
+          totalItems: totalItems,
+          pageIndex: pageIndex,
+          pageSize: pageSize,
+          totalPages: totalPages,
+          firstPage: 1,
+          lastPage: totalPages,
+          previousPage: pageIndex > 1 ? pageIndex - 1 : null,
+          nextPage: pageIndex < totalPages ? pageIndex + 1 : null,
+        ),
+      );
+    } on FirebaseException catch (e) {
+      return Left(mapFirebaseExceptionToFailure(e));
+    } catch (_) {
+      return const Left(UnknownFailure('Failed to load households.'));
+    }
   }
 
   @override
-  Future<Either<Failure, bool>> addHousehold(AddHouseholdRequest request) {
-    return _apiClient.post<bool>(
-      ApiConstants.addHousehold, // add this key to ApiConstants
-      data: request.toJson(),
-      parser: (data) => true,
-    );
+  Future<Either<Failure, bool>> addHousehold(
+    AddHouseholdRequest request,
+  ) async {
+    try {
+      await _households.add(request.toJson());
+      return const Right(true);
+    } on FirebaseException catch (e) {
+      return Left(mapFirebaseExceptionToFailure(e));
+    } catch (_) {
+      return const Left(UnknownFailure('Failed to add household.'));
+    }
   }
 
   @override
-  Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans() {
-    return _apiClient.get<List<WaterTariffPlan>>(
-      ApiConstants.filterWaterTariffPlan, // add this key to ApiConstants
-      parser: (data) => (data['Data']['Items'] as List)
-          .map((e) => WaterTariffPlan.fromJson(e as Map<String, dynamic>))
-          .toList(),
-    );
+  Future<Either<Failure, List<WaterTariffPlan>>>
+  filterWaterTariffPlans() async {
+    try {
+      final snapshot = await _tariffPlans.get();
+      final plans = snapshot.docs
+          .map((doc) => WaterTariffPlan.fromJson({...doc.data(), 'id': doc.id}))
+          .toList();
+      return Right(plans);
+    } on FirebaseException catch (e) {
+      return Left(mapFirebaseExceptionToFailure(e));
+    } catch (_) {
+      return const Left(UnknownFailure('Failed to load tariff plans.'));
+    }
   }
 }
+
+// --- OLD Dio/API-based implementation, kept for reference / future API restore ---
+// class HouseholdRepositoryImpl implements HouseholdRepository {
+//   const HouseholdRepositoryImpl(this._apiClient);
+//   final ApiClient _apiClient;
+//
+//   @override
+//   Future<Either<Failure, HouseholdData>> getHouseholdList({
+//     int pageIndex = 1,
+//     int pageSize = 10,
+//     String? search,
+//   }) {
+//     return _apiClient.get<HouseholdData>(
+//       ApiConstants.filterHousehold,
+//       queryParameters: {
+//         'PageIndex': pageIndex,
+//         'PageSize': pageSize,
+//         if (search != null && search.isNotEmpty) 'Search': search,
+//       },
+//       parser: (data) =>
+//           HouseholdData.fromJson(data['Data'] as Map<String, dynamic>),
+//     );
+//   }
+//
+//   @override
+//   Future<Either<Failure, bool>> addHousehold(AddHouseholdRequest request) {
+//     return _apiClient.post<bool>(
+//       ApiConstants.addHousehold,
+//       data: request.toJson(),
+//       parser: (data) => true,
+//     );
+//   }
+//
+//   @override
+//   Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans() {
+//     return _apiClient.get<List<WaterTariffPlan>>(
+//       ApiConstants.filterWaterTariffPlan,
+//       parser: (data) => (data['Data']['Items'] as List)
+//           .map((e) => WaterTariffPlan.fromJson(e as Map<String, dynamic>))
+//           .toList(),
+//     );
+//   }
+// }

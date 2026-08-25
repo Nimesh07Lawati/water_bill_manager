@@ -44,10 +44,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   Future<void> _bootstrap() async {
     // Run the session check and the minimum splash delay concurrently,
     // so a fast token check doesn't make the splash feel like it flickers.
-    final results = await Future.wait([
-      ref.read(authNotifierProvider.notifier).restoreSession(),
-      Future.delayed(const Duration(seconds: 2)),
-    ]);
 
     if (!mounted) return;
 
