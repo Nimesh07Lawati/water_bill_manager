@@ -38,27 +38,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward();
 
-    _bootstrap();
+    // Defer navigation until after the first frame is built.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
   }
 
   Future<void> _bootstrap() async {
-    // Run the session check and the minimum splash delay concurrently,
-    // so a fast token check doesn't make the splash feel like it flickers.
-    final results = await Future.wait([
-      ref.read(authNotifierProvider.notifier).restoreSession(),
-      Future.delayed(const Duration(seconds: 2)),
-    ]);
-
     if (!mounted) return;
 
     final state = ref.read(authNotifierProvider);
 
     switch (state) {
-      case AuthAuthenticated(:final session):
-        final role = session.claims.role;
-        if (role == 'khaneypaniadmin') {
+      case AuthAuthenticated(:final user):
+        if (user.role == 'khaneypaniadmin') {
           context.go(AppRoutes.adminHome);
-        } else if (role == 'meteruser') {
+        } else if (user.role == 'meteruser') {
           context.go(AppRoutes.employeeHome);
         } else {
           context.go(AppRoutes.login);
@@ -67,6 +60,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         context.go(AppRoutes.login);
     }
   }
+
+  // --- OLD JWT-based bootstrap logic, kept for reference / future API restore ---
+  // switch (state) {
+  //   case AuthAuthenticated(:final session):
+  //     final role = session.claims.role;
+  //     if (role == 'khaneypaniadmin') {
+  //       context.go(AppRoutes.adminHome);
+  //     } else if (role == 'meteruser') {
+  //       context.go(AppRoutes.employeeHome);
+  //     } else {
+  //       context.go(AppRoutes.login);
+  //     }
+  //   default:
+  //     context.go(AppRoutes.login);
+  // }
 
   @override
   void dispose() {

@@ -48,11 +48,9 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
 
     await ref
         .read(authNotifierProvider.notifier)
-        .login(
+        .loginWithEmailPassword(
           email: _emailController.text.trim(),
           password: _passwordController.text,
-          // TODO: pass _rememberMe through to your auth layer if it should
-          // affect token persistence (e.g. persist refresh token vs session-only).
         );
 
     if (!mounted) return;
@@ -61,11 +59,10 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
     final state = ref.read(authNotifierProvider);
 
     switch (state) {
-      case AuthAuthenticated(:final session):
-        final role = session.claims.role;
-        if (role == 'khaneypaniadmin') {
+      case AuthAuthenticated(:final user):
+        if (user.role == 'khaneypaniadmin') {
           context.go(AppRoutes.adminHome);
-        } else if (role == 'meteruser') {
+        } else if (user.role == 'meteruser') {
           context.go(AppRoutes.employeeHome);
         } else {
           setState(() {
@@ -84,14 +81,73 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _continueWithGoogle() async {
-    // TODO: wire up Google sign-in (e.g. google_sign_in package +
-    // your auth layer's social-login endpoint).
+    setState(() => _isLoading = true);
+
+    await ref.read(authNotifierProvider.notifier).loginWithGoogle();
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    final state = ref.read(authNotifierProvider);
+
+    switch (state) {
+      case AuthAuthenticated(:final user):
+        if (user.role == 'khaneypaniadmin') {
+          context.go(AppRoutes.adminHome);
+        } else if (user.role == 'meteruser') {
+          context.go(AppRoutes.employeeHome);
+        } else {
+          setState(
+            () => _passwordError = 'Account not authorized for this app',
+          );
+        }
+      case AuthError(:final message):
+        setState(() => _passwordError = message);
+      default:
+        break;
+    }
   }
 
   Future<void> _continueWithFacebook() async {
-    // TODO: wire up Facebook sign-in (e.g. flutter_facebook_auth package +
-    // your auth layer's social-login endpoint).
+    // Not implemented — Firebase Auth supports Facebook via
+    // flutter_facebook_auth + FacebookAuthProvider.credential() if needed later.
   }
+
+  // --- OLD Dio/JWT login logic, kept for reference / future API restore ---
+  // Future<void> _login() async {
+  //   if (!_validate()) return;
+  //   setState(() => _isLoading = true);
+  //   await ref
+  //       .read(authNotifierProvider.notifier)
+  //       .login(
+  //         email: _emailController.text.trim(),
+  //         password: _passwordController.text,
+  //       );
+  //   if (!mounted) return;
+  //   setState(() => _isLoading = false);
+  //   final state = ref.read(authNotifierProvider);
+  //   switch (state) {
+  //     case AuthAuthenticated(:final session):
+  //       final role = session.claims.role;
+  //       if (role == 'khaneypaniadmin') {
+  //         context.go(AppRoutes.adminHome);
+  //       } else if (role == 'meteruser') {
+  //         context.go(AppRoutes.employeeHome);
+  //       } else {
+  //         setState(() {
+  //           _emailError = ' ';
+  //           _passwordError = 'Invalid email or password';
+  //         });
+  //       }
+  //     case AuthError(:final message):
+  //       setState(() {
+  //         _emailError = ' ';
+  //         _passwordError = message;
+  //       });
+  //     default:
+  //       break;
+  //   }
+  // }
 
   @override
   Widget build(BuildContext context) {
@@ -348,7 +404,8 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                   ),
 
                   const SizedBox(height: 24),
-                  /*  Center(
+                  const SizedBox(height: 24),
+                  Center(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -361,9 +418,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () {
-                            // TODO: navigate to sign up
-                          },
+                          onTap: () => context.push(AppRoutes.signUp),
                           child: Text(
                             'Sign up',
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -374,7 +429,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                         ),
                       ],
                     ),
-                  ),*/
+                  ),
                 ],
               ),
             ),

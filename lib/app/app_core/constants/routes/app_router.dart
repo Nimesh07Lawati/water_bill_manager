@@ -1,6 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/screens/sign_up_screen.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_expense.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_income.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_page.dart';
@@ -34,16 +35,17 @@ class AppRouter {
         final isAuthed = authState is AuthAuthenticated;
         final goingToLogin = location == AppRoutes.login;
         final goingToSplash = location == AppRoutes.splash;
+        final goingToSignUp = location == AppRoutes.signUp;
 
         // Not authenticated and trying to reach a protected route → login.
-        if (!isAuthed && !goingToLogin && !goingToSplash) {
+        if (!isAuthed && !goingToLogin && !goingToSplash && !goingToSignUp) {
           return AppRoutes.login;
         }
 
-        // Already authenticated but sitting on the login screen → send
+        // Already authenticated but sitting on login/sign-up → send
         // them to the right home based on role.
-        if (isAuthed && goingToLogin) {
-          final role = (authState).session.claims.role;
+        if (isAuthed && (goingToLogin || goingToSignUp)) {
+          final role = (authState).user.role;
           return role == 'khaneypaniadmin'
               ? AppRoutes.adminHome
               : AppRoutes.employeeHome;
@@ -51,12 +53,18 @@ class AppRouter {
 
         return null;
       },
+
       routes: [
         GoRoute(
           path: AppRoutes.splash,
           builder: (_, _) => const SplashScreen(),
         ),
         GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+        GoRoute(
+          path: AppRoutes.signUp,
+
+          builder: (_, _) => const SignUpScreen(),
+        ),
 
         // ── Root-level full-screen routes ──────────────────────
         GoRoute(
