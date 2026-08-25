@@ -404,7 +404,8 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                   ),
 
                   const SizedBox(height: 24),
-                  /*  Center(
+                  const SizedBox(height: 24),
+                  Center(
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -417,9 +418,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                           ),
                         ),
                         GestureDetector(
-                          onTap: () {
-                            // TODO: navigate to sign up
-                          },
+                          onTap: () => context.push(AppRoutes.signUp),
                           child: Text(
                             'Sign up',
                             style: theme.textTheme.bodySmall?.copyWith(
@@ -430,7 +429,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                         ),
                       ],
                     ),
-                  ),*/
+                  ),
                 ],
               ),
             ),

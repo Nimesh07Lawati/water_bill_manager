@@ -38,13 +38,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward();
 
-    _bootstrap();
+    // Defer navigation until after the first frame is built.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
   }
 
   Future<void> _bootstrap() async {
-    // Run the session check and the minimum splash delay concurrently,
-    // so a fast token check doesn't make the splash feel like it flickers.
-
     if (!mounted) return;
 
     final state = ref.read(authNotifierProvider);

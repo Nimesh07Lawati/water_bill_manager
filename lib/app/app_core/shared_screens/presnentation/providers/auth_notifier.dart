@@ -86,6 +86,66 @@ class AuthNotifier extends Notifier<AuthState> {
     }
   }
 
+  Future<void> registerWithEmailPassword({
+    required String email,
+    required String password,
+    required String fullName,
+    required String role,
+  }) async {
+    state = const AuthLoading();
+    try {
+      final auth = ref.read(firebaseAuthProvider);
+      final credential = await auth.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      final firebaseUser = credential.user;
+      if (firebaseUser == null) {
+        state = const AuthError('Something went wrong. Please try again.');
+        return;
+      }
+
+      await firebaseUser.updateDisplayName(fullName);
+
+      // Same shape _loadUserAndSetState expects, so login afterwards
+      // resolves to the correct role without any extra handling.
+      final firestore = ref.read(firestoreProvider);
+      await firestore.collection('users').doc(firebaseUser.uid).set({
+        'email': email,
+        'displayName': fullName,
+        'role': role,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      state = AuthAuthenticated(
+        AppUser(
+          uid: firebaseUser.uid,
+          email: firebaseUser.email ?? email,
+          displayName: fullName,
+          role: role,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      state = AuthError(_mapRegisterError(e));
+    } catch (_) {
+      state = const AuthError('Something went wrong. Please try again.');
+    }
+  }
+
+  String _mapRegisterError(FirebaseAuthException e) {
+    switch (e.code) {
+      case 'email-already-in-use':
+        return 'An account already exists with this email.';
+      case 'invalid-email':
+        return 'Please enter a valid email address.';
+      case 'weak-password':
+        return 'Password is too weak. Use at least 6 characters.';
+      default:
+        return 'Something went wrong. Please try again.';
+    }
+  }
+
   Future<void> logout() async {
     final auth = ref.read(firebaseAuthProvider);
     final googleSignIn = ref.read(googleSignInProvider);
