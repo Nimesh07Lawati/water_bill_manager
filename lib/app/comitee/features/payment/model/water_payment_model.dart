@@ -12,13 +12,13 @@ class WaterPaymentModel {
 
   factory WaterPaymentModel.fromJson(Map<String, dynamic> json) {
     return WaterPaymentModel(
-      id: json['id'] as String,
-      paymentNumber: json['paymentNumber'] as String,
-      houseHoldId: json['houseHoldId'] as String,
-      consumerName: json['consumerName'] as String,
+      id: json['id'] as String? ?? '',
+      paymentNumber: json['paymentNumber'] as String? ?? '',
+      houseHoldId: json['houseHoldId'] as String? ?? '',
+      consumerName: json['consumerName'] as String? ?? '',
       // BS date string — same as billing/receipt dates, kept raw.
-      paymentDate: json['paymentDate'] as String,
-      paidAmount: (json['paidAmount'] as num).toDouble(),
+      paymentDate: json['paymentDate'] as String? ?? '',
+      paidAmount: (json['paidAmount'] as num?)?.toDouble() ?? 0,
     );
   }
 

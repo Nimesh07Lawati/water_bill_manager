@@ -22,6 +22,23 @@ abstract class HouseholdRepository {
   Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans();
 }
 
+/// Static water tariff plan options.
+/// TODO: replace with Firestore-backed plans once tariff plan management is built.
+const _defaultTariffPlans = [
+  WaterTariffPlan(
+    id: 'economic',
+    name: 'Economic Tariff Plan',
+    description: 'Lower fixed rate suited for low-consumption households.',
+    isDefault: true,
+  ),
+  WaterTariffPlan(
+    id: 'domestic',
+    name: 'Domestic Tariff Plan',
+    description: 'Standard rate for regular household water usage.',
+    isDefault: false,
+  ),
+];
+
 final householdRepositoryProvider = Provider<HouseholdRepository>((ref) {
   final firestore = ref.watch(firestoreProvider);
   return HouseholdRepositoryImpl(firestore);
@@ -73,9 +90,6 @@ class HouseholdRepositoryImpl implements HouseholdRepository {
 
   CollectionReference<Map<String, dynamic>> get _households =>
       _firestore.collection('households');
-
-  CollectionReference<Map<String, dynamic>> get _tariffPlans =>
-      _firestore.collection('water_tariff_plans');
 
   @override
   Future<Either<Failure, HouseholdData>> getHouseholdList({
@@ -144,17 +158,7 @@ class HouseholdRepositoryImpl implements HouseholdRepository {
   @override
   Future<Either<Failure, List<WaterTariffPlan>>>
   filterWaterTariffPlans() async {
-    try {
-      final snapshot = await _tariffPlans.get();
-      final plans = snapshot.docs
-          .map((doc) => WaterTariffPlan.fromJson({...doc.data(), 'id': doc.id}))
-          .toList();
-      return Right(plans);
-    } on FirebaseException catch (e) {
-      return Left(mapFirebaseExceptionToFailure(e));
-    } catch (_) {
-      return const Left(UnknownFailure('Failed to load tariff plans.'));
-    }
+    return const Right(_defaultTariffPlans);
   }
 }
 

@@ -5,22 +5,22 @@
     
     
       
-      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.000149">
+      <testcase classname="fastlane.lanes" name="0: default_platform" time="0.00014">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="1: flutter pub get" time="1.482842">
+      <testcase classname="fastlane.lanes" name="1: flutter pub get" time="1.489043">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="2: flutter build apk --release" time="56.775413">
+      <testcase classname="fastlane.lanes" name="2: flutter build apk --release" time="87.082036">
         
       </testcase>
     
       
-      <testcase classname="fastlane.lanes" name="3: firebase_app_distribution" time="34.837298">
+      <testcase classname="fastlane.lanes" name="3: firebase_app_distribution" time="23.073373">
         
       </testcase>
     
