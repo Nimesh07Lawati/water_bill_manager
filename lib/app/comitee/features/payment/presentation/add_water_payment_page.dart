@@ -79,6 +79,7 @@ class _EmployeeAddWaterPayemtnState
 
     final request = AddWaterPaymentRequest(
       houseHoldId: _selectedHousehold!.id,
+      consumerName: _selectedHousehold!.consumerName,
       paymentDate: _paymentDate,
       paidAmount: double.parse(_amountCtrl.text.trim()),
       paymentMethod: _selectedPaymentMethod,
