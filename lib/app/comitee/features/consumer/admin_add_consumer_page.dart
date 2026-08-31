@@ -92,11 +92,20 @@ class _AddConsumerScreenState extends ConsumerState<AdminAddConsumerPage> {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: Text(s.addConsumer),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
+        title: Text(
+          s.addConsumer,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        centerTitle: false,
         leading: IconButton(
           icon: const Icon(Icons.close_rounded),
           onPressed: () => context.pop(),

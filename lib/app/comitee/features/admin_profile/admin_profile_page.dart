@@ -20,425 +20,187 @@ class AdminProfilePage extends ConsumerWidget {
         : theme.brightness == Brightness.dark; // fallback for "system"
 
     return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: Text(s.adminProfile),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            /// ── Profile Header ─────────────────────────────────────────
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    theme.colorScheme.primary,
-                    theme.colorScheme.secondary,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: [
-                  Container(
-                    width: 100,
-                    height: 100,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.5),
-                        width: 3,
-                      ),
-                      color: Colors.white.withValues(alpha: 0.15),
-                    ),
-                    child: const Icon(
-                      Icons.admin_panel_settings_rounded,
-                      color: Colors.white,
-                      size: 50,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Jalayan Kanya WUSC',
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    s.administrator,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
-                ],
+            /// ── Page title ───────────────────────────────────────────
+            Text(
+              s.adminProfile,
+              style: theme.textTheme.headlineLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            /// ── Language Toggle Section ───────────────────────────────
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.12),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.language_rounded,
-                      color: theme.colorScheme.primary,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          s.languagePreference,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Text(
-                          isNepali ? 'नेपाली' : 'English',
-                          style: TextStyle(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: Colors.grey.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'EN',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: !isNepali
-                                ? theme.colorScheme.primary
-                                : Colors.grey,
-                            fontWeight: !isNepali
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                        Transform.scale(
-                          scale: 0.75,
-                          child: Switch(
-                            value: isNepali,
-                            onChanged: (_) {
-                              ref.read(localeProvider.notifier).state = isNepali
-                                  ? const Locale('en')
-                                  : const Locale('ne');
-                            },
-                            activeThumbColor: Colors.white,
-                            activeTrackColor: theme.colorScheme.primary
-                                .withValues(alpha: 0.5),
-                            inactiveThumbColor: Colors.white,
-                            inactiveTrackColor: Colors.grey.withValues(
-                              alpha: 0.3,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          'NP',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: isNepali
-                                ? theme.colorScheme.primary
-                                : Colors.grey,
-                            fontWeight: isNepali
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            /// ── Theme Toggle Section ──────────────────────────────────
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.12),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      isDarkMode
-                          ? Icons.dark_mode_rounded
-                          : Icons.light_mode_rounded,
-                      color: theme.colorScheme.primary,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Theme Preference',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 14,
-                          ),
-                        ),
-                        Text(
-                          isDarkMode ? 'Dark' : 'Light',
-                          style: TextStyle(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w500,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(30),
-                      border: Border.all(
-                        color: Colors.grey.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.light_mode_rounded,
-                          size: 16,
-                          color: !isDarkMode
-                              ? theme.colorScheme.primary
-                              : Colors.grey,
-                        ),
-                        Transform.scale(
-                          scale: 0.75,
-                          child: Switch(
-                            value: isDarkMode,
-                            onChanged: (_) {
-                              ref.read(themeModeProvider.notifier).toggle();
-                            },
-                            activeThumbColor: Colors.white,
-                            activeTrackColor: theme.colorScheme.primary
-                                .withValues(alpha: 0.5),
-                            inactiveThumbColor: Colors.white,
-                            inactiveTrackColor: Colors.grey.withValues(
-                              alpha: 0.3,
-                            ),
-                          ),
-                        ),
-                        Icon(
-                          Icons.dark_mode_rounded,
-                          size: 16,
-                          color: isDarkMode
-                              ? theme.colorScheme.primary
-                              : Colors.grey,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            /// ── Admin Settings ─────────────────────────────────────────
-            _AdminSettingTile(
-              icon: Icons.person_outline_rounded,
-              title: s.editProfile,
-              subtitle: s.updatePersonalInfo,
-              onTap: () {
-                // TODO: Navigate to edit admin profile
-              },
-            ),
-            _AdminSettingTile(
-              icon: Icons.security_rounded,
-              title: s.changePassword,
-              subtitle: s.updateSecurityCredentials,
-              onTap: () {
-                // TODO: Navigate to change password
-              },
-            ),
-            _AdminSettingTile(
-              icon: Icons.business_center_rounded,
-              title: s.manageEmployees,
-              subtitle: s.viewAndManageEmployees,
-              onTap: () {
-                context.push(AppRoutes.adminStaffList);
-              },
-            ),
-
-            _AdminSettingTile(
-              icon: Icons.notifications_outlined,
-              title: s.notifications,
-              subtitle: s.manageNotificationPreferences,
-              onTap: () {
-                // TODO: Navigate to notification settings
-              },
-            ),
-            _AdminSettingTile(
-              icon: Icons.help_outline_rounded,
-              title: s.helpAndSupport,
-              subtitle: s.getAssistanceOrContactSupport,
-              onTap: () {
-                // TODO: Navigate to help & support
-              },
-            ),
-            _AdminSettingTile(
-              icon: Icons.logout_rounded,
-              title: s.logout,
-              subtitle: s.signOutFromYourAccount,
-              isDestructive: true,
-              onTap: () async {
-                _handleLogout(context, ref);
-              },
-            ),
-            const SizedBox(height: 24),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _AdminSettingTile extends StatelessWidget {
-  const _AdminSettingTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.isDestructive = false,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-  final bool isDestructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.08),
-              ),
-            ),
-            child: Row(
+            /// ── Avatar + name row ─────────────────────────────────────
+            Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(10),
+                  width: 64,
+                  height: 64,
                   decoration: BoxDecoration(
-                    color: isDestructive
-                        ? Colors.red.withValues(alpha: 0.1)
-                        : theme.colorScheme.primary.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    shape: BoxShape.circle,
+                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
                   ),
                   child: Icon(
-                    icon,
-                    color: isDestructive
-                        ? Colors.red
-                        : theme.colorScheme.primary,
-                    size: 22,
+                    Icons.admin_panel_settings_rounded,
+                    color: theme.colorScheme.primary,
+                    size: 34,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        title,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          color: isDestructive ? Colors.red : null,
+                        'Jalayan Kanya WUSC',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
+                      const SizedBox(height: 2),
                       Text(
-                        subtitle,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                        s.administrator,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurface.withValues(
+                            alpha: 0.55,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: theme.colorScheme.outline,
+              ],
+            ),
+
+            const SizedBox(height: 28),
+
+            /// ── Preferences group ──────────────────────────────────────
+            _SettingsGroup(
+              theme: theme,
+              children: [
+                _PreferenceRow(
+                  theme: theme,
+                  icon: Icons.language_rounded,
+                  title: s.languagePreference,
+                  valueLabel: isNepali ? 'नेपाली' : 'English',
+                  trailing: _MiniToggle(
+                    theme: theme,
+                    value: isNepali,
+                    leftLabel: 'EN',
+                    rightLabel: 'NP',
+                    onChanged: (_) {
+                      ref.read(localeProvider.notifier).state = isNepali
+                          ? const Locale('en')
+                          : const Locale('ne');
+                    },
+                  ),
+                ),
+                _PreferenceRow(
+                  theme: theme,
+                  icon: isDarkMode
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                  title: 'Theme Preference',
+                  valueLabel: isDarkMode ? 'Dark' : 'Light',
+                  trailing: _MiniToggle(
+                    theme: theme,
+                    value: isDarkMode,
+                    leftIcon: Icons.light_mode_rounded,
+                    rightIcon: Icons.dark_mode_rounded,
+                    onChanged: (_) {
+                      ref.read(themeModeProvider.notifier).toggle();
+                    },
+                  ),
                 ),
               ],
             ),
-          ),
+
+            const SizedBox(height: 16),
+
+            /// ── Account settings group ─────────────────────────────────
+            _SettingsGroup(
+              theme: theme,
+              children: [
+                _SettingRow(
+                  theme: theme,
+                  icon: Icons.person_outline_rounded,
+                  title: s.editProfile,
+                  subtitle: s.updatePersonalInfo,
+                  onTap: () {
+                    // TODO: Navigate to edit admin profile
+                  },
+                ),
+                _SettingRow(
+                  theme: theme,
+                  icon: Icons.security_rounded,
+                  title: s.changePassword,
+                  subtitle: s.updateSecurityCredentials,
+                  onTap: () {
+                    // TODO: Navigate to change password
+                  },
+                ),
+                _SettingRow(
+                  theme: theme,
+                  icon: Icons.business_center_rounded,
+                  title: s.manageEmployees,
+                  subtitle: s.viewAndManageEmployees,
+                  onTap: () {
+                    context.push(AppRoutes.adminStaffList);
+                  },
+                ),
+                _SettingRow(
+                  theme: theme,
+                  icon: Icons.notifications_outlined,
+                  title: s.notifications,
+                  subtitle: s.manageNotificationPreferences,
+                  onTap: () {
+                    // TODO: Navigate to notification settings
+                  },
+                ),
+                _SettingRow(
+                  theme: theme,
+                  icon: Icons.help_outline_rounded,
+                  title: s.helpAndSupport,
+                  subtitle: s.getAssistanceOrContactSupport,
+                  onTap: () {
+                    // TODO: Navigate to help & support
+                  },
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
+            /// ── Logout group ─────────────────────────────────────────
+            _SettingsGroup(
+              theme: theme,
+              children: [
+                _SettingRow(
+                  theme: theme,
+                  icon: Icons.logout_rounded,
+                  title: s.logout,
+                  subtitle: s.signOutFromYourAccount,
+                  isDestructive: true,
+                  onTap: () => _handleLogout(context, ref),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -459,3 +221,247 @@ Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
 // --- OLD JWT-based logout, kept for reference / future API restore ---
 // await ref.read(authLocalDataSourceProvider).clear();
 // ref.read(authNotifierProvider.notifier).reset();
+
+// ── Settings group ───────────────────────────────────────────────────────────
+// One rounded card holding several rows, with a thin divider between each.
+
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.theme, required this.children});
+
+  final ThemeData theme;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.1),
+        ),
+      ),
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            children[i],
+            if (i != children.length - 1)
+              Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: theme.colorScheme.outline.withValues(alpha: 0.1),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ── Setting row (navigational) ───────────────────────────────────────────────
+
+class _SettingRow extends StatelessWidget {
+  const _SettingRow({
+    required this.theme,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.isDestructive = false,
+    this.onTap,
+  });
+
+  final ThemeData theme;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool isDestructive;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tint = isDestructive ? Colors.red : theme.colorScheme.primary;
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Icon(icon, color: tint, size: 22),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: isDestructive ? Colors.red : null,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Preference row (icon + label + inline toggle) ────────────────────────────
+
+class _PreferenceRow extends StatelessWidget {
+  const _PreferenceRow({
+    required this.theme,
+    required this.icon,
+    required this.title,
+    required this.valueLabel,
+    required this.trailing,
+  });
+
+  final ThemeData theme;
+  final IconData icon;
+  final String title;
+  final String valueLabel;
+  final Widget trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Icon(icon, color: theme.colorScheme.primary, size: 22),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  valueLabel,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          trailing,
+        ],
+      ),
+    );
+  }
+}
+
+// ── Mini toggle ───────────────────────────────────────────────────────────────
+// Compact pill switch used for language and theme preference rows.
+
+class _MiniToggle extends StatelessWidget {
+  const _MiniToggle({
+    required this.theme,
+    required this.value,
+    required this.onChanged,
+    this.leftLabel,
+    this.rightLabel,
+    this.leftIcon,
+    this.rightIcon,
+  });
+
+  final ThemeData theme;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String? leftLabel;
+  final String? rightLabel;
+  final IconData? leftIcon;
+  final IconData? rightIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.2),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (leftLabel != null)
+            Text(
+              leftLabel!,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: !value
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                fontWeight: !value ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          if (leftIcon != null)
+            Icon(
+              leftIcon,
+              size: 16,
+              color: !value
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+            ),
+          Transform.scale(
+            scale: 0.75,
+            child: Switch(
+              value: value,
+              onChanged: onChanged,
+              activeThumbColor: Colors.white,
+              activeTrackColor: theme.colorScheme.primary.withValues(
+                alpha: 0.5,
+              ),
+              inactiveThumbColor: Colors.white,
+              inactiveTrackColor: theme.colorScheme.outline.withValues(
+                alpha: 0.3,
+              ),
+            ),
+          ),
+          if (rightLabel != null)
+            Text(
+              rightLabel!,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: value
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+                fontWeight: value ? FontWeight.bold : FontWeight.normal,
+              ),
+            ),
+          if (rightIcon != null)
+            Icon(
+              rightIcon,
+              size: 16,
+              color: value
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.4),
+            ),
+        ],
+      ),
+    );
+  }
+}

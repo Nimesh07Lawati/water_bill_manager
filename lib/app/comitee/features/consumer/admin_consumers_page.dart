@@ -95,11 +95,18 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
       // App Bar
       // ─────────────────────────────────────────────────────────────────────
       appBar: AppBar(
-        title: const Text('Consumers'),
-        centerTitle: false,
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
+        title: Text(
+          'Consumers',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        centerTitle: false,
       ),
 
       // ─────────────────────────────────────────────────────────────────────
@@ -190,6 +197,8 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
 // ─────────────────────────────────────────────────────────────────────────────
 // Consumer Card
 // ─────────────────────────────────────────────────────────────────────────────
+// Matches the employee consumers list card: circular initial avatar, name +
+// consumer id, divider, then a clean label/value table.
 
 class _ConsumerCard extends StatelessWidget {
   final HouseholdItem item;
@@ -203,65 +212,57 @@ class _ConsumerCard extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: 0.12),
+            color: theme.colorScheme.outline.withValues(alpha: 0.15),
           ),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ─────────────────────────────────────────────────────────────
-            // Consumer Header
-            // ─────────────────────────────────────────────────────────────
+            // ── Header: avatar | name + consumer id | chevron ──────────
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Container(
-                  width: 42,
-                  height: 42,
+                  width: 36,
+                  height: 36,
                   decoration: BoxDecoration(
-                    shape: BoxShape.circle,
                     color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
                   ),
                   child: Center(
                     child: Text(
                       item.consumerName.isNotEmpty
                           ? item.consumerName.substring(0, 1).toUpperCase()
                           : '?',
-                      style: theme.textTheme.titleMedium?.copyWith(
+                      style: theme.textTheme.titleSmall?.copyWith(
                         color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
                 ),
-
-                const SizedBox(width: 12),
-
+                const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         item.consumerName,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-
-                      const SizedBox(height: 2),
-
                       Text(
                         item.consumerId,
-                        style: theme.textTheme.bodySmall?.copyWith(
+                        style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.primary,
                           fontWeight: FontWeight.w500,
                         ),
@@ -269,64 +270,32 @@ class _ConsumerCard extends StatelessWidget {
                     ],
                   ),
                 ),
-
                 const SizedBox(width: 8),
-
                 Icon(
                   Icons.chevron_right_rounded,
-                  color: theme.colorScheme.onSurfaceVariant,
-                  size: 22,
+                  size: 20,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
                 ),
               ],
             ),
-
             const SizedBox(height: 12),
-
-            // ─────────────────────────────────────────────────────────────
-            // Location + Phone
-            // ─────────────────────────────────────────────────────────────
-            Row(
-              children: [
-                Expanded(
-                  child: _InfoChip(
-                    icon: Icons.location_on_outlined,
-                    label: 'Ward ${item.wardNumber}, ${item.tole}',
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                Expanded(
-                  child: _InfoChip(
-                    icon: Icons.phone_outlined,
-                    label: item.contactNumber,
-                  ),
-                ),
-              ],
+            Divider(
+              height: 1,
+              color: theme.colorScheme.outline.withValues(alpha: 0.1),
             ),
-
             const SizedBox(height: 8),
 
-            // ─────────────────────────────────────────────────────────────
-            // Meter + Registration
-            // ─────────────────────────────────────────────────────────────
-            Row(
+            // ── Fields — table format, matches bill/staff tiles ────────
+            Table(
+              columnWidths: const {
+                0: FlexColumnWidth(1),
+                1: FlexColumnWidth(1.4),
+              },
               children: [
-                Expanded(
-                  child: _InfoChip(
-                    icon: Icons.speed_outlined,
-                    label: 'Meter: ${item.meterNumber}',
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                Expanded(
-                  child: _InfoChip(
-                    icon: Icons.calendar_today_outlined,
-                    label: item.registrationDate,
-                  ),
-                ),
+                _row(theme, 'Location', 'Ward ${item.wardNumber}, ${item.tole}'),
+                _row(theme, 'Contact', item.contactNumber),
+                _row(theme, 'Meter', item.meterNumber),
+                _row(theme, 'Registered', item.registrationDate, isLast: true),
               ],
             ),
           ],
@@ -334,38 +303,43 @@ class _ConsumerCard extends StatelessWidget {
       ),
     );
   }
-}
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Info Chip
-// ─────────────────────────────────────────────────────────────────────────────
-
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color? color;
-
-  const _InfoChip({required this.icon, required this.label, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final resolvedColor =
-        color ?? theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6);
-
-    return Row(
+  TableRow _row(
+    ThemeData theme,
+    String label,
+    String value, {
+    bool isLast = false,
+  }) {
+    return TableRow(
+      decoration: isLast
+          ? null
+          : BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.08),
+                ),
+              ),
+            ),
       children: [
-        Icon(icon, size: 13, color: resolvedColor),
-
-        const SizedBox(width: 5),
-
-        Expanded(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
           child: Text(
             label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Text(
+            value,
+            textAlign: TextAlign.right,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: resolvedColor),
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
       ],
@@ -393,7 +367,7 @@ class _EmptyConsumersView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerLow,
                 shape: BoxShape.circle,
@@ -407,7 +381,7 @@ class _EmptyConsumersView extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
 
             Text(
               hasSearch ? 'No consumers found' : 'No consumers registered',
