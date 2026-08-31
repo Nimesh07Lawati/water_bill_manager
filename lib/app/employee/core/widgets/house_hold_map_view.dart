@@ -28,7 +28,18 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
   String? _selectedHouseholdId;
   PermissionResult? _permissionResult;
   LatLng? _currentPosition;
+
+  /// MapController throws if used before FlutterMap has rendered once, so
+  /// every camera move is gated on this. Location can resolve faster than
+  /// the first frame (a cached GPS fix returns almost immediately), which
+  /// is exactly the race that used to throw.
+  bool _isMapReady = false;
+
+  /// Whether the camera has already been framed to the markers, so a later
+  /// location fix doesn't yank the map out from under the user.
   bool _hasFitBounds = false;
+
+  bool _isLocating = false;
 
   @override
   void initState() {
@@ -40,6 +51,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _mapController.dispose();
     super.dispose();
   }
 
@@ -54,10 +66,32 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
   @override
   void didUpdateWidget(covariant HouseholdMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.items != widget.items) {
+    // Compare the located points, not list identity: the parent rebuilds
+    // with a fresh List instance on every state change, and identity
+    // comparison would re-frame the camera constantly, fighting the user's
+    // panning.
+    if (!_sameLocations(oldWidget.items, widget.items)) {
       _hasFitBounds = false;
+      // Drop a selection whose household is no longer in the list.
+      if (_selectedHouseholdId != null &&
+          !widget.items.any((i) => i.id == _selectedHouseholdId)) {
+        _selectedHouseholdId = null;
+      }
       WidgetsBinding.instance.addPostFrameCallback((_) => _fitBounds());
     }
+  }
+
+  static bool _sameLocations(List<HouseholdItem> a, List<HouseholdItem> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i].id != b[i].id ||
+          a[i].latitude != b[i].latitude ||
+          a[i].longitude != b[i].longitude) {
+        return false;
+      }
+    }
+    return true;
   }
 
   Future<void> _requestPermission() async {
@@ -70,7 +104,10 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     }
   }
 
-  Future<void> _fetchCurrentPosition() async {
+  Future<void> _fetchCurrentPosition({bool recenter = false}) async {
+    if (_isLocating) return;
+    setState(() => _isLocating = true);
+
     try {
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
@@ -84,13 +121,39 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     } catch (_) {
       // Location fetch failed (e.g. GPS off) — map still works, just
       // without the device-location marker.
+      if (mounted && recenter) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not get your location. Is GPS on?'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLocating = false);
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fitBounds());
+    if (!mounted) return;
+    if (recenter) {
+      _recenterOnMe();
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fitBounds());
+    }
+  }
+
+  void _recenterOnMe() {
+    final position = _currentPosition;
+    if (position == null || !_isMapReady) return;
+    _mapController.move(position, 16);
   }
 
   void _onMarkerTap(HouseholdItem item) {
     setState(() => _selectedHouseholdId = item.id);
+    if (_isMapReady) {
+      _mapController.move(
+        LatLng(item.latitude, item.longitude),
+        _mapController.camera.zoom,
+      );
+    }
   }
 
   LatLng get _initialCenter {
@@ -111,13 +174,23 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
 
   /// Fit the camera to show all household markers + device location.
   void _fitBounds() {
+    if (!_isMapReady || !mounted) return;
+
     final located = widget.items.where((i) => i.hasLocation).toList();
     final points = [
       ...located.map((i) => LatLng(i.latitude, i.longitude)),
       ?_currentPosition,
     ];
 
-    if (points.length < 2) return;
+    if (points.isEmpty) return;
+
+    // A single point has no extent to fit — CameraFit.bounds on a
+    // degenerate box zooms to the maximum, so centre on it instead.
+    if (points.length == 1) {
+      _mapController.move(points.first, 16);
+      _hasFitBounds = true;
+      return;
+    }
 
     _mapController.fitCamera(
       CameraFit.bounds(
@@ -191,11 +264,21 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
           options: MapOptions(
             initialCenter: _initialCenter,
             initialZoom: 13,
+            // OSM has no tiles past z19 — without a cap, zooming further
+            // just renders empty grey.
+            maxZoom: 19,
+            minZoom: 3,
+            backgroundColor: theme.colorScheme.surfaceContainerLow,
+            // Rotation is disabled deliberately: there is no compass or
+            // reset control here, so a map accidentally rotated by a
+            // two-finger twist is very hard for a meter reader to undo.
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+            ),
             onTap: (_, _) => setState(() => _selectedHouseholdId = null),
             onMapReady: () {
-              if (!_hasFitBounds) {
-                Future.delayed(const Duration(milliseconds: 300), _fitBounds);
-              }
+              _isMapReady = true;
+              if (!_hasFitBounds) _fitBounds();
             },
           ),
           children: [
@@ -205,8 +288,10 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
             // policy: https://operations.osmfoundation.org/policies/tiles/
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName:
-                  'com.elitespace.waterbillmanager', // update to your actual applicationId
+              // Must match the real applicationId — OSM blocks requests
+              // with a missing or generic User-Agent.
+              userAgentPackageName: 'com.example.water_bill_manager',
+              maxNativeZoom: 19,
             ),
             MarkerLayer(
               markers: [
@@ -229,23 +314,47 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
                       ),
                     ),
                   ),
-                ...locatedItems.map(
-                  (item) => Marker(
+                ...locatedItems.map((item) {
+                  final isSelected = item.id == _selectedHouseholdId;
+                  return Marker(
                     point: LatLng(item.latitude, item.longitude),
-                    width: 40,
-                    height: 40,
+                    width: 48,
+                    height: 48,
+                    // A pin points down, so its tip — not its centre — is
+                    // what sits on the coordinate. Without this every pin
+                    // is drawn half its height below the real location.
+                    alignment: Alignment.topCenter,
                     child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () => _onMarkerTap(item),
-                      child: Icon(
-                        Icons.location_on_rounded,
-                        color: item.id == _selectedHouseholdId
-                            ? theme.colorScheme.secondary
-                            : theme.colorScheme.primary,
-                        size: 40,
+                      child: AnimatedScale(
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOut,
+                        scale: isSelected ? 1.25 : 1,
+                        alignment: Alignment.bottomCenter,
+                        child: Icon(
+                          Icons.location_on_rounded,
+                          color: isSelected
+                              ? theme.colorScheme.secondary
+                              : theme.colorScheme.primary,
+                          size: 40,
+                          shadows: const [
+                            Shadow(color: Colors.black38, blurRadius: 4),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ),
+                  );
+                }),
+              ],
+            ),
+
+            // Required by the OpenStreetMap tile usage policy. Collapsed
+            // to a small info button so it never competes with the map.
+            const RichAttributionWidget(
+              alignment: AttributionAlignment.bottomRight,
+              attributions: [
+                TextSourceAttribution('OpenStreetMap contributors'),
               ],
             ),
           ],
@@ -288,48 +397,102 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
           ),
         ),
 
-        // Fit-all button
+        // Map controls
         Positioned(
           top: 12,
           right: 12,
-          child: Material(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
-            elevation: 2,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: _fitBounds,
-              child: Padding(
-                padding: const EdgeInsets.all(10),
-                child: Icon(
-                  Icons.fit_screen_rounded,
-                  size: 20,
-                  color: theme.colorScheme.primary,
-                ),
+          child: Column(
+            children: [
+              _MapControlButton(
+                icon: Icons.fit_screen_rounded,
+                tooltip: 'Fit all households',
+                onTap: _fitBounds,
               ),
-            ),
+              const SizedBox(height: 8),
+              _MapControlButton(
+                icon: Icons.my_location_rounded,
+                tooltip: 'Centre on my location',
+                isBusy: _isLocating,
+                onTap: () {
+                  if (_currentPosition != null) {
+                    _recenterOnMe();
+                  } else {
+                    _fetchCurrentPosition(recenter: true);
+                  }
+                },
+              ),
+            ],
           ),
         ),
 
         if (selectedItem != null)
           Positioned(
-            bottom: 16,
+            // Clears the attribution button so it stays visible while a
+            // household is selected.
+            bottom: 44,
             left: 16,
             right: 16,
-            child: _MapHouseholdCard(item: selectedItem),
+            child: _MapHouseholdCard(
+              item: selectedItem,
+              onClose: () => setState(() => _selectedHouseholdId = null),
+            ),
           ),
       ],
     );
   }
 }
 
+// ── Map control button ────────────────────────────────────────────────────
+
+class _MapControlButton extends StatelessWidget {
+  const _MapControlButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.isBusy = false,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final bool isBusy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      elevation: 2,
+      child: Tooltip(
+        message: tooltip,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: isBusy ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: SizedBox(
+              width: 20,
+              height: 20,
+              child: isBusy
+                  ? const CircularProgressIndicator(strokeWidth: 2)
+                  : Icon(icon, size: 20, color: theme.colorScheme.primary),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 // ── Map bottom card ───────────────────────────────────────────────────────
-// (unchanged from the google_maps_flutter version — no LatLng/Marker
-// dependency in this widget, so nothing to swap here)
 
 class _MapHouseholdCard extends StatelessWidget {
-  const _MapHouseholdCard({required this.item});
+  const _MapHouseholdCard({required this.item, required this.onClose});
+
   final HouseholdItem item;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -439,29 +602,15 @@ class _MapHouseholdCard extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              children: [
-                Text(
-                  '${item.latitude.toStringAsFixed(2)}°',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  '${item.longitude.toStringAsFixed(2)}°',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+          const SizedBox(width: 8),
+          IconButton(
+            onPressed: onClose,
+            tooltip: 'Close',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              Icons.close_rounded,
+              size: 18,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
             ),
           ),
         ],
