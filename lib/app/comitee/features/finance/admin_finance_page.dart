@@ -88,16 +88,30 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
         (expenseAsync.isLoading && !expenseAsync.hasValue);
     final hasError = incomeAsync.hasError || expenseAsync.hasError;
 
+    final theme = Theme.of(context);
+
     return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: Text(s.finance),
+        title: Text(
+          s.finance,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
         centerTitle: false,
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
-          labelColor: Colors.white,
-          unselectedLabelColor: Colors.white.withValues(alpha: 0.55),
-          indicatorColor: Colors.white,
+          labelColor: theme.colorScheme.primary,
+          unselectedLabelColor: theme.colorScheme.onSurface.withValues(
+            alpha: 0.55,
+          ),
+          indicatorColor: theme.colorScheme.primary,
           indicatorWeight: 3,
           tabs: [
             Tab(text: s.income),

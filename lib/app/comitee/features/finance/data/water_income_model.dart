@@ -85,7 +85,7 @@ class WaterIncomeItem {
       id: json['id'] as String? ?? '',
       voucherNo: json['voucherNo'] as String? ?? '',
       incomeDate: json['incomeDate'] as String? ?? '',
-      waterIncomeSourceId: json['waterIncomeSourceId'] as String? ?? '',
+      waterIncomeSourceId: json['waterincomeSourceId'] as String? ?? '',
       waterIncomeSourceName: json['waterincomeSourceName'] as String? ?? '',
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
       paymentMethod: json['paymentMethods'] as int? ?? 0,

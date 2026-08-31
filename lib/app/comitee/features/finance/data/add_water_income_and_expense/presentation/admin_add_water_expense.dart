@@ -72,6 +72,7 @@ class _AdminAddWaterExpensePageState
     final request = AddWaterExpenseRequest(
       expensesDate: _expensesDate,
       expenseCategoryId: _selectedCategory!.id,
+      expenseCategoryName: _selectedCategory!.name,
       amount: double.parse(_amountCtrl.text.trim()),
       paymentMethod: _method,
       vendorName: _vendorCtrl.text.trim(),
@@ -113,11 +114,20 @@ class _AdminAddWaterExpensePageState
     final categoriesAsync = ref.watch(waterExpenseCategoryNotifierProvider);
 
     return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: const Text('Add Water Expense'),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
+        title: Text(
+          'Add Water Expense',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
+        centerTitle: false,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => context.pop(),

@@ -188,7 +188,21 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
     final rolesAsync = ref.watch(roleNotifierProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Staff'), elevation: 0),
+      backgroundColor: theme.colorScheme.surface,
+      appBar: AppBar(
+        title: Text(
+          'Add Staff',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+          ),
+        ),
+        backgroundColor: theme.colorScheme.surface,
+        foregroundColor: theme.colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: false,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
