@@ -45,7 +45,7 @@ class AppRouter {
         // Already authenticated but sitting on login/sign-up → send
         // them to the right home based on role.
         if (isAuthed && (goingToLogin || goingToSignUp)) {
-          final role = (authState).user.role;
+          final role = authState.session.claims.role;
           return role == 'khaneypaniadmin'
               ? AppRoutes.adminHome
               : AppRoutes.employeeHome;

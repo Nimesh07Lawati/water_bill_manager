@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/consumer_statement_model.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/due_report/data/due_details_report_model.dart';
-import 'package:water_bill_manager/app/comitee/features/reports/due_report/data/due_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/due_report/data/report_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/due_report/data/due_report_model.dart';
 
 /// Consumer Statement — keyed by houseHoldId.

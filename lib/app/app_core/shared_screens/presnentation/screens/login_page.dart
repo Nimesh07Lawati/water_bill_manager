@@ -48,7 +48,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
 
     await ref
         .read(authNotifierProvider.notifier)
-        .loginWithEmailPassword(
+        .login(
           email: _emailController.text.trim(),
           password: _passwordController.text,
         );
@@ -59,10 +59,11 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
     final state = ref.read(authNotifierProvider);
 
     switch (state) {
-      case AuthAuthenticated(:final user):
-        if (user.role == 'khaneypaniadmin') {
+      case AuthAuthenticated(:final session):
+        final role = session.claims.role;
+        if (role == 'khaneypaniadmin') {
           context.go(AppRoutes.adminHome);
-        } else if (user.role == 'meteruser') {
+        } else if (role == 'meteruser') {
           context.go(AppRoutes.employeeHome);
         } else {
           setState(() {
@@ -80,73 +81,40 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
     }
   }
 
-  Future<void> _continueWithGoogle() async {
-    setState(() => _isLoading = true);
-
-    await ref.read(authNotifierProvider.notifier).loginWithGoogle();
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    final state = ref.read(authNotifierProvider);
-
-    switch (state) {
-      case AuthAuthenticated(:final user):
-        if (user.role == 'khaneypaniadmin') {
-          context.go(AppRoutes.adminHome);
-        } else if (user.role == 'meteruser') {
-          context.go(AppRoutes.employeeHome);
-        } else {
-          setState(
-            () => _passwordError = 'Account not authorized for this app',
-          );
-        }
-      case AuthError(:final message):
-        setState(() => _passwordError = message);
-      default:
-        break;
-    }
-  }
-
-  Future<void> _continueWithFacebook() async {
-    // Not implemented — Firebase Auth supports Facebook via
-    // flutter_facebook_auth + FacebookAuthProvider.credential() if needed later.
-  }
-
-  // --- OLD Dio/JWT login logic, kept for reference / future API restore ---
-  // Future<void> _login() async {
-  //   if (!_validate()) return;
+  // --- Firebase social sign-in, kept for reference / future Firebase
+  // --- restore. The REST API only issues JWTs for email/password, so the
+  // --- Google and Facebook buttons below are rendered disabled. ---
+  // Future<void> _continueWithGoogle() async {
   //   setState(() => _isLoading = true);
-  //   await ref
-  //       .read(authNotifierProvider.notifier)
-  //       .login(
-  //         email: _emailController.text.trim(),
-  //         password: _passwordController.text,
-  //       );
+  //
+  //   await ref.read(authNotifierProvider.notifier).loginWithGoogle();
+  //
   //   if (!mounted) return;
   //   setState(() => _isLoading = false);
+  //
   //   final state = ref.read(authNotifierProvider);
+  //
   //   switch (state) {
-  //     case AuthAuthenticated(:final session):
-  //       final role = session.claims.role;
-  //       if (role == 'khaneypaniadmin') {
+  //     case AuthAuthenticated(:final user):
+  //       if (user.role == 'khaneypaniadmin') {
   //         context.go(AppRoutes.adminHome);
-  //       } else if (role == 'meteruser') {
+  //       } else if (user.role == 'meteruser') {
   //         context.go(AppRoutes.employeeHome);
   //       } else {
-  //         setState(() {
-  //           _emailError = ' ';
-  //           _passwordError = 'Invalid email or password';
-  //         });
+  //         setState(
+  //           () => _passwordError = 'Account not authorized for this app',
+  //         );
   //       }
   //     case AuthError(:final message):
-  //       setState(() {
-  //         _emailError = ' ';
-  //         _passwordError = message;
-  //       });
+  //       setState(() => _passwordError = message);
   //     default:
   //       break;
   //   }
+  // }
+  //
+  // Future<void> _continueWithFacebook() async {
+  //   // Not implemented — Firebase Auth supports Facebook via
+  //   // flutter_facebook_auth + FacebookAuthProvider.credential().
   // }
 
   @override
@@ -377,6 +345,9 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 18),
 
                   // ── Social sign-in ──────────────────────────────────
+                  // Disabled: the REST API authenticates by email/password
+                  // only. Re-enable by passing the handlers back into
+                  // onPressed once Firebase Auth is restored.
                   Row(
                     children: [
                       Expanded(
@@ -384,7 +355,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                           theme: theme,
                           label: 'Google',
                           icon: const _GoogleLogo(size: 18),
-                          onPressed: _continueWithGoogle,
+                          onPressed: null,
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -397,39 +368,18 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                             size: 20,
                             color: Color(0xFF1877F2),
                           ),
-                          onPressed: _continueWithFacebook,
+                          onPressed: null,
                         ),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 24),
-                  const SizedBox(height: 24),
-                  Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          "Don't have an account? ",
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.textTheme.bodySmall?.color?.withValues(
-                              alpha: 0.6,
-                            ),
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () => context.push(AppRoutes.signUp),
-                          child: Text(
-                            'Sign up',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+
+                  // Sign-up link removed: accounts are provisioned by an
+                  // admin via KhaneyPaniStaff/AddStaff, not self-service.
+                  // The SignUpScreen and its /sign-up route are still
+                  // registered — only this entry point is gone.
                 ],
               ),
             ),
@@ -453,16 +403,23 @@ class _SocialButton extends StatelessWidget {
   final ThemeData theme;
   final String label;
   final Widget icon;
-  final VoidCallback onPressed;
+
+  /// Null renders the button disabled — used while social sign-in has no
+  /// backend behind it.
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
+    final isEnabled = onPressed != null;
+
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 13),
         side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: 0.18),
+          color: theme.colorScheme.outline.withValues(
+            alpha: isEnabled ? 0.18 : 0.1,
+          ),
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         backgroundColor: theme.colorScheme.surfaceContainerLow,
@@ -470,13 +427,15 @@ class _SocialButton extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          icon,
+          Opacity(opacity: isEnabled ? 1 : 0.4, child: icon),
           const SizedBox(width: 8),
           Text(
             label,
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+              color: theme.colorScheme.onSurface.withValues(
+                alpha: isEnabled ? 0.8 : 0.35,
+              ),
             ),
           ),
         ],

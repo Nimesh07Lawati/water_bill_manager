@@ -14,36 +14,32 @@ final dioProvider = Provider<Dio>((ref) {
     ),
   );
 
-  // Auth-token interceptor disabled — auth now goes through Firebase Auth,
-  // not the old JWT/local-storage flow. Re-enable if the REST API comes
-  // back and still expects a Bearer token on requests.
-  //
-  // dio.interceptors.add(
-  //   InterceptorsWrapper(
-  //     onRequest: (options, handler) async {
-  //       if (options.path == ApiConstants.login) {
-  //         return handler.next(options);
-  //       }
-  //
-  //       final local = ref.read(authLocalDataSourceProvider);
-  //       final token = await local.getToken();
-  //
-  //       if (token != null) {
-  //         options.headers['Authorization'] = 'Bearer $token';
-  //       }
-  //
-  //       handler.next(options);
-  //     },
-  //     onError: (error, handler) async {
-  //       if (error.response?.statusCode == 401) {
-  //         final local = ref.read(authLocalDataSourceProvider);
-  //         await local.clear();
-  //         ref.read(authNotifierProvider.notifier).reset();
-  //       }
-  //       handler.next(error);
-  //     },
-  //   ),
-  // );
+  dio.interceptors.add(
+    InterceptorsWrapper(
+      onRequest: (options, handler) async {
+        if (options.path == ApiConstants.login) {
+          return handler.next(options);
+        }
+
+        final local = ref.read(authLocalDataSourceProvider);
+        final token = await local.getToken();
+
+        if (token != null) {
+          options.headers['Authorization'] = 'Bearer $token';
+        }
+
+        handler.next(options);
+      },
+      onError: (error, handler) async {
+        if (error.response?.statusCode == 401) {
+          final local = ref.read(authLocalDataSourceProvider);
+          await local.clear();
+          ref.read(authNotifierProvider.notifier).reset();
+        }
+        handler.next(error);
+      },
+    ),
+  );
 
   if (kDebugMode) {
     dio.interceptors.add(

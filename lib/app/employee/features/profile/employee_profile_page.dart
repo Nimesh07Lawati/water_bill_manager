@@ -200,9 +200,11 @@ class EmployeeProfilePage extends ConsumerWidget {
     }
   }
 
-  // --- OLD JWT-based logout, kept for reference / future API restore ---
-  // await ref.read(authLocalDataSourceProvider).clear();
-  // ref.read(authNotifierProvider.notifier).reset();
+  // AuthNotifier.logout() clears the stored JWT/refresh token and resets
+  // the state, which is what drives the router's redirect back to /login.
+  // --- Firebase logout, kept for reference / future Firebase restore ---
+  // await ref.read(googleSignInProvider).signOut();
+  // await ref.read(firebaseAuthProvider).signOut();
 }
 
 // ── Settings group ───────────────────────────────────────────────────────────

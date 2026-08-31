@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The KhaneyPani API is served over plain HTTP only (there is no HTTPS
+  listener on khaneypaniapp.runasp.net). Android blocks cleartext traffic
+  by default from targetSdk 28 onward, which would fail every API call at
+  the socket level before Dio ever sees a response.
+
+  The exception is scoped to that one host rather than enabling cleartext
+  app-wide. Remove this file — and the android:networkSecurityConfig
+  attribute in AndroidManifest.xml — once the backend serves HTTPS.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">khaneypaniapp.runasp.net</domain>
+    </domain-config>
+</network-security-config>

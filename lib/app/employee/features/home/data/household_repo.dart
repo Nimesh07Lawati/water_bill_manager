@@ -1,8 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/app_core/network/failure.dart';
-import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
+import 'package:water_bill_manager/app/app_core/network/api_client.dart';
+import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
@@ -15,9 +14,9 @@ abstract class HouseholdRepository {
     String? search,
   });
 
-  /// Fetches a single household by its Firestore document id.
+  /// Resolves a single household by its id.
   ///
-  /// Returns `Right(null)` when no such document exists — a missing
+  /// Returns `Right(null)` when no such household exists — a missing
   /// household is a normal outcome (stale QR sticker), not a failure.
   Future<Either<Failure, HouseholdItem?>> getHouseholdById(String householdId);
 
@@ -28,34 +27,12 @@ abstract class HouseholdRepository {
   Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans();
 }
 
-/// Static water tariff plan options.
-/// TODO: replace with Firestore-backed plans once tariff plan management is built.
-const _defaultTariffPlans = [
-  WaterTariffPlan(
-    id: 'economic',
-    name: 'Economic Tariff Plan',
-    description: 'Lower fixed rate suited for low-consumption households.',
-    isDefault: true,
-  ),
-  WaterTariffPlan(
-    id: 'domestic',
-    name: 'Domestic Tariff Plan',
-    description: 'Standard rate for regular household water usage.',
-    isDefault: false,
-  ),
-];
-
 final householdRepositoryProvider = Provider<HouseholdRepository>((ref) {
-  final firestore = ref.watch(firestoreProvider);
-  return HouseholdRepositoryImpl(firestore);
+  final apiClient = ref.watch(apiClientProvider);
+  return HouseholdRepositoryImpl(apiClient);
 });
 
-/// Resolves a single household by document id.
-///
-/// This is the QR scanner's hot path, so it reads the one document
-/// directly instead of downloading the whole `households` collection and
-/// filtering client-side — a meter reader on field connectivity should
-/// not pull every household record to scan one sticker.
+/// Resolves a single household by id — the QR scanner's hot path.
 final householdByIdProvider = FutureProvider.family<HouseholdItem?, String>((
   ref,
   householdId,
@@ -79,139 +56,183 @@ final waterTariffPlansProvider = FutureProvider<List<WaterTariffPlan>>((
 });
 
 class HouseholdRepositoryImpl implements HouseholdRepository {
-  const HouseholdRepositoryImpl(this._firestore);
-  final FirebaseFirestore _firestore;
-
-  CollectionReference<Map<String, dynamic>> get _households =>
-      _firestore.collection('households');
+  const HouseholdRepositoryImpl(this._apiClient);
+  final ApiClient _apiClient;
 
   @override
   Future<Either<Failure, HouseholdData>> getHouseholdList({
     int pageIndex = 1,
     int pageSize = 10,
     String? search,
-  }) async {
-    try {
-      final snapshot = await _households.orderBy('consumerName').get();
-
-      var items = snapshot.docs
-          .map((doc) => HouseholdItem.fromJson({...doc.data(), 'id': doc.id}))
-          .toList();
-
-      if (search != null && search.isNotEmpty) {
-        final query = search.toLowerCase();
-        items = items
-            .where(
-              (item) =>
-                  item.id == search ||
-                  item.consumerName.toLowerCase().contains(query),
-            )
-            .toList();
-      }
-
-      final totalItems = items.length;
-      final totalPages = totalItems == 0 ? 1 : (totalItems / pageSize).ceil();
-      final start = ((pageIndex - 1) * pageSize).clamp(0, totalItems);
-      final end = (start + pageSize).clamp(0, totalItems);
-      final pageItems = items.sublist(start, end);
-
-      return Right(
-        HouseholdData(
-          items: pageItems,
-          totalItems: totalItems,
-          pageIndex: pageIndex,
-          pageSize: pageSize,
-          totalPages: totalPages,
-          firstPage: 1,
-          lastPage: totalPages,
-          previousPage: pageIndex > 1 ? pageIndex - 1 : null,
-          nextPage: pageIndex < totalPages ? pageIndex + 1 : null,
-        ),
-      );
-    } on FirebaseException catch (e) {
-      return Left(mapFirebaseExceptionToFailure(e));
-    } catch (_) {
-      return const Left(UnknownFailure('Failed to load households.'));
-    }
+  }) {
+    return _apiClient.get<HouseholdData>(
+      ApiConstants.filterHousehold,
+      queryParameters: {
+        'PageIndex': pageIndex,
+        'PageSize': pageSize,
+        if (search != null && search.isNotEmpty) 'Search': search,
+      },
+      parser: (data) =>
+          HouseholdData.fromJson(data['Data'] as Map<String, dynamic>),
+    );
   }
 
+  /// FilterHouseHolds has no get-by-id form, so this asks the server to
+  /// search on the id first and only falls back to pulling a larger page
+  /// when that misses — a meter reader on field connectivity should not
+  /// download every household record just to scan one sticker.
   @override
   Future<Either<Failure, HouseholdItem?>> getHouseholdById(
     String householdId,
   ) async {
     if (householdId.isEmpty) return const Right(null);
-    try {
-      final doc = await _households.doc(householdId).get();
-      final data = doc.data();
-      if (!doc.exists || data == null) return const Right(null);
-      return Right(HouseholdItem.fromJson({...data, 'id': doc.id}));
-    } on FirebaseException catch (e) {
-      return Left(mapFirebaseExceptionToFailure(e));
-    } catch (_) {
-      return const Left(UnknownFailure('Failed to load household.'));
-    }
+
+    HouseholdItem? findIn(HouseholdData data) =>
+        data.items.where((item) => item.id == householdId).firstOrNull;
+
+    final searched = await getHouseholdList(pageSize: 5, search: householdId);
+
+    // Surface a failed search instead of silently retrying it wider.
+    if (searched.isLeft()) return searched.map(findIn);
+
+    final match = searched.fold<HouseholdItem?>((_) => null, findIn);
+    if (match != null) return Right(match);
+
+    // Search didn't hit on id — pull a bigger unfiltered page.
+    final all = await getHouseholdList(pageSize: 200);
+    return all.map(findIn);
   }
 
   @override
-  Future<Either<Failure, bool>> addHousehold(
-    AddHouseholdRequest request,
-  ) async {
-    try {
-      await _households.add(request.toJson());
-      return const Right(true);
-    } on FirebaseException catch (e) {
-      return Left(mapFirebaseExceptionToFailure(e));
-    } catch (_) {
-      return const Left(UnknownFailure('Failed to add household.'));
-    }
+  Future<Either<Failure, bool>> addHousehold(AddHouseholdRequest request) {
+    return _apiClient.post<bool>(
+      ApiConstants.addHousehold,
+      data: request.toJson(),
+      parser: (data) => true,
+    );
   }
 
   @override
-  Future<Either<Failure, List<WaterTariffPlan>>>
-  filterWaterTariffPlans() async {
-    return const Right(_defaultTariffPlans);
+  Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans() {
+    return _apiClient.get<List<WaterTariffPlan>>(
+      ApiConstants.filterWaterTariffPlan,
+      parser: (data) => (data['Data']['Items'] as List)
+          .map((e) => WaterTariffPlan.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
   }
 }
 
-// --- OLD Dio/API-based implementation, kept for reference / future API restore ---
+// --- Static tariff plan catalogue, kept for reference. Used while the
+// --- backend had no tariff plan table. ---
+// const _defaultTariffPlans = [
+//   WaterTariffPlan(
+//     id: 'economic',
+//     name: 'Economic Tariff Plan',
+//     description: 'Lower fixed rate suited for low-consumption households.',
+//     isDefault: true,
+//   ),
+//   WaterTariffPlan(
+//     id: 'domestic',
+//     name: 'Domestic Tariff Plan',
+//     description: 'Standard rate for regular household water usage.',
+//     isDefault: false,
+//   ),
+// ];
+
+// --- Firestore-backed implementation, kept for reference / future
+// --- Firebase restore. ---
 // class HouseholdRepositoryImpl implements HouseholdRepository {
-//   const HouseholdRepositoryImpl(this._apiClient);
-//   final ApiClient _apiClient;
+//   const HouseholdRepositoryImpl(this._firestore);
+//   final FirebaseFirestore _firestore;
+//
+//   CollectionReference<Map<String, dynamic>> get _households =>
+//       _firestore.collection('households');
 //
 //   @override
 //   Future<Either<Failure, HouseholdData>> getHouseholdList({
 //     int pageIndex = 1,
 //     int pageSize = 10,
 //     String? search,
-//   }) {
-//     return _apiClient.get<HouseholdData>(
-//       ApiConstants.filterHousehold,
-//       queryParameters: {
-//         'PageIndex': pageIndex,
-//         'PageSize': pageSize,
-//         if (search != null && search.isNotEmpty) 'Search': search,
-//       },
-//       parser: (data) =>
-//           HouseholdData.fromJson(data['Data'] as Map<String, dynamic>),
-//     );
+//   }) async {
+//     try {
+//       final snapshot = await _households.orderBy('consumerName').get();
+//
+//       var items = snapshot.docs
+//           .map((doc) => HouseholdItem.fromJson({...doc.data(), 'id': doc.id}))
+//           .toList();
+//
+//       if (search != null && search.isNotEmpty) {
+//         final query = search.toLowerCase();
+//         items = items
+//             .where(
+//               (item) =>
+//                   item.id == search ||
+//                   item.consumerName.toLowerCase().contains(query),
+//             )
+//             .toList();
+//       }
+//
+//       final totalItems = items.length;
+//       final totalPages = totalItems == 0 ? 1 : (totalItems / pageSize).ceil();
+//       final start = ((pageIndex - 1) * pageSize).clamp(0, totalItems);
+//       final end = (start + pageSize).clamp(0, totalItems);
+//       final pageItems = items.sublist(start, end);
+//
+//       return Right(
+//         HouseholdData(
+//           items: pageItems,
+//           totalItems: totalItems,
+//           pageIndex: pageIndex,
+//           pageSize: pageSize,
+//           totalPages: totalPages,
+//           firstPage: 1,
+//           lastPage: totalPages,
+//           previousPage: pageIndex > 1 ? pageIndex - 1 : null,
+//           nextPage: pageIndex < totalPages ? pageIndex + 1 : null,
+//         ),
+//       );
+//     } on FirebaseException catch (e) {
+//       return Left(mapFirebaseExceptionToFailure(e));
+//     } catch (_) {
+//       return const Left(UnknownFailure('Failed to load households.'));
+//     }
 //   }
 //
 //   @override
-//   Future<Either<Failure, bool>> addHousehold(AddHouseholdRequest request) {
-//     return _apiClient.post<bool>(
-//       ApiConstants.addHousehold,
-//       data: request.toJson(),
-//       parser: (data) => true,
-//     );
+//   Future<Either<Failure, HouseholdItem?>> getHouseholdById(
+//     String householdId,
+//   ) async {
+//     if (householdId.isEmpty) return const Right(null);
+//     try {
+//       final doc = await _households.doc(householdId).get();
+//       final data = doc.data();
+//       if (!doc.exists || data == null) return const Right(null);
+//       return Right(HouseholdItem.fromJson({...data, 'id': doc.id}));
+//     } on FirebaseException catch (e) {
+//       return Left(mapFirebaseExceptionToFailure(e));
+//     } catch (_) {
+//       return const Left(UnknownFailure('Failed to load household.'));
+//     }
 //   }
 //
 //   @override
-//   Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans() {
-//     return _apiClient.get<List<WaterTariffPlan>>(
-//       ApiConstants.filterWaterTariffPlan,
-//       parser: (data) => (data['Data']['Items'] as List)
-//           .map((e) => WaterTariffPlan.fromJson(e as Map<String, dynamic>))
-//           .toList(),
-//     );
+//   Future<Either<Failure, bool>> addHousehold(
+//     AddHouseholdRequest request,
+//   ) async {
+//     try {
+//       await _households.add(request.toJson());
+//       return const Right(true);
+//     } on FirebaseException catch (e) {
+//       return Left(mapFirebaseExceptionToFailure(e));
+//     } catch (_) {
+//       return const Left(UnknownFailure('Failed to add household.'));
+//     }
+//   }
+//
+//   @override
+//   Future<Either<Failure, List<WaterTariffPlan>>>
+//   filterWaterTariffPlans() async {
+//     return const Right(_defaultTariffPlans);
 //   }
 // }

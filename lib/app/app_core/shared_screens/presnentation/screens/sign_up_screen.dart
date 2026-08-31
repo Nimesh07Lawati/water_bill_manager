@@ -90,8 +90,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
     final state = ref.read(authNotifierProvider);
 
     switch (state) {
-      case AuthAuthenticated(:final user):
-        if (user.role == 'khaneypaniadmin') {
+      case AuthAuthenticated(:final session):
+        if (session.claims.role == 'khaneypaniadmin') {
           context.go(AppRoutes.adminHome);
         } else {
           context.go(AppRoutes.employeeHome);
