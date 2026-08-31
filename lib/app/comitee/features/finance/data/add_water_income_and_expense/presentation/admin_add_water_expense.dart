@@ -72,6 +72,7 @@ class _AdminAddWaterExpensePageState
     final request = AddWaterExpenseRequest(
       expensesDate: _expensesDate,
       expenseCategoryId: _selectedCategory!.id,
+      expenseCategoryName: _selectedCategory!.name,
       amount: double.parse(_amountCtrl.text.trim()),
       paymentMethod: _method,
       vendorName: _vendorCtrl.text.trim(),

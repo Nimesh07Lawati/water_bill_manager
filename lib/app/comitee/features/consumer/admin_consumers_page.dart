@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:water_bill_manager/app/app_core/utility/household_qr.dart';
+import 'package:water_bill_manager/app/employee/core/services/share_services.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 
@@ -412,15 +415,47 @@ class _EmptyConsumersView extends StatelessWidget {
 // Consumer Detail Sheet
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _ConsumerDetailSheet extends StatelessWidget {
+class _ConsumerDetailSheet extends StatefulWidget {
   const _ConsumerDetailSheet({required this.consumer});
 
   final HouseholdItem consumer;
 
   @override
+  State<_ConsumerDetailSheet> createState() => _ConsumerDetailSheetState();
+}
+
+class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
+  /// Anchors the RepaintBoundary that ShareService captures to a PNG.
+  final GlobalKey _qrCardKey = GlobalKey();
+
+  bool _isSharing = false;
+
+  Future<void> _shareQr() async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+
+    final c = widget.consumer;
+    try {
+      await ShareService.shareQrImage(
+        qrCardKey: _qrCardKey,
+        caption:
+            '${c.consumerName} — Meter ${c.meterNumber}\n'
+            'Scan this code in the Khaneypani app to record a meter reading.',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not share the QR code.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final c = consumer;
+    final c = widget.consumer;
 
     return Container(
       decoration: BoxDecoration(
@@ -557,12 +592,163 @@ class _ConsumerDetailSheet extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 8),
+
+                  // ── Household QR ────────────────────────────────────
+                  // Generated from the document id, never stored — the
+                  // code is always derivable, so there is nothing to keep
+                  // in sync with the database.
+                  _HouseholdQrPanel(
+                    consumer: c,
+                    cardKey: _qrCardKey,
+                    isSharing: _isSharing,
+                    onShare: _shareQr,
+                  ),
+
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Household QR Panel
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Renders the household's QR code plus the labelling a meter reader needs
+/// to match a printed sticker to the right meter.
+///
+/// The card is wrapped in a RepaintBoundary so [ShareService.shareQrImage]
+/// can capture it — the shared PNG therefore carries the consumer name and
+/// meter number alongside the code, not a bare unlabelled square.
+class _HouseholdQrPanel extends StatelessWidget {
+  const _HouseholdQrPanel({
+    required this.consumer,
+    required this.cardKey,
+    required this.isSharing,
+    required this.onShare,
+  });
+
+  final HouseholdItem consumer;
+  final GlobalKey cardKey;
+  final bool isSharing;
+  final VoidCallback onShare;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    if (consumer.id.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: theme.colorScheme.outline.withValues(alpha: 0.15),
+          ),
+        ),
+        child: Text(
+          'No QR code — this household has no document id yet.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+
+    final payload = HouseholdQr.encode(consumer.id);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Household QR',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Print and attach to the meter. Employees scan this to record a '
+          'reading.',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        Center(
+          child: RepaintBoundary(
+            key: cardKey,
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                // Solid white regardless of theme: the capture is printed,
+                // and a dark-mode card would render an unscannable sticker.
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.15),
+                ),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  QrImageView(
+                    data: payload,
+                    version: QrVersions.auto,
+                    size: 180,
+                    backgroundColor: Colors.white,
+                    // Tolerates a scuffed or partly obscured sticker.
+                    errorCorrectionLevel: QrErrorCorrectLevel.H,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    consumer.consumerName,
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.black,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Meter ${consumer.meterNumber}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: isSharing ? null : onShare,
+            icon: isSharing
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.share_rounded, size: 18),
+            label: Text(isSharing ? 'Preparing…' : 'Share QR'),
+          ),
+        ),
+      ],
     );
   }
 }

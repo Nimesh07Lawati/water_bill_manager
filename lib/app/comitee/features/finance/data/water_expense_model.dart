@@ -16,12 +16,14 @@ class WaterExpenseModel {
     return WaterExpenseModel(
       id: json['id'] as String? ?? '',
       expensesNo: json['expensesNo'] as String? ?? '',
-      expensesDate: json['expenseDate'] as String? ?? '', // was "expensesDate"
+      // Keys mirror AddWaterExpenseRequest.toJson — under Firestore there is
+      // no server-side response shaping, so read and write must agree exactly.
+      expensesDate: json['expensesDate'] as String? ?? '',
       category: json['expensesCategory'] as String? ?? '',
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
-      paymentMethod: json['paymentMethod'] as int? ?? 0, // was "paymentMethods"
+      paymentMethod: json['paymentMethods'] as int? ?? 0,
       vendorName: json['venderName'] as String? ?? '',
-      description: json['description'] as String? ?? '', // was "descriptions"
+      description: json['descriptions'] as String? ?? '',
     );
   }
 

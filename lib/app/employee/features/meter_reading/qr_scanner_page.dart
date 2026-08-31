@@ -5,6 +5,7 @@ import 'package:water_bill_manager/app/employee/core/widgets/permission_denied_v
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart'; // update path
+import 'package:water_bill_manager/app/app_core/utility/household_qr.dart';
 
 class QrScannerPage extends ConsumerStatefulWidget {
   const QrScannerPage({super.key});
@@ -74,22 +75,18 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
     _controller.start();
   }
 
-  /// The QR encodes the full API URL used to fetch a household's meter
-  /// reading, e.g.
-  /// ".../KhaneyPaniHouseHolds/MeterReading?HouseHoldId=<uuid>".
-  /// We don't call that URL directly — we pull the id out of it, then
+  /// The QR carries only a household id — see [HouseholdQr] for the
+  /// payload format and why it holds nothing else. From that id we
   /// resolve the household (for name/meter number), the last recorded
   /// reading (its currentReading becomes the new previousReading, and
   /// its staffId resolves the staff who took it), and the current
-  /// per-unit rate, all through the app's own repositories, so it goes
-  /// through the normal auth headers / base URL / error handling. We
-  /// land directly on the add reading form pre-filled, skipping the
+  /// per-unit rate, all through the app's own Firestore repositories.
+  /// We land directly on the add reading form pre-filled, skipping the
   /// separate list screen.
   Future<void> _openMeterReading(String rawValue) async {
-    final uri = Uri.tryParse(rawValue);
-    final householdId = uri?.queryParameters['HouseHoldId'];
+    final householdId = HouseholdQr.tryDecode(rawValue);
 
-    if (uri == null || householdId == null || householdId.isEmpty) {
+    if (householdId == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

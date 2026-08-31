@@ -15,6 +15,12 @@ abstract class HouseholdRepository {
     String? search,
   });
 
+  /// Fetches a single household by its Firestore document id.
+  ///
+  /// Returns `Right(null)` when no such document exists — a missing
+  /// household is a normal outcome (stale QR sticker), not a failure.
+  Future<Either<Failure, HouseholdItem?>> getHouseholdById(String householdId);
+
   /// Creates a new household/consumer record.
   Future<Either<Failure, bool>> addHousehold(AddHouseholdRequest request);
 
@@ -44,31 +50,19 @@ final householdRepositoryProvider = Provider<HouseholdRepository>((ref) {
   return HouseholdRepositoryImpl(firestore);
 });
 
+/// Resolves a single household by document id.
+///
+/// This is the QR scanner's hot path, so it reads the one document
+/// directly instead of downloading the whole `households` collection and
+/// filtering client-side — a meter reader on field connectivity should
+/// not pull every household record to scan one sticker.
 final householdByIdProvider = FutureProvider.family<HouseholdItem?, String>((
   ref,
   householdId,
 ) async {
   final repo = ref.watch(householdRepositoryProvider);
-
-  Future<HouseholdItem?> findIn(Either<Failure, HouseholdData> result) async {
-    return result.fold(
-      (_) => null,
-      (data) => data.items
-          .where((HouseholdItem item) => item.id == householdId)
-          .firstOrNull,
-    );
-  }
-
-  final searched = await repo.getHouseholdList(
-    pageSize: 5,
-    search: householdId,
-  );
-  final match = await findIn(searched);
-  if (match != null) return match;
-
-  // Fallback: search didn't hit on id, pull a bigger unfiltered page.
-  final all = await repo.getHouseholdList(pageSize: 200);
-  return findIn(all);
+  final result = await repo.getHouseholdById(householdId);
+  return result.fold((_) => null, (item) => item);
 });
 
 /// Fetches the water tariff plan options for the Add Household form.
@@ -138,6 +132,23 @@ class HouseholdRepositoryImpl implements HouseholdRepository {
       return Left(mapFirebaseExceptionToFailure(e));
     } catch (_) {
       return const Left(UnknownFailure('Failed to load households.'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, HouseholdItem?>> getHouseholdById(
+    String householdId,
+  ) async {
+    if (householdId.isEmpty) return const Right(null);
+    try {
+      final doc = await _households.doc(householdId).get();
+      final data = doc.data();
+      if (!doc.exists || data == null) return const Right(null);
+      return Right(HouseholdItem.fromJson({...data, 'id': doc.id}));
+    } on FirebaseException catch (e) {
+      return Left(mapFirebaseExceptionToFailure(e));
+    } catch (_) {
+      return const Left(UnknownFailure('Failed to load household.'));
     }
   }
 

@@ -64,6 +64,7 @@ class _AdminAddWaterIncomePageState
     final request = AddWaterIncomeRequest(
       incomeDate: _incomeDate,
       waterIncomeSourceId: _selectedSource!.id,
+      waterIncomeSourceName: _selectedSource!.name,
       amount: double.parse(_amountCtrl.text.trim()),
       paymentMethod: _method,
       description: _descriptionCtrl.text.trim(),
