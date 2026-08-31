@@ -24,9 +24,12 @@ class _EmployeeHomePageState extends ConsumerState<EmployeeHomePage> {
     final s = ref.watch(stringsProvider);
     final authState = ref.watch(authNotifierProvider);
     final userName = switch (authState) {
-      AuthAuthenticated(:final user) => user.displayName ?? user.email,
+      AuthAuthenticated(:final session) => session.claims.name,
       _ => '',
     };
+
+    // --- Firebase name lookup, kept for reference / future Firebase restore ---
+    // AuthAuthenticated(:final user) => user.displayName ?? user.email,
 
     final billingCountsAsync = ref.watch(waterBillingCountsProvider);
     final counts = billingCountsAsync.value?.fold(

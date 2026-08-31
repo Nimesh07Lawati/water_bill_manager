@@ -1,5 +1,4 @@
 import 'package:dio/dio.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 sealed class Failure {
   final String message;
@@ -84,37 +83,40 @@ String? _extractMessage(dynamic data) {
   return null;
 }
 
-/// Maps a FirebaseException (Firestore/Auth) into a typed Failure.
-/// Mirrors mapDioExceptionToFailure so repositories share the same
-/// error-handling shape whether they're calling the old REST API
-/// or the new Firestore backend.
-Failure mapFirebaseExceptionToFailure(FirebaseException e) {
-  switch (e.code) {
-    case 'permission-denied':
-      return UnauthorizedFailure(
-        e.message ?? 'You do not have permission to do this.',
-      );
-
-    case 'unavailable':
-    case 'deadline-exceeded':
-      return const TimeoutFailure('Connection timed out. Please try again.');
-
-    case 'unauthenticated':
-      return const UnauthorizedFailure('Please sign in again.');
-
-    case 'not-found':
-      return ServerFailure(e.message ?? 'Requested data was not found.');
-
-    case 'already-exists':
-      return ValidationFailure(e.message ?? 'This record already exists.');
-
-    case 'cancelled':
-      return const UnknownFailure('Request was cancelled.');
-
-    default:
-      return ServerFailure(
-        e.message ?? 'Something went wrong.',
-        statusCode: null,
-      );
-  }
-}
+// --- Firebase error mapping, kept for reference / future Firebase
+// --- restore. Mirrored mapDioExceptionToFailure so repositories shared
+// --- the same error-handling shape on either backend. ---
+// /// Maps a FirebaseException (Firestore/Auth) into a typed Failure.
+// /// Mirrors mapDioExceptionToFailure so repositories share the same
+// /// error-handling shape whether they're calling the old REST API
+// /// or the new Firestore backend.
+// Failure mapFirebaseExceptionToFailure(FirebaseException e) {
+//   switch (e.code) {
+//     case 'permission-denied':
+//       return UnauthorizedFailure(
+//         e.message ?? 'You do not have permission to do this.',
+//       );
+//
+//     case 'unavailable':
+//     case 'deadline-exceeded':
+//       return const TimeoutFailure('Connection timed out. Please try again.');
+//
+//     case 'unauthenticated':
+//       return const UnauthorizedFailure('Please sign in again.');
+//
+//     case 'not-found':
+//       return ServerFailure(e.message ?? 'Requested data was not found.');
+//
+//     case 'already-exists':
+//       return ValidationFailure(e.message ?? 'This record already exists.');
+//
+//     case 'cancelled':
+//       return const UnknownFailure('Request was cancelled.');
+//
+//     default:
+//       return ServerFailure(
+//         e.message ?? 'Something went wrong.',
+//         statusCode: null,
+//       );
+//   }
+// }

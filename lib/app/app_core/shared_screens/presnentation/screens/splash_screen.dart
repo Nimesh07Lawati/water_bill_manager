@@ -43,15 +43,23 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
   }
 
   Future<void> _bootstrap() async {
+    // Run the stored-token check and the minimum splash delay concurrently,
+    // so a fast token check doesn't make the splash feel like it flickers.
+    await Future.wait([
+      ref.read(authNotifierProvider.notifier).restoreSession(),
+      Future<void>.delayed(const Duration(seconds: 2)),
+    ]);
+
     if (!mounted) return;
 
     final state = ref.read(authNotifierProvider);
 
     switch (state) {
-      case AuthAuthenticated(:final user):
-        if (user.role == 'khaneypaniadmin') {
+      case AuthAuthenticated(:final session):
+        final role = session.claims.role;
+        if (role == 'khaneypaniadmin') {
           context.go(AppRoutes.adminHome);
-        } else if (user.role == 'meteruser') {
+        } else if (role == 'meteruser') {
           context.go(AppRoutes.employeeHome);
         } else {
           context.go(AppRoutes.login);
@@ -61,13 +69,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     }
   }
 
-  // --- OLD JWT-based bootstrap logic, kept for reference / future API restore ---
+  // --- Firebase bootstrap, kept for reference / future Firebase restore.
+  // --- FirebaseAuth persisted the session itself, so restoreSession() only
+  // --- read auth.currentUser and no splash delay was needed. ---
   // switch (state) {
-  //   case AuthAuthenticated(:final session):
-  //     final role = session.claims.role;
-  //     if (role == 'khaneypaniadmin') {
+  //   case AuthAuthenticated(:final user):
+  //     if (user.role == 'khaneypaniadmin') {
   //       context.go(AppRoutes.adminHome);
-  //     } else if (role == 'meteruser') {
+  //     } else if (user.role == 'meteruser') {
   //       context.go(AppRoutes.employeeHome);
   //     } else {
   //       context.go(AppRoutes.login);
