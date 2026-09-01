@@ -39,6 +39,16 @@ final recentMeterReadingsProvider =
       });
     });
 
+/// Server-side total number of meter readings, for the employee
+/// dashboard's stat tile. [recentMeterReadingsProvider] throws the count
+/// away, so this asks for the smallest page it can and keeps only the
+/// total — no need to pull rows the tile won't show.
+final meterReadingTotalProvider = FutureProvider.autoDispose<int>((ref) async {
+  final repo = ref.read(meterReadingRepositoryProvider);
+  final result = await repo.getRecentMeterReadings(pageSize: 1);
+  return result.fold((failure) => throw failure, (data) => data.totalItems);
+});
+
 final meterReadingRepositoryProvider = Provider<MeterReadingRepository>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   return MeterReadingRepositoryImpl(apiClient);

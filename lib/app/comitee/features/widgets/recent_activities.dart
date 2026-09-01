@@ -5,7 +5,11 @@ import 'package:water_bill_manager/app/comitee/features/activity/data/recent_act
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 
 class RecentActivitySection extends ConsumerWidget {
-  const RecentActivitySection({super.key});
+  const RecentActivitySection({super.key, this.onViewAll});
+
+  /// Where "View all" goes. Null leaves the link inert — the admin side
+  /// has no full activity list screen of its own yet.
+  final VoidCallback? onViewAll;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,9 +31,7 @@ class RecentActivitySection extends ConsumerWidget {
             ),
             const Spacer(),
             GestureDetector(
-              onTap: () {
-                // TODO: navigate to full activity list
-              },
+              onTap: onViewAll,
               child: Text(
                 s.viewAll,
                 style: theme.textTheme.bodySmall?.copyWith(
