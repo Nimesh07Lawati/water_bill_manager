@@ -95,7 +95,7 @@ class AdminHomeScreen extends ConsumerWidget {
                     DashboardStatGrid(
                       stats: [
                         DashboardStat(
-                          label: 'Total Households',
+                          label: 'Households',
                           value: households?.totalItems.toString(),
                           icon: Icons.checklist_rounded,
                           color: const Color(0xFF5B4BE0),

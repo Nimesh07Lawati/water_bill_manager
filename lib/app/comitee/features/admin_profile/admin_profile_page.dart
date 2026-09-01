@@ -90,56 +90,22 @@ class AdminProfilePage extends ConsumerWidget {
               ],
             ),
 
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
 
-            /// ── Preferences group ──────────────────────────────────────
-            _SettingsGroup(
-              theme: theme,
+            /// ── Settings tiles ──────────────────────────────────────────
+            /// A 2-column grid rather than a stacked list, so every tile
+            /// claims an equal share of the row regardless of how long its
+            /// title/subtitle text is.
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.05,
               children: [
-                _PreferenceRow(
-                  theme: theme,
-                  icon: Icons.language_rounded,
-                  title: s.languagePreference,
-                  valueLabel: isNepali ? 'नेपाली' : 'English',
-                  trailing: _MiniToggle(
-                    theme: theme,
-                    value: isNepali,
-                    leftLabel: 'EN',
-                    rightLabel: 'NP',
-                    onChanged: (_) {
-                      ref.read(localeProvider.notifier).state = isNepali
-                          ? const Locale('en')
-                          : const Locale('ne');
-                    },
-                  ),
-                ),
-                _PreferenceRow(
-                  theme: theme,
-                  icon: isDarkMode
-                      ? Icons.dark_mode_rounded
-                      : Icons.light_mode_rounded,
-                  title: 'Theme Preference',
-                  valueLabel: isDarkMode ? 'Dark' : 'Light',
-                  trailing: _MiniToggle(
-                    theme: theme,
-                    value: isDarkMode,
-                    leftIcon: Icons.light_mode_rounded,
-                    rightIcon: Icons.dark_mode_rounded,
-                    onChanged: (_) {
-                      ref.read(themeModeProvider.notifier).toggle();
-                    },
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 16),
-
-            /// ── Account settings group ─────────────────────────────────
-            _SettingsGroup(
-              theme: theme,
-              children: [
-                _SettingRow(
+                _SettingTile(
                   theme: theme,
                   icon: Icons.person_outline_rounded,
                   title: s.editProfile,
@@ -148,7 +114,7 @@ class AdminProfilePage extends ConsumerWidget {
                     // TODO: Navigate to edit admin profile
                   },
                 ),
-                _SettingRow(
+                _SettingTile(
                   theme: theme,
                   icon: Icons.security_rounded,
                   title: s.changePassword,
@@ -157,7 +123,7 @@ class AdminProfilePage extends ConsumerWidget {
                     // TODO: Navigate to change password
                   },
                 ),
-                _SettingRow(
+                _SettingTile(
                   theme: theme,
                   icon: Icons.business_center_rounded,
                   title: s.manageEmployees,
@@ -166,7 +132,7 @@ class AdminProfilePage extends ConsumerWidget {
                     context.push(AppRoutes.adminStaffList);
                   },
                 ),
-                _SettingRow(
+                _SettingTile(
                   theme: theme,
                   icon: Icons.notifications_outlined,
                   title: s.notifications,
@@ -175,7 +141,7 @@ class AdminProfilePage extends ConsumerWidget {
                     // TODO: Navigate to notification settings
                   },
                 ),
-                _SettingRow(
+                _SettingTile(
                   theme: theme,
                   icon: Icons.help_outline_rounded,
                   title: s.helpAndSupport,
@@ -186,38 +152,10 @@ class AdminProfilePage extends ConsumerWidget {
                 ),
               ],
             ),
-
-            const SizedBox(height: 16),
-
-            /// ── Logout group ─────────────────────────────────────────
-            _SettingsGroup(
-              theme: theme,
-              children: [
-                _SettingRow(
-                  theme: theme,
-                  icon: Icons.logout_rounded,
-                  title: s.logout,
-                  subtitle: s.signOutFromYourAccount,
-                  isDestructive: true,
-                  onTap: () => _handleLogout(context, ref),
-                ),
-              ],
-            ),
           ],
         ),
       ),
     );
-  }
-}
-
-Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
-  final confirmed = await AppLogoutDialog.show(context);
-  if (!confirmed) return;
-
-  await ref.read(authNotifierProvider.notifier).logout();
-
-  if (context.mounted) {
-    context.go(AppRoutes.login);
   }
 }
 
@@ -226,48 +164,24 @@ Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
 // --- Firebase logout, kept for reference / future Firebase restore ---
 // await ref.read(googleSignInProvider).signOut();
 // await ref.read(firebaseAuthProvider).signOut();
+//
+// NOTE: the logout action previously lived here as its own tile/group.
+// It's been removed from this page — wire it up elsewhere (e.g. the top
+// bar or a menu) using the same call:
+//
+// Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
+//   final confirmed = await AppLogoutDialog.show(context);
+//   if (!confirmed) return;
+//   await ref.read(authNotifierProvider.notifier).logout();
+//   if (context.mounted) context.go(AppRoutes.login);
+// }
 
-// ── Settings group ───────────────────────────────────────────────────────────
-// One rounded card holding several rows, with a thin divider between each.
+// ── Setting tile ─────────────────────────────────────────────────────────────
+// Equal-sized grid tile: icon, title, subtitle, stacked and centered so
+// every tile in the grid occupies the same footprint.
 
-class _SettingsGroup extends StatelessWidget {
-  const _SettingsGroup({required this.theme, required this.children});
-
-  final ThemeData theme;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.1),
-        ),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            children[i],
-            if (i != children.length - 1)
-              Divider(
-                height: 1,
-                indent: 16,
-                endIndent: 16,
-                color: theme.colorScheme.outline.withValues(alpha: 0.1),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// ── Setting row (navigational) ───────────────────────────────────────────────
-
-class _SettingRow extends StatelessWidget {
-  const _SettingRow({
+class _SettingTile extends StatelessWidget {
+  const _SettingTile({
     required this.theme,
     required this.icon,
     required this.title,
@@ -289,183 +203,54 @@ class _SettingRow extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Icon(icon, color: tint, size: 22),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: isDestructive ? Colors.red : null,
-                    ),
-                  ),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
-            ),
-          ],
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: theme.colorScheme.outline.withValues(alpha: 0.1),
+          ),
         ),
-      ),
-    );
-  }
-}
-
-// ── Preference row (icon + label + inline toggle) ────────────────────────────
-
-class _PreferenceRow extends StatelessWidget {
-  const _PreferenceRow({
-    required this.theme,
-    required this.icon,
-    required this.title,
-    required this.valueLabel,
-    required this.trailing,
-  });
-
-  final ThemeData theme;
-  final IconData icon;
-  final String title;
-  final String valueLabel;
-  final Widget trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Icon(icon, color: theme.colorScheme.primary, size: 22),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: tint.withValues(alpha: 0.1),
+              ),
+              child: Icon(icon, color: tint, size: 20),
+            ),
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
+                    color: isDestructive ? Colors.red : null,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
+                const SizedBox(height: 2),
                 Text(
-                  valueLabel,
+                  subtitle,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w500,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
-          ),
-          trailing,
-        ],
-      ),
-    );
-  }
-}
-
-// ── Mini toggle ───────────────────────────────────────────────────────────────
-// Compact pill switch used for language and theme preference rows.
-
-class _MiniToggle extends StatelessWidget {
-  const _MiniToggle({
-    required this.theme,
-    required this.value,
-    required this.onChanged,
-    this.leftLabel,
-    this.rightLabel,
-    this.leftIcon,
-    this.rightIcon,
-  });
-
-  final ThemeData theme;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  final String? leftLabel;
-  final String? rightLabel;
-  final IconData? leftIcon;
-  final IconData? rightIcon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: 0.2),
+          ],
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (leftLabel != null)
-            Text(
-              leftLabel!,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: !value
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                fontWeight: !value ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
-          if (leftIcon != null)
-            Icon(
-              leftIcon,
-              size: 16,
-              color: !value
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.4),
-            ),
-          Transform.scale(
-            scale: 0.75,
-            child: Switch(
-              value: value,
-              onChanged: onChanged,
-              activeThumbColor: Colors.white,
-              activeTrackColor: theme.colorScheme.primary.withValues(
-                alpha: 0.5,
-              ),
-              inactiveThumbColor: Colors.white,
-              inactiveTrackColor: theme.colorScheme.outline.withValues(
-                alpha: 0.3,
-              ),
-            ),
-          ),
-          if (rightLabel != null)
-            Text(
-              rightLabel!,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: value
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                fontWeight: value ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
-          if (rightIcon != null)
-            Icon(
-              rightIcon,
-              size: 16,
-              color: value
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.4),
-            ),
-        ],
       ),
     );
   }
