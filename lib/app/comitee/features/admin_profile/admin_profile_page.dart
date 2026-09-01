@@ -26,6 +26,9 @@ class AdminProfilePage extends ConsumerWidget {
         foregroundColor: theme.colorScheme.onSurface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        // Reached as a bottom-nav tab, so there is no route beneath it to
+        // pop back to — an implied back arrow would go nowhere.
+        automaticallyImplyLeading: false,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),

@@ -126,11 +126,6 @@ class AppRouter {
           builder: (_, _) => const StaffListScreen(),
         ),
         GoRoute(
-          path: AppRoutes.adminProfile,
-          parentNavigatorKey: _rootNavigatorKey,
-          builder: (_, _) => const AdminProfilePage(),
-        ),
-        GoRoute(
           path: AppRoutes.employeeProfile,
           parentNavigatorKey: _rootNavigatorKey,
           builder: (_, _) => const EmployeeProfilePage(),
@@ -213,6 +208,13 @@ class AppRouter {
             GoRoute(
               path: AppRoutes.adminReports,
               builder: (_, _) => const AdminReportScreen(),
+            ),
+            // Inside the shell, not at root level: Profile is a bottom-nav
+            // destination now, so it has to keep the nav bar and FAB on
+            // screen. A root-level route would replace the whole shell.
+            GoRoute(
+              path: AppRoutes.adminProfile,
+              builder: (_, _) => const AdminProfilePage(),
             ),
           ],
         ),

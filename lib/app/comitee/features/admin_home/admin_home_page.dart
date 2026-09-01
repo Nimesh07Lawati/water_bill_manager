@@ -74,7 +74,6 @@ class AdminHomeScreen extends ConsumerWidget {
                     DashboardProfileCard(
                       name: claims?.name ?? '',
                       roleLabel: claims?.role ?? '',
-                      onAvatarTap: () => context.push(AppRoutes.adminProfile),
                       info: [
                         const DashboardInfo(
                           icon: Icons.location_on_outlined,
