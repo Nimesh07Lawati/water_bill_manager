@@ -7,6 +7,14 @@
 		     Security blocks cleartext by default, which would fail every API
 		     call. Scoped to that one host rather than disabling ATS app-wide.
 		     Remove once the backend serves HTTPS. -->
+		<!-- iOS aborts the process if a camera or photo-library API is
+		     touched without a usage string. The camera is used by the QR
+		     scanner and by the profile-photo picker; the photo library only
+		     by the profile-photo picker. -->
+		<key>NSCameraUsageDescription</key>
+		<string>Used to scan household QR codes and to take your profile photo.</string>
+		<key>NSPhotoLibraryUsageDescription</key>
+		<string>Used to choose a profile photo from your gallery.</string>
 		<key>NSAppTransportSecurity</key>
 		<dict>
 			<key>NSExceptionDomains</key>

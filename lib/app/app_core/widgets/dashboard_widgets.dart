@@ -7,8 +7,11 @@
 // Only the *content* differs between the two pages.
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_photo_provider.dart';
+import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_photo_sheet.dart';
 import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
+import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
 
 // TODO(api): the session JWT carries only name / email / role, and there's
 // no institution or profile endpoint in ApiConstants yet — so the
@@ -51,25 +54,7 @@ class HomeTopBar extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 32,
-            height: 32,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: theme.colorScheme.outline.withValues(alpha: 0.35),
-              ),
-            ),
-            child: Image.asset(
-              'assets/app_icons/water-tap.png',
-              errorBuilder: (_, _, _) => Icon(
-                Icons.water_drop_rounded,
-                size: 18,
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ),
+          const EliteSpaceLogo(size: 34),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -84,7 +69,7 @@ class HomeTopBar extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  'EliteSpaceNepal',
+                  'EliteSpace',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
@@ -295,9 +280,14 @@ class DashboardProfileCard extends StatelessWidget {
   }
 }
 
-/// Ringed initial avatar with a camera strip across its lower edge, and the
+/// Ringed avatar showing the user's device-local photo (or their initial
+/// when there isn't one), with a camera strip across its lower edge and the
 /// role pill tucked underneath.
-class _AvatarWithRole extends StatelessWidget {
+///
+/// Two tap targets, matching what the design already implies: the camera
+/// strip opens the photo picker, the rest of the circle still opens the
+/// profile page.
+class _AvatarWithRole extends ConsumerWidget {
   const _AvatarWithRole({
     required this.initial,
     required this.role,
@@ -309,93 +299,122 @@ class _AvatarWithRole extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final photo = ref.watch(profilePhotoProvider).value;
 
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 68,
-            height: 68,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.9),
-                width: 2.5,
-              ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 68,
+          height: 68,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.9),
+              width: 2.5,
             ),
-            child: ClipOval(
-              child: ColoredBox(
-                color: Colors.white.withValues(alpha: 0.18),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Center(
-                      child: Padding(
-                        // Nudged up so the glyph stays centred in the part
-                        // of the circle the camera strip doesn't cover.
-                        padding: const EdgeInsets.only(bottom: 14),
-                        child: Text(
-                          initial,
-                          style: theme.textTheme.titleLarge?.copyWith(
+          ),
+          child: ClipOval(
+            child: ColoredBox(
+              color: Colors.white.withValues(alpha: 0.18),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  GestureDetector(
+                    onTap: onTap,
+                    child: photo == null
+                        ? _Initial(initial: initial)
+                        : Image.file(
+                            photo,
+                            fit: BoxFit.cover,
+                            // The stored file can go missing (app data
+                            // cleared, backup restored); fall back to the
+                            // initial rather than a broken-image box.
+                            errorBuilder: (_, _, _) =>
+                                _Initial(initial: initial),
+                          ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 18,
+                    child: GestureDetector(
+                      onTap: () => showProfilePhotoSheet(context, ref),
+                      child: Tooltip(
+                        message: 'Change photo',
+                        child: ColoredBox(
+                          color: const Color(0xFF0F2A47).withValues(alpha: 0.9),
+                          child: const Icon(
+                            Icons.photo_camera_rounded,
+                            size: 12,
                             color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 24,
                           ),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: 18,
-                      child: ColoredBox(
-                        color: const Color(0xFF0F2A47).withValues(alpha: 0.9),
-                        child: const Icon(
-                          Icons.photo_camera_rounded,
-                          size: 12,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (role.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.verified_user_outlined,
-                    size: 13,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 5),
-                  Text(
-                    role,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
+        ),
+        if (role.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.verified_user_outlined,
+                  size: 13,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  role,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
+      ],
+    );
+  }
+}
+
+/// The fallback glyph when no photo is set. Nudged up so it stays centred
+/// in the part of the circle the camera strip doesn't cover.
+class _Initial extends StatelessWidget {
+  const _Initial({required this.initial});
+
+  final String initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Text(
+          initial,
+          style: theme.textTheme.titleLarge?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w700,
+            fontSize: 24,
+          ),
+        ),
       ),
     );
   }
@@ -566,7 +585,9 @@ class DashboardQuickActions extends StatelessWidget {
       crossAxisSpacing: 10,
       mainAxisSpacing: 10,
       childAspectRatio: 0.85,
-      children: [for (final action in actions) _QuickActionCard(action: action)],
+      children: [
+        for (final action in actions) _QuickActionCard(action: action),
+      ],
     );
   }
 }
