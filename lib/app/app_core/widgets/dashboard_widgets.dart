@@ -217,13 +217,11 @@ class DashboardProfileCard extends StatelessWidget {
     super.key,
     required this.name,
     required this.info,
-    required this.onAvatarTap,
     this.roleLabel = '',
   });
 
   final String name;
   final List<DashboardInfo> info;
-  final VoidCallback onAvatarTap;
   final String roleLabel;
 
   @override
@@ -272,7 +270,6 @@ class DashboardProfileCard extends StatelessWidget {
           _AvatarWithRole(
             initial: name.isEmpty ? '?' : name.characters.first.toUpperCase(),
             role: roleLabel,
-            onTap: onAvatarTap,
           ),
         ],
       ),
@@ -284,19 +281,15 @@ class DashboardProfileCard extends StatelessWidget {
 /// when there isn't one), with a camera strip across its lower edge and the
 /// role pill tucked underneath.
 ///
-/// Two tap targets, matching what the design already implies: the camera
-/// strip opens the photo picker, the rest of the circle still opens the
-/// profile page.
+/// The frame does one thing: tapping anywhere on it opens the photo
+/// picker. It used to double as the way into the profile page, which made
+/// the camera badge a lie about half the circle — profile now has its own
+/// bottom-nav destination, so the frame is purely the photo control.
 class _AvatarWithRole extends ConsumerWidget {
-  const _AvatarWithRole({
-    required this.initial,
-    required this.role,
-    required this.onTap,
-  });
+  const _AvatarWithRole({required this.initial, required this.role});
 
   final String initial;
   final String role;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -306,57 +299,34 @@ class _AvatarWithRole extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 68,
-          height: 68,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.9),
-              width: 2.5,
-            ),
-          ),
-          child: ClipOval(
-            child: ColoredBox(
-              color: Colors.white.withValues(alpha: 0.18),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  GestureDetector(
-                    onTap: onTap,
-                    child: photo == null
-                        ? _Initial(initial: initial)
-                        : Image.file(
-                            photo,
-                            fit: BoxFit.cover,
-                            // The stored file can go missing (app data
-                            // cleared, backup restored); fall back to the
-                            // initial rather than a broken-image box.
-                            errorBuilder: (_, _, _) =>
-                                _Initial(initial: initial),
-                          ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 18,
-                    child: GestureDetector(
-                      onTap: () => showProfilePhotoSheet(context, ref),
-                      child: Tooltip(
-                        message: 'Change photo',
-                        child: ColoredBox(
-                          color: const Color(0xFF0F2A47).withValues(alpha: 0.9),
-                          child: const Icon(
-                            Icons.photo_camera_rounded,
-                            size: 12,
-                            color: Colors.white,
-                          ),
+        Tooltip(
+          message: photo == null ? 'Add photo' : 'Change photo',
+          child: GestureDetector(
+            onTap: () => showProfilePhotoSheet(context, ref),
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.9),
+                  width: 2.5,
+                ),
+              ),
+              child: ClipOval(
+                child: ColoredBox(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  child: photo == null
+                      ? _Initial(initial: initial)
+                      : Image.file(
+                          photo,
+                          fit: BoxFit.cover,
+                          // The stored file can go missing (app data
+                          // cleared, backup restored); fall back to the
+                          // placeholder rather than a broken-image box.
+                          errorBuilder: (_, _, _) => _Initial(initial: initial),
                         ),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -394,8 +364,9 @@ class _AvatarWithRole extends ConsumerWidget {
   }
 }
 
-/// The fallback glyph when no photo is set. Nudged up so it stays centred
-/// in the part of the circle the camera strip doesn't cover.
+/// The fallback glyph when no photo is set. Always a generic profile-icon
+/// placeholder (rather than the user's initial), so the empty state reads
+/// as "no photo yet" instead of looking like a finished avatar.
 class _Initial extends StatelessWidget {
   const _Initial({required this.initial});
 
@@ -403,18 +374,11 @@ class _Initial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Text(
-          initial,
-          style: theme.textTheme.titleLarge?.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 24,
-          ),
-        ),
+      child: Icon(
+        Icons.person_rounded,
+        size: 38,
+        color: Colors.white.withValues(alpha: 0.9),
       ),
     );
   }

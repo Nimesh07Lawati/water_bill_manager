@@ -27,6 +27,7 @@ Future<void> showProfilePhotoSheet(BuildContext context, WidgetRef ref) async {
             title: const Text('Choose from gallery'),
             onTap: () => Navigator.of(sheetContext).pop(_PhotoAction.gallery),
           ),
+          const SizedBox(height: 8),
           if (hasPhoto)
             ListTile(
               leading: Icon(

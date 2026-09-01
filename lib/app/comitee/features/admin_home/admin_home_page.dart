@@ -74,7 +74,6 @@ class AdminHomeScreen extends ConsumerWidget {
                     DashboardProfileCard(
                       name: claims?.name ?? '',
                       roleLabel: claims?.role ?? '',
-                      onAvatarTap: () => context.push(AppRoutes.adminProfile),
                       info: [
                         const DashboardInfo(
                           icon: Icons.location_on_outlined,
@@ -96,7 +95,7 @@ class AdminHomeScreen extends ConsumerWidget {
                     DashboardStatGrid(
                       stats: [
                         DashboardStat(
-                          label: 'Total Households',
+                          label: 'Households',
                           value: households?.totalItems.toString(),
                           icon: Icons.checklist_rounded,
                           color: const Color(0xFF5B4BE0),

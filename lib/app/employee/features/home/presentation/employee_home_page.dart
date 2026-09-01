@@ -62,8 +62,6 @@ class EmployeeHomePage extends ConsumerWidget {
                     DashboardProfileCard(
                       name: claims?.name ?? '',
                       roleLabel: claims?.role ?? '',
-                      onAvatarTap: () =>
-                          context.push(AppRoutes.employeeProfile),
                       info: [
                         DashboardInfo(
                           icon: Icons.badge_outlined,
@@ -136,7 +134,8 @@ class EmployeeHomePage extends ConsumerWidget {
                         DashboardQuickAction(
                           icon: Icons.qr_code_scanner_rounded,
                           label: 'Scan\nQR',
-                          onTap: () => context.push(AppRoutes.employeeQrscanner),
+                          onTap: () =>
+                              context.push(AppRoutes.employeeQrscanner),
                         ),
                         DashboardQuickAction(
                           icon: Icons.speed_outlined,

@@ -7,18 +7,15 @@ class MainShellAdmin extends StatelessWidget {
   final Widget child;
   const MainShellAdmin({super.key, required this.child});
 
+  // Consumers is deliberately absent: it's one tap away from the home
+  // dashboard (quick action + section card), so spending a nav slot on it
+  // left Profile with nowhere to live.
   static const List<_NavItem> _navItems = [
     _NavItem(
       icon: Icons.dashboard_outlined,
       activeIcon: Icons.dashboard_rounded,
       label: 'Home',
       path: AppRoutes.adminHome,
-    ),
-    _NavItem(
-      icon: Icons.people_outline_rounded,
-      activeIcon: Icons.people_rounded,
-      label: 'Consumers',
-      path: AppRoutes.adminConsumer,
     ),
     _NavItem(
       icon: Icons.account_balance_wallet_outlined,
@@ -31,6 +28,12 @@ class MainShellAdmin extends StatelessWidget {
       activeIcon: Icons.bar_chart_rounded,
       label: 'Reports',
       path: AppRoutes.adminReports,
+    ),
+    _NavItem(
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Profile',
+      path: AppRoutes.adminProfile,
     ),
   ];
 

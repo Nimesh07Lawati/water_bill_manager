@@ -58,18 +58,18 @@ class _FakeAuth extends AuthNotifier {
 }
 
 AuthState _sessionFor(String userId) => AuthAuthenticated(
-      LoginResponse(
-        token: '',
-        refreshToken: '',
-        claims: JwtClaims(
-          userId: userId,
-          name: 'Test User',
-          email: '$userId@example.com',
-          role: 'Admin',
-          expiry: 0,
-        ),
-      ),
-    );
+  LoginResponse(
+    token: '',
+    refreshToken: '',
+    claims: JwtClaims(
+      userId: userId,
+      name: 'Test User',
+      email: '$userId@example.com',
+      role: 'Admin',
+      expiry: 0,
+    ),
+  ),
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -94,9 +94,7 @@ void main() {
 
   ProviderContainer containerFor(AuthState auth) {
     final container = ProviderContainer(
-      overrides: [
-        authNotifierProvider.overrideWith(() => _FakeAuth(auth)),
-      ],
+      overrides: [authNotifierProvider.overrideWith(() => _FakeAuth(auth))],
     );
     addTearDown(container.dispose);
     return container;
@@ -180,36 +178,42 @@ void main() {
       ImagePickerPlatform.instance = picker;
     });
 
-    test('copies the picked file into app storage, not the picker cache',
-        () async {
-      final c = containerFor(_sessionFor('user-a'));
-      await c.read(profilePhotoProvider.future);
+    test(
+      'copies the picked file into app storage, not the picker cache',
+      () async {
+        final c = containerFor(_sessionFor('user-a'));
+        await c.read(profilePhotoProvider.future);
 
-      final ok = await c.read(profilePhotoProvider.notifier).pickFromGallery();
+        final ok = await c
+            .read(profilePhotoProvider.notifier)
+            .pickFromGallery();
 
-      expect(ok, isTrue);
-      expect(picker.lastSource, ImageSource.gallery);
+        expect(ok, isTrue);
+        expect(picker.lastSource, ImageSource.gallery);
 
-      final saved = c.read(profilePhotoProvider).value;
-      expect(saved, isNotNull);
-      expect(saved!.existsSync(), isTrue);
-      // Lives under the app documents dir, and is a distinct file from the
-      // one the picker handed over.
-      expect(saved.path, startsWith('${docs.path}/profile_photos/'));
-      expect(saved.path, isNot(sourceImage.path));
-      expect(saved.readAsBytesSync(), sourceImage.readAsBytesSync());
+        final saved = c.read(profilePhotoProvider).value;
+        expect(saved, isNotNull);
+        expect(saved!.existsSync(), isTrue);
+        // Lives under the app documents dir, and is a distinct file from the
+        // one the picker handed over.
+        expect(saved.path, startsWith('${docs.path}/profile_photos/'));
+        expect(saved.path, isNot(sourceImage.path));
+        expect(saved.readAsBytesSync(), sourceImage.readAsBytesSync());
 
-      // The pointer is written, so a relaunch finds it.
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('profile_photo_path::user-a'), saved.path);
-    });
+        // The pointer is written, so a relaunch finds it.
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('profile_photo_path::user-a'), saved.path);
+      },
+    );
 
     test('camera source is passed through', () async {
       final c = containerFor(_sessionFor('user-a'));
       await c.read(profilePhotoProvider.future);
 
-      expect(await c.read(profilePhotoProvider.notifier).captureFromCamera(),
-          isTrue);
+      expect(
+        await c.read(profilePhotoProvider.notifier).captureFromCamera(),
+        isTrue,
+      );
       expect(picker.lastSource, ImageSource.camera);
     });
 
@@ -233,8 +237,10 @@ void main() {
       await c.read(profilePhotoProvider.future);
       picker.file = null;
 
-      expect(await c.read(profilePhotoProvider.notifier).pickFromGallery(),
-          isFalse);
+      expect(
+        await c.read(profilePhotoProvider.notifier).pickFromGallery(),
+        isFalse,
+      );
       expect(c.read(profilePhotoProvider).value, isNull);
     });
   });
@@ -243,9 +249,12 @@ void main() {
     /// A real, decodable 1x1 PNG — Image.file falls back to errorBuilder on
     /// anything it can't decode, which would mask a genuine failure.
     File validPng() => File('${docs.path}/valid.png')
-      ..writeAsBytesSync(base64Decode(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8'
-        'z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
+      ..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8'
+          'z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+        ),
+      );
 
     Future<void> pumpCard(WidgetTester tester, ProviderContainer c) async {
       await tester.pumpWidget(
@@ -253,10 +262,9 @@ void main() {
           container: c,
           child: MaterialApp(
             home: Scaffold(
-              body: DashboardProfileCard(
+              body: const DashboardProfileCard(
                 name: 'Nimesh Lawati',
-                info: const [],
-                onAvatarTap: () {},
+                info: [],
                 roleLabel: 'Admin',
               ),
             ),
@@ -266,8 +274,29 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('falls back to the initial when no photo is set',
-        (tester) async {
+    testWidgets('opens the photo picker from anywhere on the frame', (
+      tester,
+    ) async {
+      final c = containerFor(_sessionFor('user-a'));
+      await tester.runAsync(() => c.read(profilePhotoProvider.future));
+      await pumpCard(tester, c);
+
+      // The centre of the circle used to route to the profile page; it is
+      // part of the photo control now.
+      await tester.tap(find.text('N'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Take a photo'), findsOneWidget);
+      expect(find.text('Choose from gallery'), findsOneWidget);
+      // No photo yet, so there is nothing to remove.
+      expect(find.text('Remove photo'), findsNothing);
+      // The card is still there — nothing was pushed over it.
+      expect(find.byType(DashboardProfileCard), findsOneWidget);
+    });
+
+    testWidgets('falls back to the initial when no photo is set', (
+      tester,
+    ) async {
       final c = containerFor(_sessionFor('user-a'));
       await tester.runAsync(() => c.read(profilePhotoProvider.future));
       await pumpCard(tester, c);
