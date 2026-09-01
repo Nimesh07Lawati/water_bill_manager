@@ -1,234 +1,250 @@
-// lib/app/comitee/features/home/presentation/admin_home_screen.dart
+// lib/app/comitee/features/admin_home/admin_home_page.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
-import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_income_notifier.dart';
+import 'package:water_bill_manager/app/app_core/widgets/dashboard_widgets.dart';
+import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_notifier.dart';
-import 'package:water_bill_manager/app/comitee/features/widgets/month_summary.dart';
-import 'package:water_bill_manager/app/comitee/features/widgets/quick_actions.dart';
+import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_income_notifier.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/recent_activities.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 
 class AdminHomeScreen extends ConsumerWidget {
   const AdminHomeScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
+
     final authState = ref.watch(authNotifierProvider);
-    final userName = switch (authState) {
-      AuthAuthenticated(:final session) => session.claims.name,
-      _ => '',
+    final claims = switch (authState) {
+      AuthAuthenticated(:final session) => session.claims,
+      _ => null,
     };
 
-    // --- Firebase name lookup, kept for reference / future Firebase restore ---
-    // AuthAuthenticated(:final user) => user.displayName ?? user.email,
-
-    // No date parsing needed here — total income/expense sums every
-    // record's amount regardless of calendar system, so the BS/AD
-    // ambiguity doesn't affect this widget at all.
+    final householdAsync = ref.watch(householdListProvider);
+    final paymentAsync = ref.watch(waterPaymentNotifierProvider);
+    final billingAsync = ref.watch(waterBillingNotifierProvider);
     final incomeAsync = ref.watch(waterIncomeNotifierProvider);
     final expenseAsync = ref.watch(waterExpenseNotifierProvider);
 
-    final totalIncome =
-        incomeAsync.value?.items.fold<double>(0, (sum, i) => sum + i.amount) ??
-        0;
-    final totalExpense =
-        expenseAsync.value?.items.fold<double>(0, (sum, e) => sum + e.amount) ??
-        0;
-    final netBalance = totalIncome - totalExpense;
+    // NOTE: every money total below folds over the *loaded page* of a
+    // paginated list, not the whole dataset — there's no server-side
+    // aggregate endpoint yet, so past one page these under-report. Swap
+    // each for a dashboard-summary API call once one exists.
+    // (Total Households is exact — it reads the server's totalItems.)
+    final totalIncome = incomeAsync.value?.items.fold<double>(
+      0,
+      (sum, i) => sum + i.amount,
+    );
+    final totalExpense = expenseAsync.value?.items.fold<double>(
+      0,
+      (sum, e) => sum + e.amount,
+    );
+    final totalPayment = paymentAsync.value?.items.fold<double>(
+      0,
+      (sum, p) => sum + p.paidAmount,
+    );
+    final oldDues = billingAsync.value?.items.fold<double>(
+      0,
+      (sum, b) => sum + b.outstandingAmount,
+    );
+
+    final households = householdAsync.value;
+    final newThisMonth = households == null
+        ? null
+        : _countRegisteredThisBsMonth(households.items);
 
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              /// ── Welcome Card ──────────────────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primary,
-                      theme.colorScheme.secondary,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+        bottom: false,
+        child: Column(
+          children: [
+            const HomeTopBar(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () => _refreshAll(ref),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                s.welcomeBack,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.85),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                userName,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
+                    DashboardProfileCard(
+                      name: claims?.name ?? '',
+                      roleLabel: claims?.role ?? '',
+                      onAvatarTap: () => context.push(AppRoutes.adminProfile),
+                      info: [
+                        const DashboardInfo(
+                          icon: Icons.location_on_outlined,
+                          text: committeeAddress,
                         ),
-                        const SizedBox(width: 16),
-
-                        /// ── Profile Avatar ────────────────────────────
-                        GestureDetector(
-                          onTap: () {
-                            context.push(AppRoutes.adminProfile);
-                          },
-                          child: Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.5),
-                                width: 2,
-                              ),
-                              color: Colors.white.withValues(alpha: 0.15),
-                            ),
-                            child: const Icon(
-                              Icons.admin_panel_settings_rounded,
-                              color: Colors.white,
-                              size: 36,
-                            ),
-                          ),
+                        DashboardInfo(
+                          icon: Icons.mail_outline_rounded,
+                          text: claims?.email ?? '',
+                        ),
+                        const DashboardInfo(
+                          icon: Icons.call_outlined,
+                          text: committeePhone,
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 18),
 
-                    /// ── Income / Expense summary strip ────────────────
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Row(
-                        children: [
-                          _HeaderFinanceStat(
-                            label: "Income", // was s.monthlyIncome
-                            value: s.formatAmount(totalIncome),
-                            icon: Icons.arrow_upward_rounded,
-                            color: Colors.greenAccent,
-                          ),
-                          Container(
-                            width: 1,
-                            height: 36,
-                            margin: const EdgeInsets.symmetric(horizontal: 14),
-                            color: Colors.white.withValues(alpha: 0.3),
-                          ),
-                          _HeaderFinanceStat(
-                            label: "Expense", // was s.monthlyExpense
-                            value: s.formatAmount(totalExpense),
-                            icon: Icons.arrow_downward_rounded,
-                            color: Colors.redAccent.shade100,
-                          ),
-                          Container(
-                            width: 1,
-                            height: 36,
-                            margin: const EdgeInsets.symmetric(horizontal: 14),
-                            color: Colors.white.withValues(alpha: 0.3),
-                          ),
-                          _HeaderFinanceStat(
-                            label: s.netBalance,
-                            value: s.formatAmount(netBalance),
-                            icon: Icons.account_balance_rounded,
-                            color: Colors.amberAccent,
-                          ),
-                        ],
-                      ),
+                    DashboardStatGrid(
+                      stats: [
+                        DashboardStat(
+                          label: 'Total Households',
+                          value: households?.totalItems.toString(),
+                          icon: Icons.checklist_rounded,
+                          color: const Color(0xFF5B4BE0),
+                        ),
+                        DashboardStat(
+                          label: 'New This Month',
+                          value: newThisMonth?.toString(),
+                          icon: Icons.event_available_rounded,
+                          color: const Color(0xFF1E9C86),
+                        ),
+                        DashboardStat(
+                          label: 'Total Payment',
+                          value: totalPayment == null
+                              ? null
+                              : s.formatAmount(totalPayment),
+                          icon: Icons.receipt_rounded,
+                          color: const Color(0xFF2563EB),
+                        ),
+                        DashboardStat(
+                          label: 'Total Income',
+                          value: totalIncome == null
+                              ? null
+                              : s.formatAmount(totalIncome),
+                          icon: Icons.arrow_circle_up_rounded,
+                          color: AppColors.success,
+                        ),
+                        DashboardStat(
+                          label: 'Total Expenses',
+                          value: totalExpense == null
+                              ? null
+                              : s.formatAmount(totalExpense),
+                          icon: Icons.trending_down_rounded,
+                          color: const Color(0xFFE11D48),
+                        ),
+                        DashboardStat(
+                          label: 'Old Dues',
+                          value: oldDues == null
+                              ? null
+                              : s.formatAmount(oldDues),
+                          icon: Icons.schedule_rounded,
+                          color: const Color(0xFFDD7B14),
+                        ),
+                      ],
                     ),
+
+                    const SizedBox(height: 26),
+
+                    DashboardSectionTitle(s.quickActions),
+                    const SizedBox(height: 12),
+                    DashboardQuickActions(
+                      actions: [
+                        DashboardQuickAction(
+                          icon: Icons.person_add_alt_1_outlined,
+                          label: 'Add\nStaff',
+                          onTap: () => context.push(AppRoutes.adminAddStaff),
+                        ),
+                        DashboardQuickAction(
+                          icon: Icons.arrow_circle_up_outlined,
+                          label: 'Add\nIncome',
+                          onTap: () =>
+                              context.push(AppRoutes.adminAddWaterIncome),
+                        ),
+                        DashboardQuickAction(
+                          icon: Icons.arrow_circle_down_outlined,
+                          label: 'Add\nExpense',
+                          onTap: () =>
+                              context.push(AppRoutes.adminAddWaterExpense),
+                        ),
+                        DashboardQuickAction(
+                          icon: Icons.receipt_outlined,
+                          label: 'Add\nPayment',
+                          // Shared add-payment screen — the admin shell has
+                          // no separate route of its own for it.
+                          onTap: () =>
+                              context.push(AppRoutes.employeeAddWaterPayment),
+                        ),
+                      ],
+                    ),
+
+                    const SizedBox(height: 26),
+
+                    DashboardSectionCard(
+                      icon: Icons.checklist_rounded,
+                      title: 'Consumers',
+                      subtitle: 'View and manage all household customers',
+                      // Shell branch — go() so the bottom nav follows along.
+                      onTap: () => context.go(AppRoutes.adminConsumer),
+                    ),
+                    const SizedBox(height: 12),
+                    DashboardSectionCard(
+                      icon: Icons.account_balance_wallet_rounded,
+                      title: 'Finance',
+                      subtitle: 'Track income, expenses and net balance',
+                      onTap: () => context.go(AppRoutes.adminFinance),
+                    ),
+                    const SizedBox(height: 12),
+                    DashboardSectionCard(
+                      icon: Icons.bar_chart_rounded,
+                      title: s.reports,
+                      subtitle: 'Bills, collections and due reports',
+                      onTap: () => context.go(AppRoutes.adminReports),
+                    ),
+                    const SizedBox(height: 12),
+                    DashboardSectionCard(
+                      icon: Icons.groups_rounded,
+                      title: s.employees,
+                      subtitle: s.viewAndManageEmployees,
+                      onTap: () => context.push(AppRoutes.adminStaffList),
+                    ),
+
+                    const SizedBox(height: 26),
+                    const RecentActivitySection(),
                   ],
                 ),
               ),
-
-              const SizedBox(height: 20),
-              const QuickActionsSection(),
-              const SizedBox(height: 20),
-              const ThisMonthSummarySection(),
-              const SizedBox(height: 20),
-              const RecentActivitySection(),
-              const SizedBox(height: 12),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// ── Private Widgets ──────────────────────────────────────────────────────────
+Future<void> _refreshAll(WidgetRef ref) async {
+  await Future.wait([
+    ref.read(householdListProvider.notifier).refresh(),
+    ref.read(waterPaymentNotifierProvider.notifier).refresh(),
+    ref.read(waterBillingNotifierProvider.notifier).refresh(),
+    ref.read(waterIncomeNotifierProvider.notifier).refresh(),
+    ref.read(waterExpenseNotifierProvider.notifier).refresh(),
+    ref.read(activityNotifierProvider.notifier).refresh(),
+  ]);
+}
 
-class _HeaderFinanceStat extends StatelessWidget {
-  const _HeaderFinanceStat({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 12, color: color),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  label,
-                  style: const TextStyle(color: Colors.white70, fontSize: 10),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
+/// Counts households whose BS `registrationDate` falls in the current BS
+/// month. The API hands this back as a BS string with either a dot or a
+/// dash separator (e.g. "2083.07.08"), so the parts are split by hand —
+/// DateTime.parse would throw on a BS year.
+int _countRegisteredThisBsMonth(List<HouseholdItem> items) {
+  final now = NepaliDateTime.now();
+  var count = 0;
+  for (final item in items) {
+    final parts = item.registrationDate.split(RegExp(r'[.\-/]'));
+    if (parts.length < 2) continue;
+    if (int.tryParse(parts[0]) == now.year &&
+        int.tryParse(parts[1]) == now.month) {
+      count++;
+    }
   }
+  return count;
 }
