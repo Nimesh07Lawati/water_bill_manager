@@ -25,4 +25,11 @@ final waterBillingNotifierProvider =
     AsyncNotifierProvider.autoDispose<
       WaterBillingNotifier,
       PaginatedResult<WaterBillingModel>
-    >(WaterBillingNotifier.new);
+    >(
+      WaterBillingNotifier.new,
+      // Riverpod retries a failed build with exponential backoff by
+      // default, which flips the state back to loading forever while the
+      // API keeps failing. Surface the error instead and let the user
+      // retry from the error view.
+      retry: (retryCount, error) => null,
+    );
