@@ -180,7 +180,7 @@ class AdminHomeScreen extends ConsumerWidget {
 
                     DashboardSectionCard(
                       icon: Icons.checklist_rounded,
-                      title: 'Customers',
+                      title: 'Consumers',
                       subtitle: 'View and manage all household customers',
                       // Shell branch — go() so the bottom nav follows along.
                       onTap: () => context.go(AppRoutes.adminConsumer),
