@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_text_style.dart';
 
 class MainShellAdmin extends StatelessWidget {
   final Widget child;
@@ -133,12 +134,14 @@ class MainShellAdmin extends StatelessWidget {
             const SizedBox(height: 2),
             AnimatedDefaultTextStyle(
               duration: const Duration(milliseconds: 200),
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
-                color: isSelected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurface.withValues(alpha: 0.45),
+              style: AppTypography.apply(
+                TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
+                  color: isSelected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                ),
               ),
               child: Text(item.label),
             ),

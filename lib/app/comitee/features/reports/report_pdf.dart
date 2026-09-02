@@ -15,6 +15,7 @@ import 'package:water_bill_manager/app/app_core/constants/enums/bill_status.dart
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/consumer_statement_model.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/due_report/data/due_details_report_model.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/due_report/data/due_report_model.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/pdf_fonts.dart';
 
 const _committee = 'Jalakanya Khaneypani';
 
@@ -25,7 +26,7 @@ String _rs(num value) => 'Rs. ${value.toStringAsFixed(0)}';
 // ── Due Report ───────────────────────────────────────────────────────────────
 
 pw.Document buildDueReportPdf(DueReports report, {String? consumerName}) {
-  final doc = pw.Document();
+  final doc = pw.Document(theme: PdfFonts.theme);
   doc.addPage(
     pw.MultiPage(
       // Landscape: eight columns of names and amounts do not fit portrait
@@ -89,7 +90,7 @@ pw.Document buildDueReportPdf(DueReports report, {String? consumerName}) {
 // ── Consumer Statement ───────────────────────────────────────────────────────
 
 pw.Document buildConsumerStatementPdf(ConsumerStatement statement) {
-  final doc = pw.Document();
+  final doc = pw.Document(theme: PdfFonts.theme);
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,
@@ -157,7 +158,7 @@ pw.Document buildConsumerStatementPdf(ConsumerStatement statement) {
 // ── Due Details ──────────────────────────────────────────────────────────────
 
 pw.Document buildDueDetailsPdf(DueDetailsReport report) {
-  final doc = pw.Document();
+  final doc = pw.Document(theme: PdfFonts.theme);
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,

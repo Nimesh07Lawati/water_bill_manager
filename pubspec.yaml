@@ -13,7 +13,6 @@ dependencies:
     sdk: flutter 
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.3.2
-  google_fonts: ^6.2.1
   mobile_scanner: ^7.2.0
   permission_handler: ^12.0.3
   qr_flutter: ^4.1.0
@@ -54,6 +53,35 @@ flutter:
   assets:
     - assets/app_icons/
     - assets/data/nepal_locations.json
+
+  # Bundled so the app never depends on a runtime font download. Inter has no
+  # Devanagari glyphs, so Noto Sans Devanagari is registered alongside it and
+  # wired up as the fallback family in AppTypography.
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-400.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-500.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-600.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-700.ttf
+          weight: 700
+        - asset: assets/fonts/Inter-800.ttf
+          weight: 800
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansDevanagari-500.ttf
+          weight: 500
+        - asset: assets/fonts/NotoSansDevanagari-600.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSansDevanagari-700.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSansDevanagari-800.ttf
+          weight: 800
 
 
 flutter_launcher_icons:

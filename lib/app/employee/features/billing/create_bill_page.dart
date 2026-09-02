@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:water_bill_manager/app/app_core/widgets/app_inputs.dart';
 import 'package:water_bill_manager/app/employee/core/widgets/create_bill_args.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_text_style.dart';
 
 class CreateBillPage extends StatefulWidget {
   final CreateBillArgs? args;
@@ -325,9 +326,8 @@ class _CreateBillPageState extends State<CreateBillPage> {
               label: const Text('Create Bill'),
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                textStyle: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w500,
+                textStyle: AppTypography.apply(
+                  const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                 ),
               ),
             ),

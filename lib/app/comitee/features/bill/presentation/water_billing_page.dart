@@ -11,6 +11,7 @@ import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_mod
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
 
 import '../../../../app_core/constants/enums/bill_status.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/pdf_fonts.dart';
 
 class WaterBillingPage extends ConsumerWidget {
   const WaterBillingPage({super.key});
@@ -73,7 +74,8 @@ class WaterBillingPage extends ConsumerWidget {
     WaterBillingModel bill,
   ) async {
     try {
-      final pdf = pw.Document();
+      await PdfFonts.ensureLoaded();
+      final pdf = pw.Document(theme: PdfFonts.theme);
       pdf.addPage(
         pw.Page(
           pageFormat: PdfPageFormat.a5,
