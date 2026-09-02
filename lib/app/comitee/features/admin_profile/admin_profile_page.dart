@@ -68,7 +68,7 @@ class AdminProfilePage extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Jalayan Kanya WUSC',
+                        'Jalayan Kanya',
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
@@ -93,17 +93,9 @@ class AdminProfilePage extends ConsumerWidget {
             const SizedBox(height: 20),
 
             /// ── Settings tiles ──────────────────────────────────────────
-            /// A 2-column grid rather than a stacked list, so every tile
-            /// claims an equal share of the row regardless of how long its
-            /// title/subtitle text is.
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              childAspectRatio: 1.05,
+            /// A vertically stacked list, full-width rows, rather than a
+            /// grid — each tile reads as icon → title/subtitle → chevron.
+            Column(
               children: [
                 _SettingTile(
                   theme: theme,
@@ -114,6 +106,7 @@ class AdminProfilePage extends ConsumerWidget {
                     // TODO: Navigate to edit admin profile
                   },
                 ),
+                const SizedBox(height: 12),
                 _SettingTile(
                   theme: theme,
                   icon: Icons.security_rounded,
@@ -123,6 +116,7 @@ class AdminProfilePage extends ConsumerWidget {
                     // TODO: Navigate to change password
                   },
                 ),
+                const SizedBox(height: 12),
                 _SettingTile(
                   theme: theme,
                   icon: Icons.business_center_rounded,
@@ -132,6 +126,7 @@ class AdminProfilePage extends ConsumerWidget {
                     context.push(AppRoutes.adminStaffList);
                   },
                 ),
+                const SizedBox(height: 12),
                 _SettingTile(
                   theme: theme,
                   icon: Icons.notifications_outlined,
@@ -141,6 +136,7 @@ class AdminProfilePage extends ConsumerWidget {
                     // TODO: Navigate to notification settings
                   },
                 ),
+                const SizedBox(height: 12),
                 _SettingTile(
                   theme: theme,
                   icon: Icons.help_outline_rounded,
@@ -177,8 +173,8 @@ class AdminProfilePage extends ConsumerWidget {
 // }
 
 // ── Setting tile ─────────────────────────────────────────────────────────────
-// Equal-sized grid tile: icon, title, subtitle, stacked and centered so
-// every tile in the grid occupies the same footprint.
+// Full-width row tile: icon circle, title/subtitle, trailing chevron —
+// vertically stacked in the list above instead of a 2-column grid.
 
 class _SettingTile extends StatelessWidget {
   const _SettingTile({
@@ -213,9 +209,7 @@ class _SettingTile extends StatelessWidget {
             color: theme.colorScheme.outline.withValues(alpha: 0.1),
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: Row(
           children: [
             Container(
               width: 40,
@@ -226,28 +220,36 @@ class _SettingTile extends StatelessWidget {
               ),
               child: Icon(icon, color: tint, size: 20),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: isDestructive ? Colors.red : null,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: isDestructive ? Colors.red : null,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+              size: 20,
             ),
           ],
         ),

@@ -2,9 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/pdf_fonts.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Primes the PDF font cache so the synchronous report builders in
+  // report_pdf.dart have a theme to render with.
+  await PdfFonts.ensureLoaded();
 
   // --- Firebase bootstrap, kept for reference / future Firebase restore.
   // --- The app authenticates against the REST API now, so nothing here

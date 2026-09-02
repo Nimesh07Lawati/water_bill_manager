@@ -9,8 +9,7 @@ import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
-import 'package:water_bill_manager/app/comitee/features/receipt/data/add_water_receipt_model.dart';
-import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_repo.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/pdf_fonts.dart';
 
 class WaterPaymentPage extends ConsumerStatefulWidget {
   const WaterPaymentPage({super.key});
@@ -20,10 +19,6 @@ class WaterPaymentPage extends ConsumerStatefulWidget {
 }
 
 class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
-  // Tracks which payment's print is in flight, so only that tile shows a
-  // spinner instead of blocking the whole screen.
-  String? _printingPaymentId;
-
   @override
   void initState() {
     super.initState();
@@ -74,7 +69,6 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
                     final payment = page.items[index];
                     return _PaymentTile(
                       payment: payment,
-                      isPrinting: _printingPaymentId == payment.id,
                       onPrint: () => _handlePrint(context, payment),
                     );
                   },
@@ -89,124 +83,84 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
     return 'Something went wrong. Please try again.';
   }
 
+  /// Builds the receipt straight from the payment already on screen.
+  ///
+  /// This used to POST AddWaterReceipt first and print from its response,
+  /// because the receipt carried fields the payment list does not have
+  /// (address, bill number, meter readings, outstanding). That made the
+  /// print button a *write*: every tap tried to create a receipt row, so a
+  /// second tap on the same payment hit a duplicate and the server
+  /// answered 500 — the dialog never opened at all.
+  ///
+  /// Printing is now a pure local render of the six fields
+  /// FilterWaterPayment returns, matching how the billing page has always
+  /// worked. It cannot fail on the server, and it re-prints as often as
+  /// you like. The trade-off is a leaner receipt: the fields that only
+  /// existed on the receipt record are gone until there's a GET endpoint
+  /// to read them from.
   Future<void> _handlePrint(
     BuildContext context,
     WaterPaymentModel payment,
   ) async {
-    setState(() => _printingPaymentId = payment.id);
-
-    final repo = ref.read(waterReceiptRepositoryProvider);
-    final result = await repo.addWaterReceipt(
-      AddWaterReceiptRequest(waterPaymentId: payment.id),
-    );
-
-    if (!mounted) return;
-    setState(() => _printingPaymentId = null);
-
-    await result.match(
-      (failure) {
-        if (!context.mounted) return;
-        SnackbarService.showTop(
-          context,
-          failure.message,
-          icon: Icons.error_outline_rounded,
-          backgroundColor: Colors.red.shade600,
-        );
-      },
-      (detail) async {
-        try {
-          final pdf = pw.Document();
-          pdf.addPage(
-            pw.Page(
-              pageFormat: PdfPageFormat.a5,
-              build: (context) => pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.start,
-                children: [
-                  pw.Center(
-                    child: pw.Text(
-                      'Jalakanya Khaneypani',
-                      style: pw.TextStyle(
-                        fontSize: 18,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
+    try {
+      await PdfFonts.ensureLoaded();
+      final pdf = pw.Document(theme: PdfFonts.theme);
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.a5,
+          build: (context) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Center(
+                child: pw.Text(
+                  'Jalakanya Khaneypani',
+                  style: pw.TextStyle(
+                    fontSize: 18,
+                    fontWeight: pw.FontWeight.bold,
                   ),
-                  pw.Center(
-                    child: pw.Text(
-                      'Water Payment Receipt',
-                      style: const pw.TextStyle(fontSize: 11),
-                    ),
-                  ),
-                  pw.SizedBox(height: 20),
-                  pw.Divider(),
-                  _pdfRow('Consumer Name', detail.consumerName),
-                  _pdfRow('Consumer Id', detail.consumerId),
-                  _pdfRow('Address', detail.address),
-                  _pdfRow('Contact Number', detail.contactNumber),
-                  _pdfRow('Bill Number', detail.billNumber),
-                  _pdfRow('Bill Date', detail.billDate),
-                  _pdfRow('Status', detail.billStatus.label),
-                  pw.SizedBox(height: 8),
-                  _pdfRow(
-                    'Previous Reading',
-                    detail.previousReading.toStringAsFixed(0),
-                  ),
-                  _pdfRow(
-                    'Current Reading',
-                    detail.currentReading.toStringAsFixed(0),
-                  ),
-                  _pdfRow(
-                    'Consumption',
-                    '${detail.consumption.toStringAsFixed(0)} kL',
-                  ),
-                  pw.Divider(),
-                  pw.SizedBox(height: 12),
-                  pw.Align(
-                    alignment: pw.Alignment.centerRight,
-                    child: pw.Text(
-                      'Total Amount: Rs. ${detail.totalAmount.toStringAsFixed(0)}',
-                      style: const pw.TextStyle(fontSize: 11),
-                    ),
-                  ),
-                  pw.SizedBox(height: 4),
-                  pw.Align(
-                    alignment: pw.Alignment.centerRight,
-                    child: pw.Text(
-                      'Amount Paid: Rs. ${detail.paidAmount.toStringAsFixed(0)}',
-                      style: pw.TextStyle(
-                        fontSize: 14,
-                        fontWeight: pw.FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  pw.SizedBox(height: 4),
-                  pw.Align(
-                    alignment: pw.Alignment.centerRight,
-                    child: pw.Text(
-                      'Outstanding: Rs. ${detail.outstandingAmount.toStringAsFixed(0)}',
-                      style: const pw.TextStyle(fontSize: 11),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          );
+              pw.Center(
+                child: pw.Text(
+                  'Water Payment Receipt',
+                  style: const pw.TextStyle(fontSize: 11),
+                ),
+              ),
+              pw.SizedBox(height: 20),
+              pw.Divider(),
+              _pdfRow('Consumer Name', payment.consumerName),
+              _pdfRow('Payment Number', payment.paymentNumber),
+              _pdfRow('Payment Date', payment.paymentDate),
+              pw.Divider(),
+              pw.SizedBox(height: 12),
+              pw.Align(
+                alignment: pw.Alignment.centerRight,
+                child: pw.Text(
+                  'Amount Paid: Rs. ${payment.paidAmount.toStringAsFixed(0)}',
+                  style: pw.TextStyle(
+                    fontSize: 14,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 
-          await Printing.layoutPdf(
-            onLayout: (_) async => pdf.save(),
-            name: 'receipt_${detail.billNumber}.pdf',
-          );
-        } catch (e) {
-          if (!context.mounted) return;
-          SnackbarService.showTop(
-            context,
-            'Could not generate the receipt PDF',
-            icon: Icons.error_outline_rounded,
-            backgroundColor: Colors.red.shade600,
-          );
-        }
-      },
-    );
+      await Printing.layoutPdf(
+        onLayout: (_) async => pdf.save(),
+        name: 'receipt_${payment.paymentNumber}.pdf',
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Could not generate the receipt PDF',
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    }
   }
 
   static pw.Widget _pdfRow(String label, String value) {
@@ -229,15 +183,10 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
 // ── Payment tile ──────────────────────────────────────────────────────────────
 
 class _PaymentTile extends StatelessWidget {
-  const _PaymentTile({
-    required this.payment,
-    required this.onPrint,
-    this.isPrinting = false,
-  });
+  const _PaymentTile({required this.payment, required this.onPrint});
 
   final WaterPaymentModel payment;
   final VoidCallback onPrint;
-  final bool isPrinting;
 
   @override
   Widget build(BuildContext context) {
@@ -287,19 +236,14 @@ class _PaymentTile extends StatelessWidget {
               SizedBox(
                 width: 36,
                 height: 36,
-                child: isPrinting
-                    ? const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : IconButton(
-                        onPressed: onPrint,
-                        icon: const Icon(Icons.print_outlined),
-                        iconSize: 20,
-                        padding: EdgeInsets.zero,
-                        color: theme.colorScheme.primary,
-                        tooltip: 'Print receipt',
-                      ),
+                child: IconButton(
+                  onPressed: onPrint,
+                  icon: const Icon(Icons.print_outlined),
+                  iconSize: 20,
+                  padding: EdgeInsets.zero,
+                  color: theme.colorScheme.primary,
+                  tooltip: 'Print receipt',
+                ),
               ),
             ],
           ),

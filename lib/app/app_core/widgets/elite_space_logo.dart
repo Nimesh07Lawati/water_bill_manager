@@ -13,11 +13,23 @@ import 'package:flutter/material.dart';
 /// household QR stickers, so the app matches what is already glued to the
 /// meters in the field.
 class EliteSpaceLogo extends StatelessWidget {
-  const EliteSpaceLogo({super.key, this.size = 32});
+  const EliteSpaceLogo({super.key, this.size = 32}) : _circular = false;
+
+  /// The same mark on a round badge, for the places that want a coin rather
+  /// than a tile — the login screen's hero slot, where it sits above the
+  /// heading like an avatar.
+  ///
+  /// The monogram is unchanged: on the 100×100 grid it reaches only ~37 units
+  /// from centre, so it clears the r=50 circle with room to spare and needs no
+  /// rescaling.
+  const EliteSpaceLogo.circular({super.key, this.size = 32})
+    : _circular = true;
 
   /// Edge length of the square badge. The mark is designed on a 100×100
   /// grid and scaled, so any size renders at full crispness.
   final double size;
+
+  final bool _circular;
 
   /// Deep navy from the printed badge (#003153) and the lighter tone the
   /// gradient runs from.
@@ -40,14 +52,17 @@ class EliteSpaceLogo extends StatelessWidget {
       image: true,
       child: SizedBox.square(
         dimension: size,
-        child: const CustomPaint(painter: _EliteSpaceLogoPainter()),
+        child: CustomPaint(painter: _EliteSpaceLogoPainter(circular: _circular)),
       ),
     );
   }
 }
 
 class _EliteSpaceLogoPainter extends CustomPainter {
-  const _EliteSpaceLogoPainter();
+  const _EliteSpaceLogoPainter({required this.circular});
+
+  /// Draws the badge as a circle instead of the default squircle.
+  final bool circular;
 
   /// The mark is authored on a 100×100 grid; every coordinate below is in
   /// that space and scaled to the real canvas in [paint].
@@ -62,16 +77,21 @@ class _EliteSpaceLogoPainter extends CustomPainter {
     const box = Rect.fromLTWH(0, 0, _grid, _grid);
 
     // ── Badge ──────────────────────────────────────────────────────
-    final badge = RRect.fromRectAndRadius(box, const Radius.circular(26));
-    canvas.drawRRect(
-      badge,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [EliteSpaceLogo.navyLight, EliteSpaceLogo.navyDark],
-        ).createShader(box),
-    );
+    final badgePaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [EliteSpaceLogo.navyLight, EliteSpaceLogo.navyDark],
+      ).createShader(box);
+
+    if (circular) {
+      canvas.drawCircle(box.center, _grid / 2, badgePaint);
+    } else {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(26)),
+        badgePaint,
+      );
+    }
 
     // ── E monogram ─────────────────────────────────────────────────
     // Bars are rounded rects rather than a stroked glyph so the mark
@@ -100,5 +120,6 @@ class _EliteSpaceLogoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _EliteSpaceLogoPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _EliteSpaceLogoPainter oldDelegate) =>
+      oldDelegate.circular != circular;
 }

@@ -3,9 +3,17 @@
 <uses-permission android:name="android.permission.CAMERA"/>
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+<!-- Report PDFs are written into the shared Download/ folder. From API 29
+     an app may create its own files there without a permission, so the
+     legacy grant is capped at 28; requestLegacyExternalStorage covers the
+     Android 10 devices where scoped storage is on but the MediaStore-free
+     File API still needs it. -->
+<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+    android:maxSdkVersion="28" />
     <application
         android:label="Elite Khaneypani"
         android:name="${applicationName}"
+        android:requestLegacyExternalStorage="true"
         android:networkSecurityConfig="@xml/network_security_config"
         android:icon="@mipmap/ic_launcher">
         <activity

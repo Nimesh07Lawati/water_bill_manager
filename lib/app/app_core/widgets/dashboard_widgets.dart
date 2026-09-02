@@ -6,6 +6,8 @@
 // shortcuts — so the widgets live here rather than being rewritten per role.
 // Only the *content* differs between the two pages.
 
+import 'dart:math' as math;
+
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_photo_provider.dart';
 import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_photo_sheet.dart';
@@ -71,7 +73,7 @@ class HomeTopBar extends ConsumerWidget {
                 Text(
                   'EliteSpace',
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontSize: 19,
+                    fontSize: 15,
                     fontWeight: FontWeight.w800,
                     height: 1.15,
                   ),
@@ -231,7 +233,7 @@ class DashboardProfileCard extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 18, 18, 20),
+      padding: const EdgeInsets.fromLTRB(15, 15, 15, 15),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         gradient: LinearGradient(
@@ -244,7 +246,7 @@ class DashboardProfileCard extends StatelessWidget {
         ),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
@@ -257,7 +259,7 @@ class DashboardProfileCard extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                     fontSize: 23,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 10),
@@ -408,7 +410,7 @@ class _InfoRow extends StatelessWidget {
                 fontSize: 15,
                 color: Colors.white.withValues(alpha: 0.92),
               ),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -437,6 +439,26 @@ class DashboardStat {
   final Color color;
 }
 
+// Tile geometry. The row height is derived from these rather than pinned to a
+// constant, because a constant can only ever be right for one script at one
+// text scale: the old 108pt extent left exactly 88pt for content and English
+// needed exactly 88pt, so the tiles overflowed by 2–4pt the moment the
+// language pill flipped to Nepali — Devanagari line boxes run taller than
+// Latin at the same font size. Measuring the strings the grid is about to
+// render keeps it right for either language, and for the user's text scale.
+const double _statIconSize = 38;
+const double _statIconGap = 9;
+const double _statLabelGap = 3;
+const double _statCardPadding = 10;
+
+TextStyle? _statLabelStyle(ThemeData theme) => theme.textTheme.bodySmall
+    ?.copyWith(fontSize: 13, color: theme.colorScheme.onSurfaceVariant);
+
+TextStyle? _statValueStyle(ThemeData theme, Color color) => theme
+    .textTheme
+    .bodyMedium
+    ?.copyWith(fontSize: 15, fontWeight: FontWeight.w600, color: color);
+
 /// Three-across grid of stat tiles. Uses a fixed row height rather than an
 /// aspect ratio so the tiles keep their proportions on any screen width.
 class DashboardStatGrid extends StatelessWidget {
@@ -446,16 +468,47 @@ class DashboardStatGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textScaler = MediaQuery.textScalerOf(context);
+
+    double tallestLine(TextStyle? style, Iterable<String> samples) {
+      var tallest = 0.0;
+      for (final sample in samples) {
+        final painter = TextPainter(
+          text: TextSpan(text: sample, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: textScaler,
+          maxLines: 1,
+        )..layout();
+        tallest = math.max(tallest, painter.height);
+        painter.dispose();
+      }
+      return tallest;
+    }
+
+    // Colour never affects metrics, so the value line is measured with the
+    // plain surface colour rather than each tile's accent.
+    final mainAxisExtent =
+        _statCardPadding * 2 +
+        _statIconSize +
+        _statIconGap +
+        tallestLine(_statLabelStyle(theme), stats.map((s) => s.label)) +
+        _statLabelGap +
+        tallestLine(
+          _statValueStyle(theme, theme.colorScheme.onSurface),
+          stats.map((s) => s.value ?? '—'),
+        );
+
     return GridView.builder(
       shrinkWrap: true,
       padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: stats.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: 12,
         mainAxisSpacing: 12,
-        mainAxisExtent: 108,
+        mainAxisExtent: mainAxisExtent,
       ),
       itemBuilder: (_, i) => _StatCard(stat: stats[i]),
     );
@@ -471,43 +524,48 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    // A missing value is chrome, not data — an em dash tinted like a real
+    // figure would read as a number that failed to render.
+    final hasValue = stat.value != null;
+    final valueColor = hasValue
+        ? readableOn(theme.colorScheme.surface, stat.color)
+        : theme.colorScheme.onSurfaceVariant;
+
     return DecoratedBox(
       decoration: dashboardCardDecoration(theme),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: 6,
+          vertical: _statCardPadding,
+        ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: _statIconSize,
+              height: _statIconSize,
               decoration: BoxDecoration(
                 color: stat.color,
                 borderRadius: BorderRadius.circular(11),
               ),
               child: Icon(stat.icon, size: 20, color: Colors.white),
             ),
-            const SizedBox(height: 9),
+            const SizedBox(height: _statIconGap),
             Text(
               stat.label,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontSize: 13,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+              style: _statLabelStyle(theme),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: _statLabelGap),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 stat.value ?? '—',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                ),
+                style: _statValueStyle(theme, valueColor),
                 maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
@@ -578,9 +636,9 @@ class _QuickActionCard extends StatelessWidget {
             Text(
               action.label,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodySmall?.copyWith(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 height: 1.25,
               ),
               maxLines: 2,
@@ -638,9 +696,8 @@ class DashboardSectionCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -680,10 +737,39 @@ class DashboardSectionTitle extends StatelessWidget {
       text,
       style: Theme.of(context).textTheme.titleLarge?.copyWith(
         fontWeight: FontWeight.w700,
-        fontSize: 20,
+        fontSize: 18,
       ),
     );
   }
+}
+
+/// Darkens or lightens [color] just far enough to clear the WCAG AA 4.5:1
+/// body-text ratio against [surface], and returns it unchanged when it
+/// already does.
+///
+/// The stat accents were chosen to sit behind a white icon, where contrast is
+/// free. Reused as text they are not safe in either theme: on the light
+/// surface the teal, green and amber all land near 3:1, and on the dark
+/// surface the indigo, blue and rose drop to 2.5–3:1. Adapting each accent to
+/// whichever surface it lands on beats hand-maintaining twelve hex values
+/// that would drift the next time the palette moves.
+Color readableOn(Color surface, Color color) {
+  var adjusted = color;
+  final toward = surface.computeLuminance() > 0.5 ? Colors.black : Colors.white;
+
+  for (var t = 0.0; t <= 1.0; t += 0.02) {
+    adjusted = Color.lerp(color, toward, t)!;
+    if (_contrastRatio(adjusted, surface) >= 4.5) break;
+  }
+  return adjusted;
+}
+
+double _contrastRatio(Color a, Color b) {
+  final luminanceA = a.computeLuminance();
+  final luminanceB = b.computeLuminance();
+  final lighter = math.max(luminanceA, luminanceB);
+  final darker = math.min(luminanceA, luminanceB);
+  return (lighter + 0.05) / (darker + 0.05);
 }
 
 /// Shared look for every tile on the dashboards — flat surface, hairline

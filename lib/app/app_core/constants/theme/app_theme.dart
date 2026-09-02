@@ -1,84 +1,83 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
+import 'app_text_style.dart';
 
 class AppTheme {
-  static ThemeData lightTheme = ThemeData(
-    useMaterial3: true,
+  static final ThemeData lightTheme = _build(
     brightness: Brightness.light,
-
     colorScheme: const ColorScheme.light(
       primary: AppColors.primary,
       secondary: AppColors.secondary,
       error: AppColors.error,
       surface: AppColors.surfaceLight,
     ),
-
     scaffoldBackgroundColor: AppColors.backgroundLight,
-
-    textTheme: GoogleFonts.interTextTheme().apply(
-      bodyColor: AppColors.textPrimaryLight,
-      displayColor: AppColors.textPrimaryLight,
-    ),
-
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.primary,
-      foregroundColor: Colors.white,
-      centerTitle: true,
-      elevation: 0,
-    ),
-
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-    ),
-
-    cardTheme: CardThemeData(
-      color: AppColors.surfaceLight,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    ),
+    textColor: AppColors.textPrimaryLight,
+    appBarBackgroundColor: AppColors.primary,
+    surfaceColor: AppColors.surfaceLight,
   );
 
-  static ThemeData darkTheme = ThemeData(
-    useMaterial3: true,
+  static final ThemeData darkTheme = _build(
     brightness: Brightness.dark,
-
     colorScheme: const ColorScheme.dark(
       primary: AppColors.primary,
       secondary: AppColors.secondary,
       error: AppColors.error,
       surface: AppColors.surfaceDark,
     ),
-
     scaffoldBackgroundColor: AppColors.backgroundDark,
-
-    textTheme: GoogleFonts.interTextTheme().apply(
-      bodyColor: AppColors.textPrimaryDark,
-      displayColor: AppColors.textPrimaryDark,
-    ),
-
-    appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.surfaceDark,
-      foregroundColor: Colors.white,
-      centerTitle: true,
-      elevation: 0,
-    ),
-
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ElevatedButton.styleFrom(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-    ),
-
-    cardTheme: CardThemeData(
-      color: AppColors.surfaceDark,
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    ),
+    textColor: AppColors.textPrimaryDark,
+    appBarBackgroundColor: AppColors.surfaceDark,
+    surfaceColor: AppColors.surfaceDark,
   );
+
+  /// Builds a theme with the app font stack applied to every generated text
+  /// style. Passing the families to [ThemeData] rather than swapping in a
+  /// pre-built `TextTheme` means `primaryTextTheme` picks them up too.
+  static ThemeData _build({
+    required Brightness brightness,
+    required ColorScheme colorScheme,
+    required Color scaffoldBackgroundColor,
+    required Color textColor,
+    required Color appBarBackgroundColor,
+    required Color surfaceColor,
+  }) {
+    final base = ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: colorScheme,
+      fontFamily: AppTypography.fontFamily,
+      fontFamilyFallback: AppTypography.fontFamilyFallback,
+
+      scaffoldBackgroundColor: scaffoldBackgroundColor,
+
+      appBarTheme: AppBarTheme(
+        backgroundColor: appBarBackgroundColor,
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        elevation: 0,
+      ),
+
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+        ),
+      ),
+
+      cardTheme: CardThemeData(
+        color: surfaceColor,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+    );
+
+    return base.copyWith(
+      textTheme: base.textTheme.apply(
+        bodyColor: textColor,
+        displayColor: textColor,
+      ),
+    );
+  }
 }

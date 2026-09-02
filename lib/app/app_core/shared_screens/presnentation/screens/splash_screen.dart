@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
+import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -108,21 +109,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Spacer(flex: 3),
+                  // The brand mark rather than a generic water drop, on the
+                  // same round badge the login hero uses so the two screens
+                  // hand off to each other without the logo changing shape.
                   Container(
                     width: 110,
                     height: 110,
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(28),
+                      shape: BoxShape.circle,
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.25),
                         width: 1,
                       ),
                     ),
-                    child: const Icon(
-                      Icons.water_drop_outlined,
-                      size: 58,
-                      color: Colors.white,
+                    child: const Center(
+                      child: EliteSpaceLogo.circular(size: 84),
                     ),
                   ),
                   const SizedBox(height: 28),

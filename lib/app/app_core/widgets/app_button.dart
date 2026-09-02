@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_text_style.dart';
 
 enum AppButtonVariant { filled, outlined }
 
@@ -42,9 +43,8 @@ class AppButton extends StatelessWidget {
             backgroundColor: color != null ? effectiveColor : null,
             foregroundColor: color != null ? theme.colorScheme.onPrimary : null,
             padding: EdgeInsets.symmetric(vertical: verticalPadding),
-            textStyle: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
+            textStyle: AppTypography.apply(
+              const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
           )
         : OutlinedButton.styleFrom(
@@ -55,9 +55,8 @@ class AppButton extends StatelessWidget {
                   ? effectiveColor
                   : theme.colorScheme.outline.withValues(alpha: 0.3),
             ),
-            textStyle: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
+            textStyle: AppTypography.apply(
+              const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
             ),
           );
 

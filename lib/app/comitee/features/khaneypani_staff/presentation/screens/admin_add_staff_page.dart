@@ -213,7 +213,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
               children: [
                 AppInput(
                   label: 'Username',
-                  hintText: 'e.g. rambahadur01',
+                  hintText: 'Enter username',
                   controller: _usernameController,
                   errorText: _usernameError,
                   textInputAction: TextInputAction.next,
@@ -241,7 +241,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
                 AppInput(
                   label: 'Full Name',
-                  hintText: 'e.g. Ram Bahadur',
+                  hintText: 'Enter full name',
                   controller: _fullNameController,
                   errorText: _fullNameError,
                   textInputAction: TextInputAction.next,
@@ -336,7 +336,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
                 AppInput(
                   label: 'Contact Number',
-                  hintText: 'e.g. 9800000000',
+                  hintText: 'Enter contact number',
                   controller: _contactController,
                   errorText: _contactError,
                   keyboardType: TextInputType.phone,
@@ -346,7 +346,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
                 AppInput(
                   label: 'Email',
-                  hintText: 'e.g. name@example.com',
+                  hintText: 'Enter email address',
                   controller: _emailController,
                   errorText: _emailError,
                   keyboardType: TextInputType.emailAddress,
@@ -365,7 +365,7 @@ class _AddStaffScreenState extends ConsumerState<AddStaffScreen> {
 
                 AppInput(
                   label: 'Address',
-                  hintText: 'e.g. Biratnagar-5, Morang',
+                  hintText: 'Enter address',
                   controller: _addressController,
                   errorText: _addressError,
                   textInputAction: TextInputAction.done,

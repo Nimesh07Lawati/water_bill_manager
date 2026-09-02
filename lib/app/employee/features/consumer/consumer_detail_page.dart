@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:water_bill_manager/app/app_core/constants/theme/app_colors.dart';
 import 'package:water_bill_manager/app/employee/features/consumer/data/consumer_model.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_text_style.dart';
 
 class ConsumerDetailPage extends StatelessWidget {
   final Consumer consumer;
@@ -70,9 +71,11 @@ class ConsumerDetailPage extends StatelessWidget {
                         horizontal: 14,
                         vertical: 10,
                       ),
-                      textStyle: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
+                      textStyle: AppTypography.apply(
+                        const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ),
