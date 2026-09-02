@@ -44,8 +44,18 @@ class WaterReceiptRepositoryImpl implements WaterReceiptRepository {
     return _apiClient.post<WaterReceiptDetailModel>(
       ApiConstants.addWaterReceipt,
       data: request.toJson(),
-      parser: (data) =>
-          WaterReceiptDetailModel.fromJson((data as JsonMap)['Data'] as JsonMap),
+      parser: (data) {
+        // A bare `as JsonMap` on a null Data surfaced as a raw type-cast
+        // string in the error snackbar, which said nothing about what
+        // actually went wrong. Fail with something readable instead.
+        final payload = (data as JsonMap?)?['Data'];
+        if (payload is! JsonMap) {
+          throw const FormatException(
+            'AddWaterReceipt returned no receipt details.',
+          );
+        }
+        return WaterReceiptDetailModel.fromJson(payload);
+      },
     );
   }
 }

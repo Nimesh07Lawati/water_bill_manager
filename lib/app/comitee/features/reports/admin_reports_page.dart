@@ -1,7 +1,11 @@
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/bill_collection_report.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/consumer_report.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/due_report/presentation/meter_reading_report.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/due_report/presentation/report_provider.dart';
+import 'package:water_bill_manager/app/comitee/features/reports/report_pdf.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/annual_report.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/expense_report.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/report_widgets/income_report.dart';
@@ -119,17 +123,117 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
 
   // ── Actions ───────────────────────────────────────────────────────────────
 
-  Future<void> _generateReport({required bool isPrint}) async {
-    setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 2));
-    setState(() => _isLoading = false);
+  /// True when the selected report has a real data source behind it.
+  ///
+  /// Income, Expense and Annual Summary are still hardcoded sample rows
+  /// in their preview widgets — invented names and figures. Exporting
+  /// those would hand a committee a printed financial statement made of
+  /// fabricated numbers, so the buttons refuse rather than produce one.
+  /// Wire those previews to waterIncomeNotifierProvider /
+  /// waterExpenseNotifierProvider and this gate can go.
+  bool get _isExportable => switch (_selectedType) {
+    ReportType.billCollection ||
+    ReportType.consumer ||
+    ReportType.meterReadings => true,
+    ReportType.income ||
+    ReportType.expense ||
+    ReportType.annualSummary => false,
+  };
 
-    if (!mounted) return;
-    _showSnack(isPrint ? 'Sending to printer…' : 'Downloading PDF…');
+  /// Both report types keyed by a consumer need one picked first — the
+  /// provider family takes a non-null id.
+  bool get _needsConsumer =>
+      (_selectedType == ReportType.consumer ||
+          _selectedType == ReportType.meterReadings) &&
+      _selectedConsumerId == null;
+
+  /// Builds the document for the current selection from the same
+  /// providers the preview is showing. Those are already resolved by the
+  /// time a button can be pressed, so this reads from cache rather than
+  /// firing a fresh request.
+  Future<(pw.Document, String)> _buildDocument() async {
+    switch (_selectedType) {
+      case ReportType.billCollection:
+        final report = await ref.read(
+          dueReportsProvider(_selectedConsumerId).future,
+        );
+        return (
+          buildDueReportPdf(report, consumerName: _selectedConsumerName),
+          'due-report',
+        );
+
+      case ReportType.consumer:
+        final statement = await ref.read(
+          consumerStatementProvider(_selectedConsumerId!).future,
+        );
+        return (
+          buildConsumerStatementPdf(statement),
+          'consumer-statement-${statement.consumerId}',
+        );
+
+      case ReportType.meterReadings:
+        final details = await ref.read(
+          dueDetailsReportProvider(_selectedConsumerId!).future,
+        );
+        return (
+          buildDueDetailsPdf(details),
+          'due-details-${details.consumerId}',
+        );
+
+      case ReportType.income:
+      case ReportType.expense:
+      case ReportType.annualSummary:
+        throw StateError('This report has no data source yet.');
+    }
   }
 
-  void _showSnack(String msg) {
-    SnackbarService.showTop(context, msg);
+  Future<void> _generateReport({required bool isPrint}) async {
+    if (!_isExportable) {
+      _showSnack(
+        'This report still shows sample data, so there is nothing real to '
+        'export yet.',
+      );
+      return;
+    }
+    if (_needsConsumer) {
+      _showSnack('Pick a consumer first.');
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final (doc, name) = await _buildDocument();
+      final bytes = await doc.save();
+      if (!mounted) return;
+
+      final filename = '$name.pdf';
+      if (isPrint) {
+        await Printing.layoutPdf(onLayout: (_) async => bytes, name: filename);
+      } else {
+        // There is no "downloads folder" to write to on iOS, and on
+        // Android writing to shared storage needs a permission this app
+        // does not hold. The share sheet covers both: the user picks
+        // Files, Drive, WhatsApp, wherever.
+        await Printing.sharePdf(bytes: bytes, filename: filename);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showSnack(
+        'Could not build the report. Please try again.',
+        isError: true,
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _showSnack(String msg, {bool isError = false}) {
+    SnackbarService.showTop(
+      context,
+      msg,
+      icon: isError ? Icons.error_outline_rounded : Icons.info_outline_rounded,
+      backgroundColor: isError ? Colors.red.shade600 : null,
+    );
   }
 
   // ── Build ─────────────────────────────────────────────────────────────────
@@ -141,6 +245,7 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
     final reportTypes = _reportTypes(s);
     final activeConfig = reportTypeConfigFor(reportTypes, _selectedType);
     final activeColor = activeConfig.color;
+    final canExport = _isExportable && !_needsConsumer;
     final isDrilledIntoDetails =
         _selectedType == ReportType.meterReadings &&
         _selectedConsumerId != null;
@@ -302,15 +407,29 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
                 label: s.downloadPdf,
                 icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
                 color: activeColor,
-                onPressed: () => _generateReport(isPrint: false),
+                onPressed: canExport
+                    ? () => _generateReport(isPrint: false)
+                    : null,
               ),
               const SizedBox(height: 12),
               AppButton.outlined(
                 label: s.printReport,
                 icon: const Icon(Icons.print_rounded, size: 20),
                 color: activeColor,
-                onPressed: () => _generateReport(isPrint: true),
+                onPressed: canExport
+                    ? () => _generateReport(isPrint: true)
+                    : null,
               ),
+              if (!_isExportable) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'This report still shows sample data — export is disabled '
+                  'until it is wired to the API.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ],
           ],
         ),

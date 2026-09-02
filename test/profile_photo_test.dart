@@ -283,7 +283,7 @@ void main() {
 
       // The centre of the circle used to route to the profile page; it is
       // part of the photo control now.
-      await tester.tap(find.text('N'));
+      await tester.tap(find.byIcon(Icons.person_rounded));
       await tester.pumpAndSettle();
 
       expect(find.text('Take a photo'), findsOneWidget);
@@ -294,17 +294,17 @@ void main() {
       expect(find.byType(DashboardProfileCard), findsOneWidget);
     });
 
-    testWidgets('falls back to the initial when no photo is set', (
+    testWidgets('falls back to the placeholder when no photo is set', (
       tester,
     ) async {
       final c = containerFor(_sessionFor('user-a'));
       await tester.runAsync(() => c.read(profilePhotoProvider.future));
       await pumpCard(tester, c);
 
-      expect(find.text('N'), findsOneWidget);
+      // A generic person glyph, not the user's initial — the empty state
+      // should read as "no photo yet", not as a finished avatar.
+      expect(find.byIcon(Icons.person_rounded), findsOneWidget);
       expect(find.byType(Image), findsNothing);
-      // The camera strip is present as the picker affordance.
-      expect(find.byIcon(Icons.photo_camera_rounded), findsOneWidget);
     });
 
     testWidgets('shows the stored photo once one exists', (tester) async {
@@ -321,8 +321,8 @@ void main() {
       await pumpCard(tester, c);
 
       expect(find.byType(Image), findsOneWidget);
-      expect(find.text('N'), findsNothing);
-      expect(find.byIcon(Icons.photo_camera_rounded), findsOneWidget);
+      // The placeholder gives way to the photo entirely.
+      expect(find.byIcon(Icons.person_rounded), findsNothing);
     });
   });
 }

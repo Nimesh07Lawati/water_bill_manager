@@ -36,28 +36,51 @@ class WaterReceiptDetailModel {
 
   factory WaterReceiptDetailModel.fromJson(Map<String, dynamic> json) {
     return WaterReceiptDetailModel(
-      id: json['Id'] as String? ?? '',
-      billNumber: json['BillNumber'] as String? ?? '',
-      householdId: json['HouseholdId'] as String? ?? '',
-      consumerId: json['ConsumerId'] as String? ?? '',
-      consumerName: json['ConsumerName'] as String? ?? '',
-      address: json['Address'] as String? ?? '',
-      contactNumber: json['ContactNumber'] as String? ?? '',
+      id: _str(json, 'id'),
+      billNumber: _str(json, 'billNumber'),
+      householdId: _str(json, 'householdId'),
+      consumerId: _str(json, 'consumerId'),
+      consumerName: _str(json, 'consumerName'),
+      address: _str(json, 'address'),
+      contactNumber: _str(json, 'contactNumber'),
       // BS date string — kept raw, same as elsewhere.
-      billDate: json['BillDate'] as String? ?? '',
-      previousReading: (json['PreviousReading'] as num?)?.toDouble() ?? 0,
-      currentReading: (json['CurrentReading'] as num?)?.toDouble() ?? 0,
-      consumption: (json['Consumption'] as num?)?.toDouble() ?? 0,
-      totalAmount: (json['TotalAmount'] as num?)?.toDouble() ?? 0,
-      paidAmount: (json['PaidAmount'] as num?)?.toDouble() ?? 0,
-      outstandingAmount: (json['OutstandingAmount'] as num?)?.toDouble() ?? 0,
-      billStatus: BillStatus.fromInt(json['BillStatus'] as int? ?? 1),
+      billDate: _str(json, 'billDate'),
+      previousReading: _num(json, 'previousReading'),
+      currentReading: _num(json, 'currentReading'),
+      consumption: _num(json, 'consumption'),
+      totalAmount: _num(json, 'totalAmount'),
+      paidAmount: _num(json, 'paidAmount'),
+      outstandingAmount: _num(json, 'outstandingAmount'),
+      billStatus: BillStatus.fromInt(_read(json, 'billStatus') as int? ?? 1),
       // Gregorian ISO timestamp — this one IS safely DateTime-parseable.
-      createdAt:
-          DateTime.tryParse(json['CreatedAt'] as String? ?? '') ??
-          DateTime.now(),
+      createdAt: DateTime.tryParse(_str(json, 'createdAt')) ?? DateTime.now(),
     );
   }
+
+  /// Reads [camelKey], falling back to its PascalCase spelling.
+  ///
+  /// This model used to read PascalCase field names exclusively, which
+  /// silently produced a receipt with a blank consumer name and Rs. 0
+  /// everywhere — every lookup missed and fell through to its default,
+  /// so nothing threw and nothing looked broken until the PDF came out.
+  /// Payload fields are camelCase everywhere else in this app (the
+  /// PascalCase spellings — Data, Items, TotalItems — belong to the
+  /// pagination envelope, not to record fields), so camelCase is tried
+  /// first. The fallback stays because this API has already been
+  /// inconsistent once: see the stray `WaterPaymentId` in
+  /// WaterReceiptModel.fromJson.
+  static Object? _read(Map<String, dynamic> json, String camelKey) {
+    final value = json[camelKey];
+    if (value != null) return value;
+    final pascalKey = camelKey[0].toUpperCase() + camelKey.substring(1);
+    return json[pascalKey];
+  }
+
+  static String _str(Map<String, dynamic> json, String key) =>
+      _read(json, key) as String? ?? '';
+
+  static double _num(Map<String, dynamic> json, String key) =>
+      (_read(json, key) as num?)?.toDouble() ?? 0;
 
   final String id;
   final String billNumber;
