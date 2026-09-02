@@ -9,8 +9,7 @@
 import 'dart:math' as math;
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_photo_provider.dart';
-import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_photo_sheet.dart';
+import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_avatar.dart';
 import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
@@ -212,7 +211,7 @@ class DashboardInfo {
   final String text;
 }
 
-/// Gradient identity card — name, contact lines, and a ringed initial
+/// Gradient identity card — name, contact lines, and the ringed profile
 /// avatar with the role pill beneath it.
 class DashboardProfileCard extends StatelessWidget {
   const DashboardProfileCard({
@@ -269,69 +268,40 @@ class DashboardProfileCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          _AvatarWithRole(
-            initial: name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-            role: roleLabel,
-          ),
+          _AvatarWithRole(role: roleLabel),
         ],
       ),
     );
   }
 }
 
-/// Ringed avatar showing the user's device-local photo (or their initial
-/// when there isn't one), with a camera strip across its lower edge and the
-/// role pill tucked underneath.
+/// The shared [ProfileAvatar] dressed for the gradient card, with the role
+/// pill tucked underneath it.
 ///
-/// The frame does one thing: tapping anywhere on it opens the photo
-/// picker. It used to double as the way into the profile page, which made
-/// the camera badge a lie about half the circle — profile now has its own
+/// The frame does one thing: tapping anywhere on it opens the photo picker.
+/// It used to double as the way into the profile page, which made the
+/// camera badge a lie about half the circle — profile now has its own
 /// bottom-nav destination, so the frame is purely the photo control.
 class _AvatarWithRole extends ConsumerWidget {
-  const _AvatarWithRole({required this.initial, required this.role});
+  const _AvatarWithRole({required this.role});
 
-  final String initial;
   final String role;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final photo = ref.watch(profilePhotoProvider).value;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Tooltip(
-          message: photo == null ? 'Add photo' : 'Change photo',
-          child: GestureDetector(
-            onTap: () => showProfilePhotoSheet(context, ref),
-            child: Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  width: 2.5,
-                ),
-              ),
-              child: ClipOval(
-                child: ColoredBox(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  child: photo == null
-                      ? _Initial(initial: initial)
-                      : Image.file(
-                          photo,
-                          fit: BoxFit.cover,
-                          // The stored file can go missing (app data
-                          // cleared, backup restored); fall back to the
-                          // placeholder rather than a broken-image box.
-                          errorBuilder: (_, _, _) => _Initial(initial: initial),
-                        ),
-                ),
-              ),
-            ),
-          ),
+        // White ring and translucent fill: the card behind this is a dark
+        // primary gradient, where the widget's default primary tint would
+        // disappear.
+        ProfileAvatar(
+          size: 68,
+          ringColor: Colors.white.withValues(alpha: 0.9),
+          backgroundColor: Colors.white.withValues(alpha: 0.18),
+          placeholderColor: Colors.white.withValues(alpha: 0.9),
         ),
         if (role.isNotEmpty) ...[
           const SizedBox(height: 8),
@@ -362,26 +332,6 @@ class _AvatarWithRole extends ConsumerWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// The fallback glyph when no photo is set. Always a generic profile-icon
-/// placeholder (rather than the user's initial), so the empty state reads
-/// as "no photo yet" instead of looking like a finished avatar.
-class _Initial extends StatelessWidget {
-  const _Initial({required this.initial});
-
-  final String initial;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Icon(
-        Icons.person_rounded,
-        size: 38,
-        color: Colors.white.withValues(alpha: 0.9),
-      ),
     );
   }
 }

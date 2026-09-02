@@ -101,13 +101,13 @@ class AdminHomeScreen extends ConsumerWidget {
                           color: const Color(0xFF5B4BE0),
                         ),
                         DashboardStat(
-                          label: 'New This Month',
+                          label: 'This Month',
                           value: newThisMonth?.toString(),
                           icon: Icons.event_available_rounded,
                           color: const Color(0xFF1E9C86),
                         ),
                         DashboardStat(
-                          label: 'Total Payment',
+                          label: 'Payment',
                           value: totalPayment == null
                               ? null
                               : s.formatAmount(totalPayment),
@@ -115,7 +115,7 @@ class AdminHomeScreen extends ConsumerWidget {
                           color: const Color(0xFF2563EB),
                         ),
                         DashboardStat(
-                          label: 'Total Income',
+                          label: 'Income',
                           value: totalIncome == null
                               ? null
                               : s.formatAmount(totalIncome),
@@ -123,7 +123,7 @@ class AdminHomeScreen extends ConsumerWidget {
                           color: AppColors.success,
                         ),
                         DashboardStat(
-                          label: 'Total Expenses',
+                          label: 'Expenses',
                           value: totalExpense == null
                               ? null
                               : s.formatAmount(totalExpense),
