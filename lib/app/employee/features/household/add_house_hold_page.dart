@@ -201,7 +201,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: s.fullName,
-              hintText: 'e.g. Ramesh Dhakal',
+              hintText: 'Enter full name',
               controller: _nameCtrl,
               errorText: _nameError,
               textCapitalization: TextCapitalization.words,
@@ -214,7 +214,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Family Members',
-              hintText: 'e.g. 5',
+              hintText: 'Enter family count',
               controller: _familyMemberCtrl,
               keyboardType: TextInputType.number,
               prefixIcon: const Icon(Icons.groups_outlined),
@@ -223,7 +223,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Phone Number',
-              hintText: 'e.g. 9800000000',
+              hintText: 'Enter phone number',
               controller: _contactCtrl,
               errorText: _contactError,
               keyboardType: TextInputType.phone,
@@ -236,7 +236,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Email',
-              hintText: 'e.g. ramesh@gmail.com',
+              hintText: 'Enter email address',
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
               prefixIcon: const Icon(Icons.mail_outline_rounded),
@@ -353,7 +353,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Ward Number',
-              hintText: 'e.g. 11',
+              hintText: 'Enter ward number',
               controller: _wardCtrl,
               errorText: _wardError,
               keyboardType: TextInputType.number,
@@ -366,7 +366,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Tole',
-              hintText: 'e.g. Adarshatole',
+              hintText: 'Enter tole name',
               controller: _toleCtrl,
               errorText: _toleError,
               textCapitalization: TextCapitalization.words,
@@ -445,7 +445,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Registration Date',
-              hintText: 'e.g. 2083.07.08',
+              hintText: 'Enter registration date',
               controller: _registrationDateCtrl,
               errorText: _registrationDateError,
               keyboardType: TextInputType.number,

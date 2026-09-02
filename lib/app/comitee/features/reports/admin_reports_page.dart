@@ -1,6 +1,7 @@
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/services/pdf_download_service.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/bill_collection_report.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/consumer_report.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/due_report/presentation/meter_reading_report.dart';
@@ -28,6 +29,8 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   String? _selectedConsumerName;
 
   bool _isLoading = false;
+
+  static const _downloads = PdfDownloadService();
 
   // ── Report type config ────────────────────────────────────────────────────
   // NOTE: labels 'Due Report' and 'Consumer Statement' / 'Due Details' are
@@ -210,11 +213,19 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
       if (isPrint) {
         await Printing.layoutPdf(onLayout: (_) async => bytes, name: filename);
       } else {
-        // There is no "downloads folder" to write to on iOS, and on
-        // Android writing to shared storage needs a permission this app
-        // does not hold. The share sheet covers both: the user picks
-        // Files, Drive, WhatsApp, wherever.
-        await Printing.sharePdf(bytes: bytes, filename: filename);
+        // Write the file to the device rather than opening the share sheet:
+        // committees want the PDF sitting in Downloads to attach or print
+        // later, not a one-shot hand-off to another app.
+        try {
+          final saved = await _downloads.save(bytes, filename);
+          if (!mounted) return;
+          _showSnack('Saved to ${saved.locationLabel} — ${saved.fileName}');
+        } on PdfSaveException {
+          // Nothing writable is left, so fall back to the share sheet so the
+          // user still gets the report out of the app somehow.
+          if (!mounted) return;
+          await Printing.sharePdf(bytes: bytes, filename: filename);
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -423,8 +434,7 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
               if (!_isExportable) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'This report still shows sample data — export is disabled '
-                  'until it is wired to the API.',
+                  'This is Sample Data',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),

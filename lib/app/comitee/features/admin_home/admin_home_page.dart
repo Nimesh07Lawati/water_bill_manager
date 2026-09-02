@@ -69,7 +69,7 @@ class AdminHomeScreen extends ConsumerWidget {
               child: RefreshIndicator(
                 onRefresh: () => _refreshAll(ref),
                 child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 38),
                   children: [
                     DashboardProfileCard(
                       name: claims?.name ?? '',

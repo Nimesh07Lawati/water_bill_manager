@@ -409,7 +409,7 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
 
               AppInput(
                 label: 'Previous Reading',
-                hintText: 'e.g. 120',
+                hintText: 'Previous Meter Reading',
                 controller: _previousReadingCtrl,
                 errorText: _previousReadingError,
                 readOnly: _householdLocked,
@@ -422,7 +422,7 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
 
               AppInput(
                 label: 'Current Reading',
-                hintText: 'e.g. 145',
+                hintText: 'Current Meter Reading',
                 controller: _currentReadingCtrl,
                 errorText: _currentReadingError,
                 keyboardType: const TextInputType.numberWithOptions(
@@ -479,7 +479,7 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
 
               AppInput(
                 label: 'Amount',
-                hintText: 'e.g. 250',
+                hintText: 'Enter amount',
                 controller: _amountCtrl,
                 errorText: _amountError,
                 keyboardType: const TextInputType.numberWithOptions(

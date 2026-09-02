@@ -168,7 +168,7 @@ class _EmployeeAddWaterPayemtnState
             const SizedBox(height: 12),
             AppInput(
               label: 'Amount Paid',
-              hintText: 'e.g. 500',
+              hintText: 'Enter paid amount',
               controller: _amountCtrl,
               errorText: _amountError,
               keyboardType: TextInputType.number,

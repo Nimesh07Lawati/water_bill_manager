@@ -2,6 +2,7 @@ import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/pro
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 import 'package:water_bill_manager/app/app_core/utility/app_validators.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -145,35 +146,23 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
+                  // The brand mark carries its own navy badge and gradient, so
+                  // the container here is only the lift beneath it — tinted
+                  // navy rather than the theme primary so the shadow reads as
+                  // the logo's own.
                   Center(
-                    child: Container(
-                      width: 84,
-                      height: 84,
+                    child: DecoratedBox(
                       decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: [
-                            theme.colorScheme.primary,
-                            theme.colorScheme.primary.withValues(alpha: 0.75),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(24),
+                        shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: theme.colorScheme.primary.withValues(
-                              alpha: 0.3,
-                            ),
+                            color: EliteSpaceLogo.navy.withValues(alpha: 0.3),
                             blurRadius: 28,
                             offset: const Offset(0, 12),
                           ),
                         ],
                       ),
-                      child: const Icon(
-                        Icons.water_drop_rounded,
-                        size: 40,
-                        color: Colors.white,
-                      ),
+                      child: const EliteSpaceLogo.circular(size: 84),
                     ),
                   ),
                   const SizedBox(height: 24),
@@ -181,7 +170,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                     child: Column(
                       children: [
                         Text(
-                          'Welcome back',
+                          'Elite Space Nepal',
                           style: theme.textTheme.headlineMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.6,
@@ -189,7 +178,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Sign in to manage your water bills',
+                          'Water Billing Management System',
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.textTheme.bodyMedium?.color
                                 ?.withValues(alpha: 0.55),

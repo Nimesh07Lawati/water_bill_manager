@@ -180,7 +180,7 @@ class _AdminAddWaterIncomePageState
             const SizedBox(height: 14),
             AppInput(
               label: 'Amount',
-              hintText: 'e.g. 3000',
+              hintText: 'Enter amount received',
               controller: _amountCtrl,
               errorText: _amountError,
               keyboardType: TextInputType.number,
