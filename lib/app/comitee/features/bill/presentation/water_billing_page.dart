@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
+import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
 
 import '../../../../app_core/constants/enums/bill_status.dart';
@@ -174,15 +175,23 @@ class WaterBillingPage extends ConsumerWidget {
 
 // ── Bill tile ─────────────────────────────────────────────────────────────────
 
-class _BillTile extends StatelessWidget {
+class _BillTile extends ConsumerWidget {
   const _BillTile({required this.bill, required this.onPrint});
   final WaterBillingModel bill;
   final VoidCallback onPrint;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final status = bill.billStatus;
+
+    // The tariff from the API is the real figure. The rate derived from
+    // this bill stands in while that request is in flight, and if it
+    // fails outright — so the row holds its place instead of popping in
+    // and out as the list loads.
+    final rate =
+        ref.watch(householdRateProvider(bill.houseHoldId)).value ??
+        bill.effectiveRatePerUnit;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -280,6 +289,8 @@ class _BillTile extends StatelessWidget {
                 'Consumption',
                 '${bill.consumption.toStringAsFixed(0)} kL',
               ),
+              if (rate != null)
+                _row(theme, 'Rate / kL', 'Rs. ${_formatRate(rate)}'),
               _row(
                 theme,
                 'Total Amount',
@@ -300,6 +311,15 @@ class _BillTile extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Rates rarely land on whole rupees — Rs. 300 over 8 kL is 37.5 — so
+  /// keep two decimals unless the value is exact, rather than rounding
+  /// away the part that explains the total.
+  static String _formatRate(double rate) {
+    return rate == rate.roundToDouble()
+        ? rate.toStringAsFixed(0)
+        : rate.toStringAsFixed(2);
   }
 
   TableRow _row(

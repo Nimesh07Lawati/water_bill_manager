@@ -6,6 +6,7 @@ import 'package:water_bill_manager/app/app_core/extension/core_route_extension.d
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart'; // update path
 import 'package:water_bill_manager/app/app_core/utility/household_qr.dart';
+import 'package:image_picker/image_picker.dart';
 
 class QrScannerPage extends ConsumerStatefulWidget {
   const QrScannerPage({super.key});
@@ -18,14 +19,17 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
     with WidgetsBindingObserver {
   final MobileScannerController _controller = MobileScannerController();
   final _permissionService = const PermissionService();
+  final ImagePicker _picker = ImagePicker();
 
   PermissionResult? _permissionResult;
   bool _hasScanned = false;
   bool _torchOn = false;
 
-  /// True while resolving household + last reading after a scan, before
-  /// navigating to the add-reading form.
-  bool _isResolving = false;
+  /// Non-null while a blocking step is in flight — decoding a picked
+  /// image, or resolving household + last reading after a scan. Doubles as
+  /// the label shown on the overlay and as the guard that stops a second
+  /// gallery pick from racing the first.
+  String? _busyMessage;
 
   @override
   void initState() {
@@ -70,9 +74,87 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
     if (!mounted) return;
     setState(() {
       _hasScanned = false;
-      _isResolving = false;
+      _busyMessage = null;
     });
-    _controller.start();
+    _startCamera();
+  }
+
+  /// Restarting is only meaningful when the live preview is actually up.
+  /// After a gallery-only scan (camera denied) there is no session to
+  /// resume, and starting one would throw.
+  Future<void> _startCamera() async {
+    if (_permissionResult != PermissionResult.granted) return;
+    try {
+      await _controller.start();
+    } catch (_) {
+      // Camera already running, or unavailable — nothing to recover.
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// Scans a QR out of a photo the user picks from the gallery, the way
+  /// eSewa and the mobile banking apps do it — for screenshotted bills, or
+  /// a QR that was shared over chat rather than printed.
+  ///
+  /// Deliberately reachable even when the camera permission was denied:
+  /// `analyzeImage` runs the decoder over a file and never touches the
+  /// camera, so a user who refused camera access can still complete a
+  /// reading. `image_picker` goes through the system photo picker, which
+  /// needs no gallery permission of its own on current Android/iOS.
+  Future<void> _pickFromGallery() async {
+    if (_busyMessage != null) return;
+
+    final XFile? picked;
+    try {
+      picked = await _picker.pickImage(source: ImageSource.gallery);
+    } catch (_) {
+      _showMessage('Could not open the gallery.');
+      return;
+    }
+
+    // Null means the user backed out of the picker — not an error.
+    if (picked == null || !mounted) return;
+
+    // Gate the live detector while we work on the file, so a QR drifting
+    // through the viewfinder cannot fire a second navigation.
+    setState(() {
+      _hasScanned = true;
+      _busyMessage = 'Reading QR from image...';
+    });
+    try {
+      await _controller.stop();
+    } catch (_) {
+      // Not running (camera denied) — nothing to stop.
+    }
+
+    BarcodeCapture? capture;
+    try {
+      capture = await _controller.analyzeImage(picked.path);
+    } catch (_) {
+      // Includes the iOS Simulator, where image analysis is unsupported.
+      capture = null;
+    }
+
+    if (!mounted) return;
+
+    final rawValue = capture?.barcodes
+        .where((b) => b.rawValue != null && b.rawValue!.isNotEmpty)
+        .firstOrNull
+        ?.rawValue;
+
+    if (rawValue == null) {
+      _showMessage('No QR code found in that image. Try a clearer photo.');
+      _resetScanner();
+      return;
+    }
+
+    await _openMeterReading(rawValue);
   }
 
   /// The QR carries only a household id — see [HouseholdQr] for the
@@ -97,7 +179,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
       return;
     }
 
-    setState(() => _isResolving = true);
+    setState(() => _busyMessage = 'Loading household details...');
 
     final household = await ref.read(householdByIdProvider(householdId).future);
 
@@ -145,7 +227,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
     }
 
     if (!mounted) return;
-    setState(() => _isResolving = false);
+    setState(() => _busyMessage = null);
 
     context.pop(); // pop scanner page
 
@@ -182,79 +264,118 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
                 setState(() => _torchOn = !_torchOn);
               },
             ),
+          // Kept outside the permission check on purpose: picking an image
+          // needs no camera, so this stays usable on the denied screens too.
+          IconButton(
+            icon: const Icon(Icons.photo_library_outlined, color: Colors.white),
+            tooltip: 'Scan QR from gallery',
+            onPressed: _pickFromGallery,
+          ),
         ],
       ),
-      body: switch (_permissionResult) {
-        null => const Center(
-          child: CircularProgressIndicator(color: Colors.white),
-        ),
-        PermissionResult.granted => Stack(
-          children: [
-            MobileScanner(controller: _controller, onDetect: _onDetect),
-            CustomPaint(
-              size: MediaQuery.of(context).size,
-              painter: _ScannerOverlayPainter(
-                borderColor: theme.colorScheme.primary,
-              ),
+      body: Stack(
+        children: [
+          switch (_permissionResult) {
+            null => const Center(
+              child: CircularProgressIndicator(color: Colors.white),
             ),
-            Positioned(
-              bottom: 60,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black54,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'Align the QR code within the frame',
-                    style: TextStyle(color: Colors.white, fontSize: 13),
+            PermissionResult.granted => Stack(
+              children: [
+                MobileScanner(controller: _controller, onDetect: _onDetect),
+                CustomPaint(
+                  size: MediaQuery.of(context).size,
+                  painter: _ScannerOverlayPainter(
+                    borderColor: theme.colorScheme.primary,
                   ),
                 ),
-              ),
-            ),
-            if (_isResolving)
-              Container(
-                color: Colors.black54,
-                child: const Center(
+                Positioned(
+                  bottom: 48,
+                  left: 24,
+                  right: 24,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(color: Colors.white),
-                      SizedBox(height: 12),
-                      Text(
-                        'Loading household details...',
-                        style: TextStyle(color: Colors.white, fontSize: 13),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black54,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Text(
+                          'Align the QR code within the frame',
+                          style: TextStyle(color: Colors.white, fontSize: 13),
+                        ),
                       ),
+                      const SizedBox(height: 16),
+                      _GalleryButton(onPressed: _pickFromGallery),
                     ],
                   ),
                 ),
+              ],
+            ),
+            PermissionResult.denied => _deniedView(
+              theme,
+              isPermanent: false,
+            ),
+            PermissionResult.permanentlyDenied => _deniedView(
+              theme,
+              isPermanent: true,
+            ),
+          },
+          if (_busyMessage != null)
+            Container(
+              color: Colors.black54,
+              child: Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(color: Colors.white),
+                    const SizedBox(height: 12),
+                    Text(
+                      _busyMessage!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-          ],
-        ),
-        PermissionResult.denied => ColoredBox(
-          color: theme.scaffoldBackgroundColor,
-          child: PermissionDeniedView(
-            isPermanent: false,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The camera is unavailable, but a saved or screenshotted QR is still a
+  /// perfectly good way in — so the gallery route is offered right here
+  /// rather than leaving this a dead end.
+  Widget _deniedView(ThemeData theme, {required bool isPermanent}) {
+    return ColoredBox(
+      color: theme.scaffoldBackgroundColor,
+      child: Stack(
+        children: [
+          PermissionDeniedView(
+            isPermanent: isPermanent,
             permissionLabel: 'Camera',
             onRetry: _requestPermission,
+            onOpenSettings: isPermanent ? _permissionService.openSettings : null,
           ),
-        ),
-        PermissionResult.permanentlyDenied => ColoredBox(
-          color: theme.scaffoldBackgroundColor,
-          child: PermissionDeniedView(
-            isPermanent: true,
-            permissionLabel: 'Camera',
-            onRetry: _requestPermission,
-            onOpenSettings: _permissionService.openSettings,
+          Positioned(
+            bottom: 32,
+            left: 32,
+            right: 32,
+            child: TextButton.icon(
+              onPressed: _pickFromGallery,
+              icon: const Icon(Icons.photo_library_outlined, size: 18),
+              label: const Text('Scan a QR from an image instead'),
+            ),
           ),
-        ),
-      },
+        ],
+      ),
     );
   }
 }
@@ -371,4 +492,28 @@ class _ScannerOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Pill-shaped "pick an image" action that sits over the live preview,
+/// matching the placement users already know from the wallet apps.
+class _GalleryButton extends StatelessWidget {
+  final VoidCallback onPressed;
+  const _GalleryButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.photo_library_outlined, size: 18),
+      label: const Text('Upload from Gallery'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+      ),
+    );
+  }
 }
