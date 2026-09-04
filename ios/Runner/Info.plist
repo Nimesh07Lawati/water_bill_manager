@@ -14,7 +14,7 @@
 		<key>NSCameraUsageDescription</key>
 		<string>Used to scan household QR codes and to take your profile photo.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Used to choose a profile photo from your gallery.</string>
+		<string>Used to choose a profile photo, or a saved QR code image to scan, from your gallery.</string>
 		<!-- iOS has no Downloads folder; saved report PDFs go to the app's
 		     Documents directory. These two keys are what make that directory
 		     browsable under Files > On My iPhone > Elite Khaneypani, so a

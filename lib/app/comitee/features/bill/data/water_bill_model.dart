@@ -76,4 +76,19 @@ class WaterBillingModel {
   final double discountAmount;
   final double dueAmount;
   final BillStatus billStatus;
+
+  /// What one unit of water worked out to on this bill.
+  ///
+  /// Derived, not reported: the FilterWaterBilling payload carries a
+  /// [billingRuleId] but no rate field, so there is nothing to read the
+  /// tariff from here. That makes this an *effective* rate — if the
+  /// server folds a penalty, a service charge, or slab tiers into
+  /// [totalAmount], it will differ from the headline tariff. Swap this
+  /// for the real field the moment the API returns one.
+  ///
+  /// Null when [consumption] is 0 — no units means nothing to divide by,
+  /// and reporting Rs. 0/kL (or a division blow-up) would be worse than
+  /// showing nothing.
+  double? get effectiveRatePerUnit =>
+      consumption > 0 ? totalAmount / consumption : null;
 }

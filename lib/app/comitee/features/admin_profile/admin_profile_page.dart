@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_avatar.dart';
 import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 
@@ -49,19 +50,10 @@ class AdminProfilePage extends ConsumerWidget {
             /// ── Avatar + name row ─────────────────────────────────────
             Row(
               children: [
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                  ),
-                  child: Icon(
-                    Icons.admin_panel_settings_rounded,
-                    color: theme.colorScheme.primary,
-                    size: 34,
-                  ),
-                ),
+                // Same photo the home dashboard shows, from the same
+                // provider — and tappable here too, so the profile page is
+                // a place you can actually change it.
+                const ProfileAvatar(size: 64),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
