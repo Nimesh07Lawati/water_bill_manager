@@ -1,7 +1,7 @@
 class ApiConstants {
   ApiConstants._();
 
-  static const baseUrl = "http://khaneypaniapp.runasp.net/api/";
+  static const baseUrl = "https://elitespacenepal.premiumasp.net/api/";
 
   static const login = "Authentication/login";
 
