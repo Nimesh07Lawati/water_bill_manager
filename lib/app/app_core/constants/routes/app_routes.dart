@@ -5,6 +5,11 @@ abstract class AppRoutes {
   static const home = '/home';
   static const signUp = '/sign-up';
 
+  // Chat — shared by both shells; the contact list decides who shows up
+  // based on the signed-in role.
+  static const chat = '/chat';
+  static const chatConversation = '/chat/conversation';
+
   // Employee shell
   static const employeeShell = '/employee';
   static const employeeProfile = '/employee/profile';

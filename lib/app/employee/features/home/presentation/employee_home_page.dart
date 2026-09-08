@@ -3,6 +3,7 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_providers.dart';
 import 'package:water_bill_manager/app/app_core/widgets/dashboard_widgets.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
@@ -17,6 +18,8 @@ class EmployeeHomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
+
+    final unreadChats = ref.watch(unreadChatCountProvider);
 
     final authState = ref.watch(authNotifierProvider);
     final claims = switch (authState) {
@@ -132,10 +135,10 @@ class EmployeeHomePage extends ConsumerWidget {
                     DashboardQuickActions(
                       actions: [
                         DashboardQuickAction(
-                          icon: Icons.qr_code_scanner_rounded,
-                          label: 'Scan\nQR',
-                          onTap: () =>
-                              context.push(AppRoutes.employeeQrscanner),
+                          icon: Icons.chat_bubble_outline_rounded,
+                          label: 'Chat',
+                          badgeCount: unreadChats,
+                          onTap: () => context.push(AppRoutes.chat),
                         ),
                         DashboardQuickAction(
                           icon: Icons.speed_outlined,

@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/data/chat_user.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/screens/sign_up_screen.dart';
@@ -64,6 +65,19 @@ class AppRouter {
           path: AppRoutes.signUp,
 
           builder: (_, _) => const SignUpScreen(),
+        ),
+
+        // ── Chat (both roles) ──────────────────────────────────
+        GoRoute(
+          path: AppRoutes.chat,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (_, _) => const ChatListPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.chatConversation,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (context, state) =>
+              ChatConversationPage(contact: state.extra! as ChatUser),
         ),
 
         // ── Root-level full-screen routes ──────────────────────

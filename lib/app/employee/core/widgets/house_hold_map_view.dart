@@ -1,16 +1,19 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/core/services/geocoding_service.dart';
 import 'package:water_bill_manager/app/employee/core/widgets/permission_denied_view.dart';
 
 /// Map view for a list of households, backed by OpenStreetMap tiles via
 /// flutter_map (no API key / billing needed, unlike Google Maps).
 /// Shows device location (fetched manually via geolocator — flutter_map
-/// has no built-in "my location" layer) and a marker per household.
+/// has no built-in "my location" layer) and a marker per household, plus a
+/// search box for jumping to a household or any place on the map.
 class HouseholdMapView extends StatefulWidget {
   const HouseholdMapView({super.key, required this.items});
 
@@ -24,6 +27,28 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     with WidgetsBindingObserver {
   final MapController _mapController = MapController();
   final _permissionService = const PermissionService();
+  final _geocodingService = GeocodingService();
+
+  final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
+
+  /// Nominatim allows ~1 request/second, and a request per keystroke would
+  /// both break that and waste the user's data.
+  Timer? _searchDebounce;
+  CancelToken? _searchCancelToken;
+
+  String _searchQuery = '';
+  List<PlaceResult> _placeResults = const [];
+  bool _isSearching = false;
+  bool _searchFailed = false;
+
+  /// Panel visibility is explicit rather than derived from the query, so
+  /// picking a result can close the list while leaving the text in place.
+  bool _showSearchResults = false;
+
+  /// The place the user searched for and picked, pinned on the map until
+  /// the search is cleared.
+  PlaceResult? _selectedPlace;
 
   String? _selectedHouseholdId;
   PermissionResult? _permissionResult;
@@ -51,6 +76,10 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _searchDebounce?.cancel();
+    _searchCancelToken?.cancel();
+    _searchController.dispose();
+    _searchFocusNode.dispose();
     _mapController.dispose();
     super.dispose();
   }
@@ -154,6 +183,183 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
         _mapController.camera.zoom,
       );
     }
+  }
+
+  // ── Search ──────────────────────────────────────────────────────────────
+
+  /// Households whose consumer name, meter number or tole matches the
+  /// query. Resolved locally and instantly: a meter reader is far more
+  /// likely to be looking for a consumer than for a street name.
+  List<HouseholdItem> get _householdMatches {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return const [];
+
+    return widget.items
+        .where(
+          (item) =>
+              item.hasLocation &&
+              (item.consumerName.toLowerCase().contains(query) ||
+                  item.meterNumber.toLowerCase().contains(query) ||
+                  item.tole.toLowerCase().contains(query)),
+        )
+        .take(4)
+        .toList();
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    // Any in-flight request is for stale text now.
+    _searchCancelToken?.cancel();
+    _searchCancelToken = null;
+
+    final query = value.trim();
+    setState(() {
+      _searchQuery = value;
+      _showSearchResults = query.isNotEmpty;
+      _searchFailed = false;
+      _placeResults = const [];
+      _isSearching = false;
+    });
+
+    if (query.isEmpty) return;
+
+    // "27.7172, 85.3240" pasted from another app should just work, without
+    // a round trip to the geocoder.
+    final coordinates = _parseCoordinates(query);
+    if (coordinates != null) {
+      setState(() {
+        _placeResults = [
+          PlaceResult(
+            name:
+                '${coordinates.latitude.toStringAsFixed(5)}, '
+                '${coordinates.longitude.toStringAsFixed(5)}',
+            address: 'Coordinates',
+            point: coordinates,
+          ),
+        ];
+      });
+      return;
+    }
+
+    // Below three characters the geocoder returns near-random matches.
+    if (query.length < 3) return;
+
+    setState(() => _isSearching = true);
+    _searchDebounce = Timer(
+      const Duration(milliseconds: 500),
+      () => _runPlaceSearch(query),
+    );
+  }
+
+  Future<void> _runPlaceSearch(String query) async {
+    final cancelToken = CancelToken();
+    _searchCancelToken = cancelToken;
+
+    try {
+      final results = await _geocodingService.search(
+        query,
+        near: _isMapReady ? _mapController.camera.center : null,
+        cancelToken: cancelToken,
+      );
+      if (!mounted || cancelToken.isCancelled) return;
+      // A newer keystroke already replaced this search.
+      if (_searchQuery.trim() != query) return;
+      setState(() {
+        _placeResults = results;
+        _isSearching = false;
+      });
+    } on DioException catch (error) {
+      if (error.type == DioExceptionType.cancel || !mounted) return;
+      if (_searchQuery.trim() != query) return;
+      setState(() {
+        _searchFailed = true;
+        _isSearching = false;
+      });
+    } catch (_) {
+      if (!mounted || _searchQuery.trim() != query) return;
+      setState(() {
+        _searchFailed = true;
+        _isSearching = false;
+      });
+    }
+  }
+
+  void _onHouseholdResultTap(HouseholdItem item) {
+    _dismissSearch();
+    // _onMarkerTap selects and centres at the current zoom; a search
+    // result should also zoom in close enough to identify the house.
+    _onMarkerTap(item);
+    if (_isMapReady) {
+      _mapController.move(LatLng(item.latitude, item.longitude), 17);
+    }
+  }
+
+  void _onPlaceResultTap(PlaceResult place) {
+    _dismissSearch();
+    setState(() {
+      _selectedPlace = place;
+      // The place card and the household card share the same slot.
+      _selectedHouseholdId = null;
+    });
+
+    if (!_isMapReady) return;
+
+    final bounds = place.bounds;
+    if (bounds != null) {
+      _mapController.fitCamera(
+        CameraFit.bounds(
+          bounds: LatLngBounds(bounds.southWest, bounds.northEast),
+          padding: const EdgeInsets.all(60),
+        ),
+      );
+    } else {
+      _mapController.move(place.point, 16);
+    }
+  }
+
+  /// Hides the results list but keeps the query and any pinned place.
+  void _dismissSearch() {
+    _searchDebounce?.cancel();
+    _searchCancelToken?.cancel();
+    _searchCancelToken = null;
+    _searchFocusNode.unfocus();
+    setState(() {
+      _showSearchResults = false;
+      _isSearching = false;
+    });
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    _searchDebounce?.cancel();
+    _searchCancelToken?.cancel();
+    _searchCancelToken = null;
+    _searchFocusNode.unfocus();
+    setState(() {
+      _searchQuery = '';
+      _placeResults = const [];
+      _showSearchResults = false;
+      _isSearching = false;
+      _searchFailed = false;
+      _selectedPlace = null;
+    });
+  }
+
+  /// Parses "27.7172, 85.3240" (comma or whitespace separated) into a point,
+  /// or null if the text is not a coordinate pair.
+  static LatLng? _parseCoordinates(String raw) {
+    final parts = raw
+        .split(RegExp(r'[,\s]+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.length != 2) return null;
+
+    final lat = double.tryParse(parts[0]);
+    final lng = double.tryParse(parts[1]);
+    if (lat == null || lng == null) return null;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+
+    return LatLng(lat, lng);
   }
 
   LatLng get _initialCenter {
@@ -275,7 +481,10 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
             interactionOptions: const InteractionOptions(
               flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
             ),
-            onTap: (_, _) => setState(() => _selectedHouseholdId = null),
+            onTap: (_, _) {
+              setState(() => _selectedHouseholdId = null);
+              if (_showSearchResults) _dismissSearch();
+            },
             onMapReady: () {
               _isMapReady = true;
               if (!_hasFitBounds) _fitBounds();
@@ -312,6 +521,21 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
                           ),
                         ],
                       ),
+                    ),
+                  ),
+                if (_selectedPlace != null)
+                  Marker(
+                    point: _selectedPlace!.point,
+                    width: 48,
+                    height: 48,
+                    alignment: Alignment.topCenter,
+                    child: Icon(
+                      Icons.place_rounded,
+                      color: theme.colorScheme.tertiary,
+                      size: 44,
+                      shadows: const [
+                        Shadow(color: Colors.black38, blurRadius: 4),
+                      ],
                     ),
                   ),
                 ...locatedItems.map((item) {
@@ -360,9 +584,9 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
           ],
         ),
 
-        // Marker count badge
+        // Marker count badge — sits below the search bar.
         Positioned(
-          top: 12,
+          top: 68,
           left: 12,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -399,7 +623,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
 
         // Map controls
         Positioned(
-          top: 12,
+          top: 68,
           right: 12,
           child: Column(
             children: [
@@ -436,8 +660,415 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
               item: selectedItem,
               onClose: () => setState(() => _selectedHouseholdId = null),
             ),
+          )
+        else if (_selectedPlace != null)
+          Positioned(
+            bottom: 44,
+            left: 16,
+            right: 16,
+            child: _MapPlaceCard(
+              place: _selectedPlace!,
+              onClose: () => setState(() => _selectedPlace = null),
+            ),
           ),
+
+        // Search bar — last in the stack so its results panel draws over
+        // the badge, the controls and the map.
+        Positioned(
+          top: 12,
+          left: 12,
+          right: 12,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _MapSearchField(
+                controller: _searchController,
+                focusNode: _searchFocusNode,
+                isBusy: _isSearching,
+                onChanged: _onSearchChanged,
+                onClear: _clearSearch,
+                onSubmitted: (_) {
+                  // Enter picks the top suggestion — the common case is
+                  // typing a name and going straight there.
+                  final household = _householdMatches.firstOrNull;
+                  if (household != null) {
+                    _onHouseholdResultTap(household);
+                    return;
+                  }
+                  final place = _placeResults.firstOrNull;
+                  if (place != null) _onPlaceResultTap(place);
+                },
+              ),
+              if (_showSearchResults)
+                _MapSearchResults(
+                  households: _householdMatches,
+                  places: _placeResults,
+                  isBusy: _isSearching,
+                  hasFailed: _searchFailed,
+                  query: _searchQuery,
+                  onHouseholdTap: _onHouseholdResultTap,
+                  onPlaceTap: _onPlaceResultTap,
+                ),
+            ],
+          ),
+        ),
       ],
+    );
+  }
+}
+
+// ── Map search ────────────────────────────────────────────────────────────
+
+class _MapSearchField extends StatelessWidget {
+  const _MapSearchField({
+    required this.controller,
+    required this.focusNode,
+    required this.isBusy,
+    required this.onChanged,
+    required this.onClear,
+    required this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool isBusy;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+  final ValueChanged<String> onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(12),
+      elevation: 2,
+      child: TextField(
+        controller: controller,
+        focusNode: focusNode,
+        onChanged: onChanged,
+        onSubmitted: onSubmitted,
+        textInputAction: TextInputAction.search,
+        style: theme.textTheme.bodyMedium,
+        decoration: InputDecoration(
+          isDense: true,
+          hintText: 'Search household or place',
+          hintStyle: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+          ),
+          prefixIcon: Icon(
+            Icons.search_rounded,
+            size: 20,
+            color: theme.colorScheme.primary,
+          ),
+          prefixIconConstraints: const BoxConstraints(minWidth: 42),
+          suffixIcon: isBusy
+              ? const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              : ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: controller,
+                  builder: (context, value, _) {
+                    if (value.text.isEmpty) return const SizedBox.shrink();
+                    return IconButton(
+                      onPressed: onClear,
+                      tooltip: 'Clear search',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.5,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+          suffixIconConstraints: const BoxConstraints(minWidth: 42),
+          border: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapSearchResults extends StatelessWidget {
+  const _MapSearchResults({
+    required this.households,
+    required this.places,
+    required this.isBusy,
+    required this.hasFailed,
+    required this.query,
+    required this.onHouseholdTap,
+    required this.onPlaceTap,
+  });
+
+  final List<HouseholdItem> households;
+  final List<PlaceResult> places;
+  final bool isBusy;
+  final bool hasFailed;
+  final String query;
+  final ValueChanged<HouseholdItem> onHouseholdTap;
+  final ValueChanged<PlaceResult> onPlaceTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isEmpty = households.isEmpty && places.isEmpty;
+
+    // Nothing to show and nothing to say yet — keep the map clear rather
+    // than flashing an empty panel between keystrokes.
+    if (isEmpty && isBusy) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      // Never taller than half the map, so results can't swallow the view.
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Text(
+                hasFailed
+                    ? 'Could not search places. Check your connection.'
+                    : query.trim().length < 3
+                    ? 'Type at least 3 characters to search places'
+                    : 'No matches for "${query.trim()}"',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            )
+          : ListView(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              children: [
+                if (households.isNotEmpty) ...[
+                  _SectionLabel(label: 'Households'),
+                  ...households.map(
+                    (item) => _ResultTile(
+                      icon: Icons.home_rounded,
+                      iconColor: theme.colorScheme.primary,
+                      title: item.consumerName,
+                      subtitle:
+                          '${item.meterNumber} · ${item.tole}, '
+                          'Ward ${item.wardNumber}',
+                      onTap: () => onHouseholdTap(item),
+                    ),
+                  ),
+                ],
+                if (places.isNotEmpty) ...[
+                  _SectionLabel(label: 'Places'),
+                  ...places.map(
+                    (place) => _ResultTile(
+                      icon: Icons.place_rounded,
+                      iconColor: theme.colorScheme.tertiary,
+                      title: place.name,
+                      subtitle: place.address,
+                      onTap: () => onPlaceTap(place),
+                    ),
+                  ),
+                ] else if (hasFailed)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: Text(
+                      'Place search unavailable — check your connection.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Text(
+        label.toUpperCase(),
+        style: theme.textTheme.labelSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResultTile extends StatelessWidget {
+  const _ResultTile({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Icon(icon, size: 18, color: iconColor),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface.withValues(
+                          alpha: 0.6,
+                        ),
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Searched place card ───────────────────────────────────────────────────
+
+class _MapPlaceCard extends StatelessWidget {
+  const _MapPlaceCard({required this.place, required this.onClose});
+
+  final PlaceResult place;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.tertiary.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(Icons.place_rounded, color: theme.colorScheme.tertiary),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  place.name,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (place.address.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    place.address,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            onPressed: onClose,
+            tooltip: 'Close',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              Icons.close_rounded,
+              size: 18,
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
