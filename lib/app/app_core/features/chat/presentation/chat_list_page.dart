@@ -74,7 +74,12 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
                 message: error is Failure
                     ? error.message
                     : 'Chat is unavailable right now.',
-                onRetry: () => ref.invalidate(chatContactsProvider),
+                // Invalidating the combining Provider would not restart the
+                // underlying Firestore listeners; the streams have to go.
+                onRetry: () {
+                  ref.invalidate(chatDirectoryProvider);
+                  ref.invalidate(chatThreadsProvider);
+                },
               ),
               data: (entries) {
                 final visible = _filter(entries);
