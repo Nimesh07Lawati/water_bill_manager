@@ -148,9 +148,9 @@ class AdminHomeScreen extends ConsumerWidget {
                     DashboardQuickActions(
                       actions: [
                         DashboardQuickAction(
-                          icon: Icons.person_add_alt_1_outlined,
-                          label: 'Add\nStaff',
-                          onTap: () => context.push(AppRoutes.adminAddStaff),
+                          icon: Icons.chat_bubble_outline_rounded,
+                          label: 'Chat',
+                          onTap: () => context.push(AppRoutes.chat),
                         ),
                         DashboardQuickAction(
                           icon: Icons.arrow_circle_up_outlined,

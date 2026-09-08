@@ -63,6 +63,16 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
         centerTitle: false,
       ),
 
+      // The quick-action shortcut on the dashboard is Chat now, so this is
+      // the only way in to Add Staff once the list is non-empty — the empty
+      // state's button obviously can't cover that case. The list already
+      // reserves bottom padding for it.
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _navigateToAddStaff,
+        icon: const Icon(Icons.person_add_rounded),
+        label: const Text('Add Staff'),
+      ),
+
       body: staffListAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _ErrorState(

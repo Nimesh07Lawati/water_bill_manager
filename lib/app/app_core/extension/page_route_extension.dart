@@ -1,5 +1,7 @@
 export 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart'
     hide Consumer;
+export 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_list_page.dart';
+export 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_conversation_page.dart';
 export 'package:water_bill_manager/app/comitee/application_shell/main_shell_comitee.dart';
 export 'package:water_bill_manager/app/comitee/features/payment/presentation/add_water_payment_page.dart';
 

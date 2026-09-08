@@ -132,10 +132,9 @@ class EmployeeHomePage extends ConsumerWidget {
                     DashboardQuickActions(
                       actions: [
                         DashboardQuickAction(
-                          icon: Icons.qr_code_scanner_rounded,
-                          label: 'Scan\nQR',
-                          onTap: () =>
-                              context.push(AppRoutes.employeeQrscanner),
+                          icon: Icons.chat_bubble_outline_rounded,
+                          label: 'Chat',
+                          onTap: () => context.push(AppRoutes.chat),
                         ),
                         DashboardQuickAction(
                           icon: Icons.speed_outlined,
