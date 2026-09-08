@@ -1,8 +1,11 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
 import 'package:water_bill_manager/app/app_core/constants/theme/pdf_fonts.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_providers.dart';
+import 'package:water_bill_manager/firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,11 +14,10 @@ void main() async {
   // report_pdf.dart have a theme to render with.
   await PdfFonts.ensureLoaded();
 
-  // --- Firebase bootstrap, kept for reference / future Firebase restore.
-  // --- The app authenticates against the REST API now, so nothing here
-  // --- needs a Firebase app instance. Re-enable together with the
-  // --- providers in auth_provider.dart. ---
-  // await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  // Firebase backs the real-time chat only — sign-in still goes through the
+  // REST API. See ChatRepository.ensureSignedIn for how the two identities
+  // are bridged.
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   runApp(const ProviderScope(child: MyApp()));
 }
@@ -25,6 +27,10 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Publishes the signed-in user into the chat directory (and tears the
+    // Firebase session down on logout) for as long as the app is running.
+    listenChatPresence(ref);
+
     final locale = ref.watch(localeProvider);
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);

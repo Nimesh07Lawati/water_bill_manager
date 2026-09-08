@@ -1,14 +1,14 @@
 // lib/app/app_core/features/chat/presentation/chat_list_page.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/app_core/features/chat/data/chat_contact.dart';
-import 'package:water_bill_manager/app/app_core/features/chat/data/chat_message.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/data/chat_user.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_providers.dart';
-import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/presentation/providers/staff_list_provider.dart';
 
-/// The chat home — everyone the signed-in user can message, in a WhatsApp-style
-/// list. Shared by both shells: an admin sees the staff, an employee sees the
-/// staff plus the committee admin (see [chatContactsProvider]).
+/// The chat home — everyone the signed-in user can message, newest
+/// conversation first, updating live off Firestore.
+///
+/// Shared by both shells: an admin sees the staff, an employee sees the staff
+/// plus the admins (see [chatContactsProvider]).
 class ChatListPage extends ConsumerStatefulWidget {
   const ChatListPage({super.key});
 
@@ -17,46 +17,24 @@ class ChatListPage extends ConsumerStatefulWidget {
 }
 
 class _ChatListPageState extends ConsumerState<ChatListPage> {
-  final _scrollController = ScrollController();
   final _searchController = TextEditingController();
   String _query = '';
 
   @override
-  void initState() {
-    super.initState();
-    _scrollController.addListener(_onScroll);
-  }
-
-  @override
   void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
-  // The contacts come off the paginated staff list, so keep pulling pages as
-  // the list nears its end — same threshold as the staff screen.
-  void _onScroll() {
-    if (!_scrollController.hasClients) return;
-    final threshold = _scrollController.position.maxScrollExtent - 200;
-    if (_scrollController.position.pixels >= threshold) {
-      ref.read(staffListProvider.notifier).loadMore();
-    }
-  }
-
-  /// Filters what's already loaded rather than re-querying — FilterStaff does
-  /// support a Search param, but round-tripping on every keystroke would
-  /// fight the infinite scroll, and the synthetic admin row isn't on the
-  /// server to be searched at all.
-  List<ChatContact> _filter(List<ChatContact> contacts) {
-    if (_query.isEmpty) return contacts;
+  List<ChatListEntry> _filter(List<ChatListEntry> entries) {
+    if (_query.isEmpty) return entries;
     final q = _query.toLowerCase();
-    return contacts
+    return entries
         .where(
-          (c) =>
-              c.name.toLowerCase().contains(q) ||
-              c.subtitle.toLowerCase().contains(q),
+          (e) =>
+              e.user.name.toLowerCase().contains(q) ||
+              e.user.email.toLowerCase().contains(q) ||
+              e.lastMessage.toLowerCase().contains(q),
         )
         .toList();
   }
@@ -64,8 +42,8 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final contactsAsync = ref.watch(chatContactsProvider);
-    final store = ref.watch(chatStoreProvider);
+    final me = ref.watch(currentChatUserProvider);
+    final entriesAsync = ref.watch(chatContactsProvider);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
@@ -90,58 +68,35 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
             onChanged: (value) => setState(() => _query = value),
           ),
           Expanded(
-            child: contactsAsync.when(
+            child: entriesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, _) => _ChatErrorState(
                 message: error is Failure
                     ? error.message
-                    : 'Something went wrong',
-                onRetry: () => ref.read(staffListProvider.notifier).refresh(),
+                    : 'Chat is unavailable right now.',
+                onRetry: () => ref.invalidate(chatContactsProvider),
               ),
-              data: (contacts) {
-                final visible = _filter(contacts);
+              data: (entries) {
+                final visible = _filter(entries);
                 if (visible.isEmpty) {
                   return _ChatEmptyState(hasQuery: _query.isNotEmpty);
                 }
 
-                final hasMore =
-                    ref.watch(staffListProvider).value?.hasMore ?? false;
-
-                return RefreshIndicator(
-                  onRefresh: () =>
-                      ref.read(staffListProvider.notifier).refresh(),
-                  child: ListView.separated(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                    itemCount: visible.length + (hasMore ? 1 : 0),
-                    separatorBuilder: (_, _) => const SizedBox(height: 6),
-                    itemBuilder: (context, index) {
-                      if (index >= visible.length) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(
-                            child: SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                              ),
-                            ),
-                          ),
-                        );
-                      }
-
-                      final contact = visible[index];
-                      return _ChatContactTile(
-                        contact: contact,
-                        latest: latestMessage(store, contact.id),
-                        onTap: () => context.push(
-                          AppRoutes.chatConversation,
-                          extra: contact,
-                        ),
-                      );
-                    },
-                  ),
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                  itemCount: visible.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                  itemBuilder: (context, index) {
+                    final entry = visible[index];
+                    return _ChatContactTile(
+                      entry: entry,
+                      isUnread: me != null && entry.isUnreadFor(me.id),
+                      onTap: () => context.push(
+                        AppRoutes.chatConversation,
+                        extra: entry.user,
+                      ),
+                    );
+                  },
                 );
               },
             ),
@@ -170,7 +125,7 @@ class _SearchField extends StatelessWidget {
         onChanged: onChanged,
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
-          hintText: 'Search people',
+          hintText: 'Search people and messages',
           prefixIcon: const Icon(Icons.search_rounded, size: 20),
           isDense: true,
           filled: true,
@@ -202,19 +157,20 @@ class _SearchField extends StatelessWidget {
 
 class _ChatContactTile extends StatelessWidget {
   const _ChatContactTile({
-    required this.contact,
-    required this.latest,
+    required this.entry,
+    required this.isUnread,
     required this.onTap,
   });
 
-  final ChatContact contact;
-  final ChatMessage? latest;
+  final ChatListEntry entry;
+  final bool isUnread;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final message = latest;
+    final user = entry.user;
+    final lastAt = entry.lastMessageAt;
 
     return Material(
       color: Colors.transparent,
@@ -225,7 +181,7 @@ class _ChatContactTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           child: Row(
             children: [
-              ChatAvatar(contact: contact, size: 50),
+              ChatAvatar(user: user, size: 50),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -235,7 +191,7 @@ class _ChatContactTile extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            contact.name,
+                            user.name,
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -244,16 +200,23 @@ class _ChatContactTile extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 6),
-                        _RoleBadge(contact: contact),
+                        _RoleBadge(user: user),
                       ],
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      // No thread yet → fall back to the identifying detail,
-                      // so the row is never blank.
-                      message?.text ?? contact.subtitle,
+                      // No conversation yet → show who they are instead, so
+                      // the row is never blank.
+                      entry.lastMessage.isNotEmpty
+                          ? entry.lastMessage
+                          : user.email,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: isUnread
+                            ? theme.colorScheme.onSurface
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontWeight: isUnread
+                            ? FontWeight.w600
+                            : FontWeight.w400,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -261,13 +224,33 @@ class _ChatContactTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (message != null) ...[
+              if (lastAt != null) ...[
                 const SizedBox(width: 8),
-                Text(
-                  formatChatTime(message.sentAt),
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatChatTime(lastAt),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: isUnread
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurfaceVariant,
+                        fontWeight: isUnread
+                            ? FontWeight.w700
+                            : FontWeight.w400,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    if (isUnread)
+                      Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.primary,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ],
@@ -279,16 +262,14 @@ class _ChatContactTile extends StatelessWidget {
 }
 
 class _RoleBadge extends StatelessWidget {
-  const _RoleBadge({required this.contact});
+  const _RoleBadge({required this.user});
 
-  final ChatContact contact;
+  final ChatUser user;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = contact.isAdmin
-        ? theme.colorScheme.primary
-        : AppColors.success;
+    final color = user.isAdmin ? theme.colorScheme.primary : AppColors.success;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -297,7 +278,7 @@ class _RoleBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        contact.roleLabel,
+        user.roleLabel,
         style: theme.textTheme.labelSmall?.copyWith(
           fontWeight: FontWeight.w600,
           color: color,
@@ -312,9 +293,9 @@ class _RoleBadge extends StatelessWidget {
 /// The contact's photo, falling back to their initials. Shared with the
 /// conversation screen's app bar.
 class ChatAvatar extends StatelessWidget {
-  const ChatAvatar({super.key, required this.contact, this.size = 50});
+  const ChatAvatar({super.key, required this.user, this.size = 50});
 
-  final ChatContact contact;
+  final ChatUser user;
   final double size;
 
   @override
@@ -323,7 +304,7 @@ class ChatAvatar extends StatelessWidget {
 
     final fallback = Center(
       child: Text(
-        contact.initials,
+        user.initials,
         style: theme.textTheme.titleMedium?.copyWith(
           fontSize: size * 0.36,
           fontWeight: FontWeight.w700,
@@ -339,11 +320,11 @@ class ChatAvatar extends StatelessWidget {
         color: theme.colorScheme.primary.withValues(alpha: 0.1),
         shape: BoxShape.circle,
       ),
-      child: contact.imgUrl.isEmpty
+      child: user.photoUrl.isEmpty
           ? fallback
           : ClipOval(
               child: Image.network(
-                contact.imgUrl,
+                user.photoUrl,
                 width: size,
                 height: size,
                 fit: BoxFit.cover,
@@ -412,8 +393,10 @@ class _ChatEmptyState extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               hasQuery
-                  ? 'Try a different name or code'
-                  : 'Staff members will show up here once they are added',
+                  ? 'Try a different name or message'
+                  // The directory fills in as people sign in — see ChatUser.
+                  : 'People appear here after they sign in to the app at '
+                        'least once',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

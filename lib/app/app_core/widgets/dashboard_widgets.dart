@@ -532,6 +532,7 @@ class DashboardQuickAction {
     required this.icon,
     required this.label,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final IconData icon;
@@ -539,6 +540,10 @@ class DashboardQuickAction {
   /// Two short words split with a newline, e.g. 'Add\nStaff'.
   final String label;
   final VoidCallback onTap;
+
+  /// Unread counter drawn over the icon. Zero hides it — only the chat
+  /// action uses this today.
+  final int badgeCount;
 }
 
 /// Four-across row of outlined-icon action cards.
@@ -581,7 +586,7 @@ class _QuickActionCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(action.icon, size: 26, color: theme.colorScheme.primary),
+            _QuickActionIcon(action: action),
             const SizedBox(height: 10),
             Text(
               action.label,
@@ -597,6 +602,51 @@ class _QuickActionCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The action's icon, with an unread count riding on its top-right corner.
+class _QuickActionIcon extends StatelessWidget {
+  const _QuickActionIcon({required this.action});
+
+  final DashboardQuickAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final icon = Icon(action.icon, size: 26, color: theme.colorScheme.primary);
+
+    if (action.badgeCount <= 0) return icon;
+
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        icon,
+        Positioned(
+          top: -4,
+          right: -8,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            constraints: const BoxConstraints(minWidth: 17),
+            decoration: BoxDecoration(
+              color: AppColors.error,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: theme.colorScheme.surface, width: 1.5),
+            ),
+            child: Text(
+              action.badgeCount > 9 ? '9+' : '${action.badgeCount}',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontSize: 10,
+                height: 1.2,
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

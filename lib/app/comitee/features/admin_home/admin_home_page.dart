@@ -3,6 +3,7 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_providers.dart';
 import 'package:water_bill_manager/app/app_core/widgets/dashboard_widgets.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
@@ -19,6 +20,8 @@ class AdminHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
+
+    final unreadChats = ref.watch(unreadChatCountProvider);
 
     final authState = ref.watch(authNotifierProvider);
     final claims = switch (authState) {
@@ -150,6 +153,7 @@ class AdminHomeScreen extends ConsumerWidget {
                         DashboardQuickAction(
                           icon: Icons.chat_bubble_outline_rounded,
                           label: 'Chat',
+                          badgeCount: unreadChats,
                           onTap: () => context.push(AppRoutes.chat),
                         ),
                         DashboardQuickAction(

@@ -1,22 +1,24 @@
 // lib/app/app_core/features/chat/presentation/chat_conversation_page.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/app_core/features/chat/data/chat_contact.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_message.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/data/chat_repository.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/data/chat_thread.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/data/chat_user.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_list_page.dart'
     show ChatAvatar, formatChatTime;
 import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_providers.dart';
 
-/// A single thread with one contact.
+/// A live conversation with one person.
 ///
-/// Messages are held in [chatStoreProvider], which is memory-only until the
-/// backend grows a messaging endpoint — see the TODO there. The composer is
-/// live so the screen can be reviewed end to end, but nothing leaves the
-/// device, which is what the banner at the top of the thread says.
+/// Messages stream straight from Firestore, so both ends update without a
+/// refresh. Sends are optimistic — the Firestore SDK writes to its local
+/// cache first, which means a message appears immediately and syncs when the
+/// connection returns.
 class ChatConversationPage extends ConsumerStatefulWidget {
   const ChatConversationPage({super.key, required this.contact});
 
-  final ChatContact contact;
+  final ChatUser contact;
 
   @override
   ConsumerState<ChatConversationPage> createState() =>
@@ -26,6 +28,20 @@ class ChatConversationPage extends ConsumerStatefulWidget {
 class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
+  bool _sending = false;
+
+  String? get _threadId {
+    final me = ref.read(currentChatUserProvider);
+    if (me == null) return null;
+    return ChatThread.idFor(me.id, widget.contact.id);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    // Clears the unread dot the moment the thread is opened.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _markRead());
+  }
 
   @override
   void dispose() {
@@ -34,14 +50,46 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
     super.dispose();
   }
 
-  void _send() {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
+  void _markRead() {
+    final me = ref.read(currentChatUserProvider);
+    final threadId = _threadId;
+    if (me == null || threadId == null) return;
+    ref
+        .read(chatRepositoryProvider)
+        .markRead(threadId: threadId, myUserId: me.id);
+  }
 
-    ref.read(chatStoreProvider.notifier).send(widget.contact.id, text);
+  Future<void> _send() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) return;
+
+    final me = ref.read(currentChatUserProvider);
+    if (me == null) return;
+
+    setState(() => _sending = true);
+    // Cleared up front so the field feels instant; restored below if the
+    // write is rejected, so the user never silently loses what they typed.
     _controller.clear();
 
-    // The list is built after this frame, so jump once it has the new extent.
+    final result = await ref
+        .read(chatRepositoryProvider)
+        .sendMessage(from: me, to: widget.contact, text: text);
+
+    if (!mounted) return;
+    setState(() => _sending = false);
+
+    result.fold((failure) {
+      _controller.text = text;
+      SnackbarService.showTop(
+        context,
+        failure.message,
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    }, (_) => _scrollToBottom());
+  }
+
+  void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
       _scrollController.animateTo(
@@ -56,7 +104,26 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final contact = widget.contact;
-    final messages = ref.watch(chatStoreProvider)[contact.id] ?? const [];
+    final me = ref.watch(currentChatUserProvider);
+
+    // Signed out from under the screen — an expired token, or the 401
+    // interceptor calling reset(). Bailing here keeps every path below free
+    // of null handling, and stops an empty thread id reaching Firestore,
+    // which rejects empty document paths outright.
+    if (me == null) {
+      return const Scaffold(
+        body: Center(child: Text('Your session has ended.')),
+      );
+    }
+
+    final threadId = ChatThread.idFor(me.id, widget.contact.id);
+    final messagesAsync = ref.watch(chatMessagesProvider(threadId));
+
+    // A message arriving while the thread is open is already read.
+    ref.listen(chatMessagesProvider(threadId), (_, _) {
+      _markRead();
+      _scrollToBottom();
+    });
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
@@ -68,7 +135,7 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
         titleSpacing: 0,
         title: Row(
           children: [
-            ChatAvatar(contact: contact, size: 38),
+            ChatAvatar(user: contact, size: 38),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -84,9 +151,9 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    contact.subtitle.isEmpty
+                    contact.email.isEmpty
                         ? contact.roleLabel
-                        : '${contact.roleLabel} · ${contact.subtitle}',
+                        : '${contact.roleLabel} · ${contact.email}',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
@@ -102,52 +169,43 @@ class _ChatConversationPageState extends ConsumerState<ChatConversationPage> {
       body: SafeArea(
         child: Column(
           children: [
-            const _LocalOnlyNotice(),
             Expanded(
-              child: messages.isEmpty
-                  ? _EmptyThread(contact: contact)
-                  : ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                      itemCount: messages.length,
-                      itemBuilder: (context, index) =>
-                          _MessageBubble(message: messages[index]),
+              child: messagesAsync.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, _) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      error is Failure
+                          ? error.message
+                          : 'Could not load this conversation.',
+                      textAlign: TextAlign.center,
                     ),
-            ),
-            _Composer(controller: _controller, onSend: _send),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Banner ───────────────────────────────────────────────────────────────────
-
-class _LocalOnlyNotice extends StatelessWidget {
-  const _LocalOnlyNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      color: AppColors.warning.withValues(alpha: 0.12),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline_rounded, size: 16, color: AppColors.warning),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Messages stay on this device — chat delivery is not connected '
-              'to the server yet.',
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                data: (messages) {
+                  if (messages.isEmpty) {
+                    return _EmptyThread(contact: contact);
+                  }
+                  return ListView.builder(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) => _MessageBubble(
+                      message: messages[index],
+                      isMine: messages[index].isMine(me.id),
+                    ),
+                  );
+                },
               ),
             ),
-          ),
-        ],
+            _Composer(
+              controller: _controller,
+              sending: _sending,
+              onSend: _send,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -156,14 +214,14 @@ class _LocalOnlyNotice extends StatelessWidget {
 // ── Bubble ───────────────────────────────────────────────────────────────────
 
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message});
+  const _MessageBubble({required this.message, required this.isMine});
 
   final ChatMessage message;
+  final bool isMine;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isMine = message.isMine;
 
     final bubbleColor = isMine
         ? theme.colorScheme.primary
@@ -202,12 +260,27 @@ class _MessageBubble extends StatelessWidget {
               style: theme.textTheme.bodyMedium?.copyWith(color: textColor),
             ),
             const SizedBox(height: 2),
-            Text(
-              formatChatTime(message.sentAt),
-              style: theme.textTheme.labelSmall?.copyWith(
-                fontSize: 10,
-                color: textColor.withValues(alpha: 0.7),
-              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  formatChatTime(message.sentAt),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    fontSize: 10,
+                    color: textColor.withValues(alpha: 0.7),
+                  ),
+                ),
+                // Still queued in the local cache — offline, or the server
+                // hasn't acknowledged the write yet.
+                if (isMine && message.isPending) ...[
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 11,
+                    color: textColor.withValues(alpha: 0.7),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
@@ -221,7 +294,7 @@ class _MessageBubble extends StatelessWidget {
 class _EmptyThread extends StatelessWidget {
   const _EmptyThread({required this.contact});
 
-  final ChatContact contact;
+  final ChatUser contact;
 
   @override
   Widget build(BuildContext context) {
@@ -232,7 +305,7 @@ class _EmptyThread extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ChatAvatar(contact: contact, size: 72),
+            ChatAvatar(user: contact, size: 72),
             const SizedBox(height: 14),
             Text(
               contact.name,
@@ -258,9 +331,14 @@ class _EmptyThread extends StatelessWidget {
 // ── Composer ─────────────────────────────────────────────────────────────────
 
 class _Composer extends StatelessWidget {
-  const _Composer({required this.controller, required this.onSend});
+  const _Composer({
+    required this.controller,
+    required this.sending,
+    required this.onSend,
+  });
 
   final TextEditingController controller;
+  final bool sending;
   final VoidCallback onSend;
 
   @override
@@ -285,11 +363,13 @@ class _Composer extends StatelessWidget {
               controller: controller,
               minLines: 1,
               maxLines: 4,
+              maxLength: ChatRepository.maxMessageLength,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => onSend(),
               decoration: InputDecoration(
                 hintText: 'Type a message',
+                counterText: '',
                 isDense: true,
                 filled: true,
                 fillColor: theme.colorScheme.surfaceContainerLow,
@@ -322,14 +402,23 @@ class _Composer extends StatelessWidget {
             shape: const CircleBorder(),
             child: InkWell(
               customBorder: const CircleBorder(),
-              onTap: onSend,
+              onTap: sending ? null : onSend,
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: Icon(
-                  Icons.send_rounded,
-                  size: 20,
-                  color: theme.colorScheme.onPrimary,
-                ),
+                child: sending
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.colorScheme.onPrimary,
+                        ),
+                      )
+                    : Icon(
+                        Icons.send_rounded,
+                        size: 20,
+                        color: theme.colorScheme.onPrimary,
+                      ),
               ),
             ),
           ),
