@@ -3,12 +3,19 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/data/chat_list_entry.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_message.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_repository.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_thread.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_user.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_roster_provider.dart';
+
+// ChatListEntry moved to data/ so the roster merge can build one without a
+// presentation-layer import cycle. Re-exported so `chat_providers.dart` stays
+// the single import the chat screens need.
+export 'package:water_bill_manager/app/app_core/features/chat/data/chat_list_entry.dart';
 
 final firebaseAuthProvider = Provider<FirebaseAuth>(
   (ref) => FirebaseAuth.instance,
@@ -33,20 +40,6 @@ final currentChatUserProvider = Provider<ChatUser?>((ref) {
     _ => null,
   };
 });
-
-/// One row of the chat list: a person, plus the thread with them if one has
-/// been started. [thread] is null until the first message is sent either way.
-class ChatListEntry {
-  const ChatListEntry({required this.user, this.thread});
-
-  final ChatUser user;
-  final ChatThread? thread;
-
-  bool isUnreadFor(String myUserId) => thread?.isUnreadFor(myUserId) ?? false;
-
-  DateTime? get lastMessageAt => thread?.lastMessageAt;
-  String get lastMessage => thread?.lastMessage ?? '';
-}
 
 /// The people directory for this user's institution, live.
 ///
@@ -85,11 +78,13 @@ final chatThreadsProvider = StreamProvider<Map<String, ChatThread>>((
   yield* repo.watchThreads(me.id);
 });
 
-/// The chat list: everyone this user can message, newest conversation first.
+/// The chat list: every colleague this user can see, newest conversation
+/// first — including people with no chat history, and people who are on the
+/// staff roster but have never signed in (shown, but not messageable).
 ///
 /// Who shows up follows the role: an admin sees the staff, and an employee
-/// sees the staff plus the admins. (Dropping the admin-side role filter is
-/// all it takes to let admins message each other.)
+/// sees the staff plus the admins. The role filter, the roster merge and the
+/// ordering all live in [mergeChatRoster].
 final chatContactsProvider = Provider<AsyncValue<List<ChatListEntry>>>((ref) {
   final me = ref.watch(currentChatUserProvider);
   if (me == null) return const AsyncValue.data([]);
@@ -100,32 +95,19 @@ final chatContactsProvider = Provider<AsyncValue<List<ChatListEntry>>>((ref) {
   // query must not hide the people — fall back to "no conversations yet".
   final threads = ref.watch(chatThreadsProvider).value ?? const {};
 
-  return directory.whenData((users) {
-    final visible = me.isAdmin
-        ? users.where((u) => !u.isAdmin).toList()
-        : users;
+  // The roster only ever *adds* never-signed-in colleagues, so a slow or
+  // failed staff call must not hide the people who can already be messaged.
+  // Losing it degrades this list to what it was before: directory only.
+  final roster = ref.watch(chatStaffRosterProvider).value ?? const [];
 
-    final entries = [
-      for (final user in visible)
-        ChatListEntry(
-          user: user,
-          thread: threads[ChatThread.idFor(me.id, user.id)],
-        ),
-    ];
-
-    // Active conversations float to the top, most recent first; everyone else
-    // keeps the alphabetical order the directory stream set.
-    entries.sort((a, b) {
-      final aAt = a.lastMessageAt;
-      final bAt = b.lastMessageAt;
-      if (aAt == null && bAt == null) return 0;
-      if (aAt == null) return 1;
-      if (bAt == null) return -1;
-      return bAt.compareTo(aAt);
-    });
-
-    return entries;
-  });
+  return directory.whenData(
+    (users) => mergeChatRoster(
+      me: me,
+      directory: users,
+      roster: roster,
+      threads: threads,
+    ),
+  );
 });
 
 /// Live messages for one conversation, oldest first.

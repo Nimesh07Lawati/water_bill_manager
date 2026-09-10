@@ -23,7 +23,9 @@ const String kDefaultInstitution = 'default';
 /// would never match the ones the other side computed.
 ///
 /// Consequence worth knowing: someone who has never signed in has no entry
-/// and so can't be messaged. There'd be no way to address them anyway.
+/// and so can't be messaged. The chat list still *shows* them, by folding the
+/// staff roster in alongside this directory — see `mergeChatRoster` — but
+/// those rows are display-only for exactly the id reason above.
 class ChatUser {
   const ChatUser({
     required this.id,
