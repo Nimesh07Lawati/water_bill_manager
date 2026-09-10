@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 
@@ -38,6 +37,21 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
         _scrollController.position.maxScrollExtent - 200) {
       ref.read(householdListProvider.notifier).loadMore();
     }
+  }
+
+  /// Opens the map focused on this consumer's house. Coordinates are
+  /// optional on a household record, so say why nothing happened rather
+  /// than pushing a map with no pin to show.
+  void _showOnMap(HouseholdItem item) {
+    if (!item.hasLocation) {
+      SnackbarService.showTop(
+        context,
+        'No location saved for ${item.consumerName}.',
+        icon: Icons.location_off_rounded,
+      );
+      return;
+    }
+    context.push(AppRoutes.employeeHouseholdLocation, extra: item);
   }
 
   @override
@@ -123,6 +137,7 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                             //   extra: item,
                             // );
                           },
+                          onShowOnMap: () => _showOnMap(item),
                         );
                       },
                     ),
@@ -142,10 +157,15 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
 // title row, divider, then a clean label/value table below.
 
 class _ConsumerCard extends StatelessWidget {
-  const _ConsumerCard({required this.item, required this.onTap});
+  const _ConsumerCard({
+    required this.item,
+    required this.onTap,
+    required this.onShowOnMap,
+  });
 
   final HouseholdItem item;
   final VoidCallback onTap;
+  final VoidCallback onShowOnMap;
 
   @override
   Widget build(BuildContext context) {
@@ -211,6 +231,8 @@ class _ConsumerCard extends StatelessWidget {
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
+                _MapButton(hasLocation: item.hasLocation, onTap: onShowOnMap),
               ],
             ),
             const SizedBox(height: 12),
@@ -280,6 +302,51 @@ class _ConsumerCard extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+// ── Card map button ───────────────────────────────────────────────────────────
+
+/// Top-right corner of a consumer card: jump to this house on the map.
+///
+/// Still shown, struck through, for a consumer with no coordinates — the
+/// button's presence is what tells a reader the feature exists, and tapping
+/// it explains the gap instead of leaving the corner mysteriously empty on
+/// some cards.
+class _MapButton extends StatelessWidget {
+  const _MapButton({required this.hasLocation, required this.onTap});
+
+  final bool hasLocation;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = hasLocation
+        ? theme.colorScheme.primary
+        : theme.colorScheme.onSurfaceVariant;
+
+    return Tooltip(
+      message: hasLocation ? 'Show on map' : 'No location saved',
+      child: Material(
+        color: color.withValues(alpha: 0.1),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Icon(
+              hasLocation
+                  ? Icons.location_on_rounded
+                  : Icons.location_off_rounded,
+              size: 18,
+              color: color,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

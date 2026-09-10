@@ -15,9 +15,22 @@ import 'package:water_bill_manager/app/employee/core/widgets/permission_denied_v
 /// has no built-in "my location" layer) and a marker per household, plus a
 /// search box for jumping to a household or any place on the map.
 class HouseholdMapView extends StatefulWidget {
-  const HouseholdMapView({super.key, required this.items});
+  const HouseholdMapView({
+    super.key,
+    required this.items,
+    this.focusedHouseholdId,
+  });
 
   final List<HouseholdItem> items;
+
+  /// Opens on this household — selected, with its card up and the camera
+  /// zoomed to it — instead of framing the whole list. Used when arriving
+  /// from a consumer row, where the point of the map is that one house.
+  ///
+  /// The rest of [items] is still drawn, so the neighbourhood stays visible
+  /// and 'Fit all households' still does something useful. Ignored when the
+  /// id is not in [items] or that household has no coordinates.
+  final String? focusedHouseholdId;
 
   @override
   State<HouseholdMapView> createState() => _HouseholdMapViewState();
@@ -60,9 +73,9 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
   /// is exactly the race that used to throw.
   bool _isMapReady = false;
 
-  /// Whether the camera has already been framed to the markers, so a later
-  /// location fix doesn't yank the map out from under the user.
-  bool _hasFitBounds = false;
+  /// Whether the opening camera has been applied, so a later location fix
+  /// doesn't yank the map out from under the user.
+  bool _hasFramedCamera = false;
 
   bool _isLocating = false;
 
@@ -70,6 +83,9 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Select it up front so the household card is already showing when the
+    // map appears, rather than popping in a frame later.
+    _selectedHouseholdId = widget.focusedHouseholdId;
     _requestPermission();
   }
 
@@ -100,13 +116,15 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     // comparison would re-frame the camera constantly, fighting the user's
     // panning.
     if (!_sameLocations(oldWidget.items, widget.items)) {
-      _hasFitBounds = false;
+      _hasFramedCamera = false;
       // Drop a selection whose household is no longer in the list.
       if (_selectedHouseholdId != null &&
           !widget.items.any((i) => i.id == _selectedHouseholdId)) {
         _selectedHouseholdId = null;
       }
-      WidgetsBinding.instance.addPostFrameCallback((_) => _fitBounds());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _applyOpeningCamera(),
+      );
     }
   }
 
@@ -165,7 +183,9 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     if (recenter) {
       _recenterOnMe();
     } else {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _fitBounds());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _applyOpeningCamera(),
+      );
     }
   }
 
@@ -362,7 +382,35 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     return LatLng(lat, lng);
   }
 
+  /// The household [HouseholdMapView.focusedHouseholdId] points at, or null
+  /// when there is no focus, the id is stale, or it has no coordinates to
+  /// move the camera to.
+  HouseholdItem? get _focusedItem {
+    final id = widget.focusedHouseholdId;
+    if (id == null) return null;
+    return widget.items.where((i) => i.id == id && i.hasLocation).firstOrNull;
+  }
+
+  /// The camera the map opens with: a focused household wins over framing
+  /// everything, so arriving from a consumer row lands on that house.
+  void _applyOpeningCamera() {
+    final focused = _focusedItem;
+    if (focused == null) {
+      _fitBounds();
+      return;
+    }
+
+    if (!_isMapReady || !mounted) return;
+    _mapController.move(LatLng(focused.latitude, focused.longitude), 17);
+    _hasFramedCamera = true;
+  }
+
   LatLng get _initialCenter {
+    // Start on the focused household so the very first frame is already in
+    // the right place, instead of drifting there once the map is ready.
+    final focused = _focusedItem;
+    if (focused != null) return LatLng(focused.latitude, focused.longitude);
+
     final located = widget.items.where((i) => i.hasLocation).toList();
     if (located.isNotEmpty) {
       final avgLat =
@@ -394,7 +442,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     // degenerate box zooms to the maximum, so centre on it instead.
     if (points.length == 1) {
       _mapController.move(points.first, 16);
-      _hasFitBounds = true;
+      _hasFramedCamera = true;
       return;
     }
 
@@ -404,7 +452,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
         padding: const EdgeInsets.all(60),
       ),
     );
-    _hasFitBounds = true;
+    _hasFramedCamera = true;
   }
 
   @override
@@ -469,7 +517,9 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
           mapController: _mapController,
           options: MapOptions(
             initialCenter: _initialCenter,
-            initialZoom: 13,
+            // Opening on one household is a "look at this house" view; the
+            // whole-list view wants to be pulled back far enough to frame it.
+            initialZoom: _focusedItem != null ? 17 : 13,
             // OSM has no tiles past z19 — without a cap, zooming further
             // just renders empty grey.
             maxZoom: 19,
@@ -487,7 +537,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
             },
             onMapReady: () {
               _isMapReady = true;
-              if (!_hasFitBounds) _fitBounds();
+              if (!_hasFramedCamera) _applyOpeningCamera();
             },
           ),
           children: [

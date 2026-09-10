@@ -23,6 +23,7 @@ abstract class AppRoutes {
   static const employeeAddMeterReading = '/employee/addMeterReading';
   static const employeeAddHousehold = '/employee/addHousehold';
   static const employeeViewHousehold = '/employee/viewHousehold';
+  static const employeeHouseholdLocation = '/employee/householdLocation';
   static const employeeMeterReadingList = '/employee/consumerMeterReadingList';
   static const employeeAddWaterPayment = '/employee/add-water-payment';
   static const employeeWaterReceipt = '/employee/view-water-receipt';

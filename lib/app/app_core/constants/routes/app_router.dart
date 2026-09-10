@@ -8,6 +8,8 @@ import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_i
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_page.dart';
 import 'package:water_bill_manager/app/employee/features/billing/employe_billing_page.dart';
 import 'package:water_bill_manager/app/employee/features/home/presentation/employee_activity_list_page.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/household/household_location_page.dart';
 import 'package:water_bill_manager/app/employee/features/payment/employee_payment_page.dart';
 
 /// Provider that builds the GoRouter instance. Referenced from
@@ -148,6 +150,14 @@ class AppRouter {
           path: AppRoutes.employeeViewHousehold,
           parentNavigatorKey: _rootNavigatorKey,
           builder: (_, _) => const ViewHouseholdsPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.employeeHouseholdLocation,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (context, state) {
+            final household = state.extra as HouseholdItem;
+            return HouseholdLocationPage(household: household);
+          },
         ),
         GoRoute(
           path: AppRoutes.employeeAddMeterReading,
