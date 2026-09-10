@@ -3,12 +3,16 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_user.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_providers.dart';
+import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_roster_provider.dart';
 
-/// The chat home — everyone the signed-in user can message, newest
-/// conversation first, updating live off Firestore.
+/// The chat home — every colleague, newest conversation first, updating live
+/// off Firestore.
 ///
 /// Shared by both shells: an admin sees the staff, an employee sees the staff
-/// plus the admins (see [chatContactsProvider]).
+/// plus the admins (see [chatContactsProvider]). People appear whether or not
+/// there is any chat history with them; someone who is on the staff roster
+/// but has never signed in appears muted and cannot be opened, because there
+/// is no addressable chat id for them yet.
 class ChatListPage extends ConsumerStatefulWidget {
   const ChatListPage({super.key});
 
@@ -37,6 +41,23 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
               e.lastMessage.toLowerCase().contains(q),
         )
         .toList();
+  }
+
+  /// Opens the conversation, unless this person has never signed in — their
+  /// id is a staff-record id, not a chat id, so a thread addressed with it
+  /// would be one the other side never looks at. Say so instead of opening a
+  /// conversation whose messages would go nowhere.
+  void _openConversation(ChatListEntry entry) {
+    if (entry.isPending) {
+      SnackbarService.showTop(
+        context,
+        '${entry.user.name} has not signed in to the app yet, so there is '
+        'no conversation to open.',
+        icon: Icons.schedule_rounded,
+      );
+      return;
+    }
+    context.push(AppRoutes.chatConversation, extra: entry.user);
   }
 
   @override
@@ -74,7 +95,13 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
                 message: error is Failure
                     ? error.message
                     : 'Chat is unavailable right now.',
-                onRetry: () => ref.invalidate(chatContactsProvider),
+                // Invalidating the combining Provider would not restart the
+                // underlying Firestore listeners; the streams have to go.
+                onRetry: () {
+                  ref.invalidate(chatDirectoryProvider);
+                  ref.invalidate(chatThreadsProvider);
+                  ref.invalidate(chatStaffRosterProvider);
+                },
               ),
               data: (entries) {
                 final visible = _filter(entries);
@@ -82,21 +109,25 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
                   return _ChatEmptyState(hasQuery: _query.isNotEmpty);
                 }
 
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                  itemCount: visible.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 6),
-                  itemBuilder: (context, index) {
-                    final entry = visible[index];
-                    return _ChatContactTile(
-                      entry: entry,
-                      isUnread: me != null && entry.isUnreadFor(me.id),
-                      onTap: () => context.push(
-                        AppRoutes.chatConversation,
-                        extra: entry.user,
-                      ),
-                    );
-                  },
+                // The directory and threads are live streams, but the staff
+                // roster is a one-shot REST call — so a colleague added while
+                // the app is open needs this to show up.
+                return RefreshIndicator(
+                  onRefresh: () async =>
+                      ref.invalidate(chatStaffRosterProvider),
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                    itemCount: visible.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final entry = visible[index];
+                      return _ChatContactTile(
+                        entry: entry,
+                        isUnread: me != null && entry.isUnreadFor(me.id),
+                        onTap: () => _openConversation(entry),
+                      );
+                    },
+                  ),
                 );
               },
             ),
@@ -171,6 +202,7 @@ class _ChatContactTile extends StatelessWidget {
     final theme = Theme.of(context);
     final user = entry.user;
     final lastAt = entry.lastMessageAt;
+    final isPending = entry.isPending;
 
     return Material(
       color: Colors.transparent,
@@ -181,7 +213,12 @@ class _ChatContactTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           child: Row(
             children: [
-              ChatAvatar(user: user, size: 50),
+              // Muted rather than hidden: the roster should read as the whole
+              // team, with the not-yet-joined clearly a step behind.
+              Opacity(
+                opacity: isPending ? 0.5 : 1,
+                child: ChatAvatar(user: user, size: 50),
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -194,6 +231,9 @@ class _ChatContactTile extends StatelessWidget {
                             user.name,
                             style: theme.textTheme.titleSmall?.copyWith(
                               fontWeight: FontWeight.w700,
+                              color: isPending
+                                  ? theme.colorScheme.onSurfaceVariant
+                                  : null,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -204,23 +244,26 @@ class _ChatContactTile extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      // No conversation yet → show who they are instead, so
-                      // the row is never blank.
-                      entry.lastMessage.isNotEmpty
-                          ? entry.lastMessage
-                          : user.email,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: isUnread
-                            ? theme.colorScheme.onSurface
-                            : theme.colorScheme.onSurfaceVariant,
-                        fontWeight: isUnread
-                            ? FontWeight.w600
-                            : FontWeight.w400,
+                    if (isPending)
+                      const _PendingSubtitle()
+                    else
+                      Text(
+                        // No conversation yet → show who they are instead, so
+                        // the row is never blank.
+                        entry.lastMessage.isNotEmpty
+                            ? entry.lastMessage
+                            : user.email,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: isUnread
+                              ? theme.colorScheme.onSurface
+                              : theme.colorScheme.onSurfaceVariant,
+                          fontWeight: isUnread
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
                   ],
                 ),
               ),
@@ -257,6 +300,36 @@ class _ChatContactTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Why a roster row cannot be opened yet. Kept short enough for one line at
+/// the row's width.
+class _PendingSubtitle extends StatelessWidget {
+  const _PendingSubtitle();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+
+    return Row(
+      children: [
+        Icon(Icons.schedule_rounded, size: 13, color: color),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text(
+            "Hasn't signed in yet",
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: color,
+              fontStyle: FontStyle.italic,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -394,9 +467,10 @@ class _ChatEmptyState extends StatelessWidget {
             Text(
               hasQuery
                   ? 'Try a different name or message'
-                  // The directory fills in as people sign in — see ChatUser.
-                  : 'People appear here after they sign in to the app at '
-                        'least once',
+                  // Both sources are empty at this point: nobody has signed
+                  // in, and the staff roster came back empty or unavailable.
+                  : 'Employees added by the committee appear here '
+                        'automatically',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
