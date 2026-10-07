@@ -1,7 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/providers/notification_services.dart';
 import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
 import 'package:water_bill_manager/app/app_core/constants/theme/pdf_fonts.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/presentation/chat_providers.dart';
@@ -19,7 +19,22 @@ void main() async {
   // are bridged.
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  runApp(const ProviderScope(child: MyApp()));
+  // Must be registered before runApp.
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
+  final container = ProviderContainer();
+
+  // Send a "route" key in the FCM data payload, e.g. "/bills".
+  NotificationService.instance.onNotificationTap = (data) {
+    final route = data['route'] as String?;
+    if (route == null || route.isEmpty) return;
+    container.read(appRouterProvider).go(route);
+  };
+
+  await NotificationService.instance.init();
+  debugPrint('FCM TOKEN: ${await NotificationService.instance.getToken()}');
+
+  runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
 }
 
 class MyApp extends ConsumerWidget {
