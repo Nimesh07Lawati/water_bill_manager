@@ -1,3 +1,6 @@
+import 'package:latlong2/latlong.dart';
+import 'package:water_bill_manager/app/app_core/utility/geo_coordinates.dart';
+
 /// Top-level API response wrapper for the household/consumer list endpoint.
 class HouseholdListResponse {
   HouseholdListResponse({
@@ -147,8 +150,17 @@ class HouseholdItem {
   final double longitude;
   final String qrCode; // relative path, e.g. "/khaneypani/<uuid>.png"
 
-  /// Whether this item has valid geo-coordinates for map display.
-  bool get hasLocation => latitude != 0.0 && longitude != 0.0;
+  /// Where the house is, or null when the record carries no usable
+  /// coordinates.
+  ///
+  /// Goes through [toLatLng] rather than building a [LatLng] directly: the
+  /// raw longitude is not trustworthy. A household saved from the map picker
+  /// can carry an unwrapped value like 378.0521, which latlong2 happily
+  /// stores and `LatLngBounds` then throws on.
+  LatLng? get location => toLatLng(latitude, longitude);
+
+  /// Whether this item has usable geo-coordinates for map display.
+  bool get hasLocation => location != null;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': id,

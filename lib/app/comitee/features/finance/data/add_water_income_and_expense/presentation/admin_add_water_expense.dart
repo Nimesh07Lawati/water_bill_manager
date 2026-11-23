@@ -22,7 +22,7 @@ class _AdminAddWaterExpensePageState
   final _vendorCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
-  DateTime _expensesDate = DateTime.now();
+  NepaliDateTime _expensesDate = NepaliDateTime.now();
   PaymentMethod _method = PaymentMethod.cash;
   WaterExpenseCategoryModel? _selectedCategory;
 
@@ -56,12 +56,19 @@ class _AdminAddWaterExpensePageState
         _amountError == null;
   }
 
+  /// The committee keeps its books in BS, so this is the Nepali calendar
+  /// even though the API stores AD — [_submit] converts on the way out.
+  ///
+  /// The picker takes the app's locale, so its month names and digits follow
+  /// the language pill rather than staying English.
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showNepaliDatePicker(
       context: context,
       initialDate: _expensesDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      firstDate: NepaliDateTime(2070, 1, 1),
+      lastDate: NepaliDateTime.now(),
+      initialDatePickerMode: DatePickerMode.day,
+      locale: ref.read(localeProvider),
     );
     if (picked != null) setState(() => _expensesDate = picked);
   }
@@ -71,7 +78,9 @@ class _AdminAddWaterExpensePageState
     setState(() => _isLoading = true);
 
     final request = AddWaterExpenseRequest(
-      expensesDate: _expensesDate,
+      // The endpoint stores Gregorian — the BS value the user picked is
+      // converted here, at the one point it leaves the screen.
+      expensesDate: _expensesDate.toDateTime(),
       expenseCategoryId: _selectedCategory!.id,
       expenseCategoryName: _selectedCategory!.name,
       amount: double.parse(_amountCtrl.text.trim()),
@@ -217,7 +226,9 @@ class _AdminAddWaterExpensePageState
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      '${_expensesDate.day}/${_expensesDate.month}/${_expensesDate.year}',
+                      '${_expensesDate.year}-'
+                      '${_expensesDate.month.toString().padLeft(2, '0')}-'
+                      '${_expensesDate.day.toString().padLeft(2, '0')}',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ],

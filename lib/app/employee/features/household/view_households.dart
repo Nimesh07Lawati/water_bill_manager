@@ -232,7 +232,8 @@ class _HouseholdTile extends StatelessWidget {
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        '${item.tole} (${item.latitude.toStringAsFixed(4)}, ${item.longitude.toStringAsFixed(4)})',
+                        '${item.tole} (${item.location!.latitude.toStringAsFixed(4)}, '
+                        '${item.location!.longitude.toStringAsFixed(4)})',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: theme.colorScheme.primary.withValues(
                             alpha: 0.7,

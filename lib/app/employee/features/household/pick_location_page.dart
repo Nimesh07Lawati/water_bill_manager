@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/app_core/utility/geo_coordinates.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
@@ -56,7 +57,17 @@ class _PickLocationPageState extends State<PickLocationPage> {
               initialCenter: widget.initialLocation ?? _defaultCenter,
               initialZoom: 14,
               onTap: (tapPosition, latLng) {
-                setState(() => _picked = latLng);
+                // flutter_map reports an *unwrapped* longitude once the user
+                // pans past the antimeridian — tap after a lap east and it
+                // hands back 378.05 rather than 18.05. Saved verbatim, that
+                // value later crashes the map view's LatLngBounds, so fold it
+                // back here, at the point it enters the record.
+                setState(
+                  () => _picked = LatLng(
+                    latLng.latitude,
+                    normalizeLongitude(latLng.longitude),
+                  ),
+                );
               },
             ),
             children: [
