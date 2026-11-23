@@ -6,9 +6,13 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
+import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
+import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_repo.dart';
+import 'package:water_bill_manager/app/comitee/features/bill/presentation/bill_receipt.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/water_billing_notifier.dart';
 
 import '../../../../app_core/constants/enums/bill_status.dart';
@@ -57,7 +61,8 @@ class WaterBillingPage extends ConsumerWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, index) => _BillTile(
                     bill: page.items[index],
-                    onPrint: () => _handlePrint(context, page.items[index]),
+                    onPrint: (rate) =>
+                        _handlePrint(context, ref, page.items[index], rate),
                   ),
                 ),
         ),
@@ -70,7 +75,96 @@ class WaterBillingPage extends ConsumerWidget {
     return 'Something went wrong. Please try again.';
   }
 
+  /// Asks where the bill should go, then sends it.
+  ///
+  /// The two paths are not interchangeable. A PDF goes to the Android print
+  /// framework, which only reaches printers with a system print service
+  /// (Mopria, IPP, a vendor plugin) — handy for an office printer, useless for
+  /// the committee's 58 mm Bluetooth unit, which is a raw ESC/POS byte sink
+  /// and never shows up in that dialog. [_printThermal] talks to it directly.
   static Future<void> _handlePrint(
+    BuildContext context,
+    WidgetRef ref,
+    WaterBillingModel bill,
+    double? ratePerUnit,
+  ) async {
+    final target = await showPrintOptionsSheet(context);
+    if (target == null || !context.mounted) return;
+
+    switch (target) {
+      case PrintTarget.pdf:
+        await _printPdf(context, bill);
+
+      case PrintTarget.thermal:
+        await _printThermal(
+          context,
+          ref,
+          bill,
+          ratePerUnit,
+          ref.read(savedPrinterProvider).value,
+        );
+
+      case PrintTarget.choosePrinter:
+        // The picker saves the choice itself, so the next print skips
+        // straight to PrintTarget.thermal.
+        final chosen = await showPrinterPickerSheet(context);
+        if (chosen == null || !context.mounted) return;
+        await _printThermal(context, ref, bill, ratePerUnit, chosen);
+    }
+  }
+
+  static Future<void> _printThermal(
+    BuildContext context,
+    WidgetRef ref,
+    WaterBillingModel bill,
+    double? ratePerUnit,
+    ThermalPrinter? printer,
+  ) async {
+    if (printer == null) return;
+
+    // Rasterising and pushing ~30 KB over Bluetooth takes a couple of
+    // seconds, and the printer gives no feedback until paper moves — so say
+    // something immediately rather than leaving the tap looking dead.
+    SnackbarService.showTop(
+      context,
+      'Sending to ${printer.name}…',
+      icon: Icons.print_rounded,
+    );
+
+    try {
+      final bytes = await buildBillReceiptBytes(
+        bill,
+        ratePerUnit: ratePerUnit,
+      );
+      await ref.read(thermalPrinterServiceProvider).printBytes(bytes, printer);
+
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Bill sent to ${printer.name}',
+        icon: Icons.check_circle_outline_rounded,
+        backgroundColor: Colors.green.shade600,
+      );
+    } on ThermalPrinterException catch (e) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        e.message,
+        icon: Icons.print_disabled_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Could not print the bill',
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    }
+  }
+
+  static Future<void> _printPdf(
     BuildContext context,
     WaterBillingModel bill,
   ) async {
@@ -85,7 +179,7 @@ class WaterBillingPage extends ConsumerWidget {
             children: [
               pw.Center(
                 child: pw.Text(
-                  'Jalakanya Khaneypani',
+                  kOrganisationName,
                   style: pw.TextStyle(
                     fontSize: 18,
                     fontWeight: pw.FontWeight.bold,
@@ -178,7 +272,10 @@ class WaterBillingPage extends ConsumerWidget {
 class _BillTile extends ConsumerWidget {
   const _BillTile({required this.bill, required this.onPrint});
   final WaterBillingModel bill;
-  final VoidCallback onPrint;
+
+  /// Carries the resolved tariff out with the tap: only the tile knows it
+  /// (it comes from a per-household provider), and the receipt prints it.
+  final ValueChanged<double?> onPrint;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -224,7 +321,7 @@ class _BillTile extends ConsumerWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    'Jalakanya Khaneypani',
+                    kOrganisationName,
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -238,7 +335,7 @@ class _BillTile extends ConsumerWidget {
                 width: 36,
                 height: 36,
                 child: IconButton(
-                  onPressed: onPrint,
+                  onPressed: () => onPrint(rate),
                   icon: const Icon(Icons.print_outlined),
                   iconSize: 20,
                   padding: EdgeInsets.zero,
@@ -290,7 +387,7 @@ class _BillTile extends ConsumerWidget {
                 '${bill.consumption.toStringAsFixed(0)} kL',
               ),
               if (rate != null)
-                _row(theme, 'Rate / kL', 'Rs. ${_formatRate(rate)}'),
+                _row(theme, 'Rate / kL', 'Rs. ${formatRatePerUnit(rate)}'),
               _row(
                 theme,
                 'Total Amount',
@@ -311,15 +408,6 @@ class _BillTile extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  /// Rates rarely land on whole rupees — Rs. 300 over 8 kL is 37.5 — so
-  /// keep two decimals unless the value is exact, rather than rounding
-  /// away the part that explains the total.
-  static String _formatRate(double rate) {
-    return rate == rate.roundToDouble()
-        ? rate.toStringAsFixed(0)
-        : rate.toStringAsFixed(2);
   }
 
   TableRow _row(

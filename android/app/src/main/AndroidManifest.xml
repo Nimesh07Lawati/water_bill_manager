@@ -4,6 +4,13 @@
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+<!-- Bluetooth is not declared here: print_bluetooth_thermal's own manifest
+     contributes BLUETOOTH, BLUETOOTH_ADMIN, BLUETOOTH_CONNECT and
+     BLUETOOTH_SCAN, and they merge into this app. SCAN is along for the ride
+     — the receipt printer is reached through the paired-device list, never by
+     discovery — but the plugin's native code gates every call on holding both
+     runtime permissions, so it cannot be removed. See
+     ThermalPrinterService._ensureReady. -->
 <!-- Report PDFs are written into the shared Download/ folder. From API 29
      an app may create its own files there without a permission, so the
      legacy grant is capped at 28; requestLegacyExternalStorage covers the
