@@ -151,7 +151,7 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
 
     try {
       final bytes = await buildPaymentReceiptBytes(payment);
-      await ref.read(thermalPrinterServiceProvider).printBytes(bytes, printer);
+      await ref.read(thermalPrinterServiceProvider).printReceipt(bytes, printer);
 
       if (!context.mounted) return;
       SnackbarService.showTop(

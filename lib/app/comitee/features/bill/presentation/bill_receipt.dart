@@ -54,9 +54,9 @@ List<ReceiptRow> buildBillReceiptRows(
   ];
 }
 
-/// The ESC/POS byte stream for [bill], ready to hand to
-/// `ThermalPrinterService.printBytes`.
-Future<List<int>> buildBillReceiptBytes(
+/// The ESC/POS write units for [bill], ready to hand to
+/// `ThermalPrinterService.printReceipt`.
+Future<List<List<int>>> buildBillReceiptBytes(
   WaterBillingModel bill, {
   double? ratePerUnit,
 }) {

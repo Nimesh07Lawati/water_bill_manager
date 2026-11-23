@@ -36,8 +36,8 @@ List<ReceiptRow> buildPaymentReceiptRows(WaterPaymentModel payment) {
   ];
 }
 
-/// The ESC/POS byte stream for [payment], ready to hand to
-/// `ThermalPrinterService.printBytes`.
-Future<List<int>> buildPaymentReceiptBytes(WaterPaymentModel payment) {
+/// The ESC/POS write units for [payment], ready to hand to
+/// `ThermalPrinterService.printReceipt`.
+Future<List<List<int>>> buildPaymentReceiptBytes(WaterPaymentModel payment) {
   return buildEscPosReceipt(buildPaymentReceiptRows(payment));
 }

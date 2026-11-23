@@ -137,7 +137,7 @@ class WaterBillingPage extends ConsumerWidget {
 
     try {
       final bytes = await buildBillReceiptBytes(bill, ratePerUnit: ratePerUnit);
-      await ref.read(thermalPrinterServiceProvider).printBytes(bytes, printer);
+      await ref.read(thermalPrinterServiceProvider).printReceipt(bytes, printer);
 
       if (!context.mounted) return;
       SnackbarService.showTop(

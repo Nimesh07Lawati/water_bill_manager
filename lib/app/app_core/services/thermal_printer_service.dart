@@ -1,7 +1,6 @@
 // lib/app/app_core/services/thermal_printer_service.dart
 
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
@@ -56,11 +55,10 @@ class ThermalPrinterException implements Exception {
 class ThermalPrinterService {
   ThermalPrinterService();
 
-  /// The PT-210's receive buffer is a few hundred bytes. A ~30 KB raster
-  /// written in one call overruns it and prints a truncated, garbled receipt,
-  /// so the payload goes out in small writes with a breath in between.
-  static const int _chunkSize = 512;
-  static const Duration _chunkGap = Duration(milliseconds: 20);
+  /// Breathing room between commands, so the printer is never handed the next
+  /// band before it has drained the last. One band is ~3 mm of paper, which at
+  /// these print speeds is roughly 50 ms of work.
+  static const Duration _unitGap = Duration(milliseconds: 50);
 
   /// The printer we believe the socket is currently attached to, so repeat
   /// prints skip the ~2 s connect handshake.
@@ -79,16 +77,23 @@ class ThermalPrinterService {
         .toList();
   }
 
-  /// Connects if needed and writes [bytes] to [printer].
-  Future<void> printBytes(List<int> bytes, ThermalPrinter printer) async {
+  /// Connects if needed and writes [units] to [printer].
+  ///
+  /// Each unit is one complete ESC/POS command and goes out in a single write.
+  /// That boundary is load-bearing, not tidiness: the receipt used to be sent
+  /// as one flat byte list split every 512 bytes, which put pauses *inside* a
+  /// 21 KB raster command. The printer treated the stall as a broken command,
+  /// dropped the image, then obeyed the feed that followed — so the paper
+  /// advanced and came out blank. See `buildEscPosReceipt`.
+  Future<void> printReceipt(
+    List<List<int>> units,
+    ThermalPrinter printer,
+  ) async {
     await _ensureReady();
     await _connect(printer);
 
-    for (var offset = 0; offset < bytes.length; offset += _chunkSize) {
-      final end = math.min(offset + _chunkSize, bytes.length);
-      final written = await PrintBluetoothThermal.writeBytes(
-        bytes.sublist(offset, end),
-      );
+    for (final unit in units) {
+      final written = await PrintBluetoothThermal.writeBytes(unit);
       if (!written) {
         // A failed write means the socket is gone; forget it so the next
         // attempt reconnects instead of writing into a dead handle.
@@ -98,7 +103,7 @@ class ThermalPrinterService {
           'Check that it is on and has paper, then try again.',
         );
       }
-      await Future.delayed(_chunkGap);
+      await Future.delayed(_unitGap);
     }
   }
 
