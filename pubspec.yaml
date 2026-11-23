@@ -43,6 +43,7 @@ dependencies:
   # Pulled in transitively by nepali_date_picker, but DateNormalizer uses it
   # directly — declared so a picker upgrade cannot drop it out from under us.
   nepali_utils: ^3.0.8
+  dropdown_button2: ^3.1.0
   
 
 dev_dependencies:

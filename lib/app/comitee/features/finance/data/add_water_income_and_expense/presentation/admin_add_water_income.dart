@@ -1,5 +1,6 @@
 // lib/app/comitee/features/finance/presentation/admin_add_water_income_page.dart
 
+import 'package:water_bill_manager/app/app_core/widgets/app_dropdown.dart';
 import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
@@ -134,33 +135,12 @@ class _AdminAddWaterIncomePageState
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.red),
               ),
               data: (page) {
-                return DropdownButtonFormField<WaterIncomeSourceModel>(
-                  initialValue: _selectedSource,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceContainerLow,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: theme.colorScheme.outline.withValues(
-                          alpha: 0.12,
-                        ),
-                      ),
-                    ),
-                    errorText: _sourceError,
-                    hintText: 'Select income source',
-                  ),
-                  items: page.items.map((source) {
-                    return DropdownMenuItem(
-                      value: source,
-                      child: Text(source.name),
-                    );
-                  }).toList(),
+                return AppDropdown<WaterIncomeSourceModel>(
+                  value: _selectedSource,
+                  items: page.items,
+                  itemLabel: (source) => source.name,
+                  hintText: 'Select income source',
+                  errorText: _sourceError,
                   onChanged: (source) {
                     setState(() {
                       _selectedSource = source;

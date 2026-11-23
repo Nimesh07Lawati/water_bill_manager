@@ -1,5 +1,4 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 
@@ -58,7 +57,6 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final s = ref.watch(stringsProvider);
     final state = ref.watch(householdListProvider);
 
     return Scaffold(
@@ -68,7 +66,7 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            PageHeading(s.consumers),
+            const SizedBox(height: 12),
             Expanded(
               child: state.when(
                 loading: () => const Center(child: CircularProgressIndicator()),

@@ -12,9 +12,7 @@ import 'package:water_bill_manager/app/app_core/providers/thermal_printer_provid
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
 import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
-import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
-import 'package:water_bill_manager/app/app_core/widgets/receipt_preview.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/bill_receipt.dart';
@@ -34,41 +32,30 @@ class WaterBillingPage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      body: Column(
-        children: [
-          PageHeading(s.waterBilling),
-          Expanded(
-            child: state.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => _ErrorView(
-                message: _errorMessage(err, s),
-                onRetry: () =>
-                    ref.read(waterBillingNotifierProvider.notifier).refresh(),
-              ),
-              data: (page) => RefreshIndicator(
-                onRefresh: () =>
-                    ref.read(waterBillingNotifierProvider.notifier).refresh(),
-                child: page.items.isEmpty
-                    ? const _EmptyView()
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: page.items.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) => _BillTile(
-                          bill: page.items[index],
-                          onPrint: (rate) => _handlePrint(
-                            context,
-                            ref,
-                            page.items[index],
-                            rate,
-                          ),
-                        ),
-                      ),
-              ),
-            ),
-          ),
-        ],
+      body: state.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, _) => _ErrorView(
+          message: _errorMessage(err, s),
+          onRetry: () =>
+              ref.read(waterBillingNotifierProvider.notifier).refresh(),
+        ),
+        data: (page) => RefreshIndicator(
+          onRefresh: () =>
+              ref.read(waterBillingNotifierProvider.notifier).refresh(),
+          child: page.items.isEmpty
+              ? const _EmptyView()
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: page.items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) => _BillTile(
+                    bill: page.items[index],
+                    onPrint: (rate) =>
+                        _handlePrint(context, ref, page.items[index], rate),
+                  ),
+                ),
+        ),
       ),
     );
   }
@@ -107,15 +94,6 @@ class WaterBillingPage extends ConsumerWidget {
           bill,
           ratePerUnit,
           ref.read(savedPrinterProvider).value,
-        );
-
-      case PrintTarget.preview:
-        // Renders the same raster the printer is sent, so the slip can be
-        // checked — layout, Devanagari, the lot — with no printer present.
-        await showReceiptPreview(
-          context,
-          buildBillReceiptRows(bill, ratePerUnit: ratePerUnit),
-          title: 'Bill preview',
         );
 
       case PrintTarget.choosePrinter:

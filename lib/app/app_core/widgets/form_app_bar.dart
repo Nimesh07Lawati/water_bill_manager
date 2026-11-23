@@ -5,10 +5,12 @@ import 'package:go_router/go_router.dart';
 
 /// The header every "add …" form wears.
 ///
-/// Flat surface, no tint, left-aligned bold title, rounded back arrow. These
-/// screens are pushed routes rather than nav destinations, so unlike
-/// [PageHeading] they keep a real [AppBar] — the back affordance has to live
-/// somewhere.
+/// Flat surface, no tint, left-aligned bold title, rounded back arrow.
+///
+/// Only pushed routes carry a header at all. The bottom-nav destinations sit
+/// under the shell's own HomeTopBar and are named by the nav bar itself, so a
+/// second title there was redundant; these screens are not reachable that way
+/// and need both the name and somewhere to put the back arrow.
 ///
 /// Factored out because the same fourteen lines had been pasted into seven
 /// forms, and three of the copies had already drifted: two showed a close

@@ -1,5 +1,6 @@
 // lib/app/comitee/features/finance/presentation/admin_add_water_expense_page.dart
 
+import 'package:water_bill_manager/app/app_core/widgets/app_dropdown.dart';
 import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
@@ -143,33 +144,12 @@ class _AdminAddWaterExpensePageState
                 style: theme.textTheme.bodySmall?.copyWith(color: Colors.red),
               ),
               data: (page) {
-                return DropdownButtonFormField<WaterExpenseCategoryModel>(
-                  initialValue: _selectedCategory,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceContainerLow,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide(
-                        color: theme.colorScheme.outline.withValues(
-                          alpha: 0.12,
-                        ),
-                      ),
-                    ),
-                    errorText: _categoryError,
-                    hintText: 'Select expense category',
-                  ),
-                  items: page.items.map((category) {
-                    return DropdownMenuItem(
-                      value: category,
-                      child: Text(category.name),
-                    );
-                  }).toList(),
+                return AppDropdown<WaterExpenseCategoryModel>(
+                  value: _selectedCategory,
+                  items: page.items,
+                  itemLabel: (category) => category.name,
+                  hintText: 'Select expense category',
+                  errorText: _categoryError,
                   onChanged: (category) {
                     setState(() {
                       _selectedCategory = category;
