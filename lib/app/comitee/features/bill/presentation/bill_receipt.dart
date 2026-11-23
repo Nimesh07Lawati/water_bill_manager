@@ -1,13 +1,10 @@
 // lib/app/comitee/features/bill/presentation/bill_receipt.dart
 
-import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:flutter/painting.dart' show TextAlign;
+import 'package:water_bill_manager/app/app_core/constants/organisation.dart';
+import 'package:water_bill_manager/app/app_core/services/escpos_receipt.dart';
 import 'package:water_bill_manager/app/app_core/services/receipt_raster.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
-
-/// Printed at the top of every receipt. Matches the heading on the bill card
-/// and in the PDF.
-const String kOrganisationName = 'Jalakanya Khaneypani';
 
 /// Rates rarely land on whole rupees — Rs. 300 over 8 kL is 37.5 — so keep two
 /// decimals unless the value is exact, rather than rounding away the part that
@@ -62,20 +59,8 @@ List<ReceiptRow> buildBillReceiptRows(
 Future<List<int>> buildBillReceiptBytes(
   WaterBillingModel bill, {
   double? ratePerUnit,
-}) async {
-  final image = await ReceiptRaster.render(
+}) {
+  return buildEscPosReceipt(
     buildBillReceiptRows(bill, ratePerUnit: ratePerUnit),
   );
-
-  final profile = await CapabilityProfile.load();
-  final generator = Generator(PaperSize.mm58, profile);
-
-  return [
-    ...generator.reset(),
-    ...generator.imageRaster(image),
-    // Feeds the slip past the tear bar. No cut command: the PT-210 has no
-    // cutter, so GS V would just be ignored — or, on some clones, print as
-    // stray characters.
-    ...generator.feed(3),
-  ];
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:water_bill_manager/app/app_core/constants/organisation.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';

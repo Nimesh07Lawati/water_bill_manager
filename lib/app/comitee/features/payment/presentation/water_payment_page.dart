@@ -5,9 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:water_bill_manager/app/app_core/constants/organisation.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
+import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
+import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/presentation/payment_receipt.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
 import 'package:water_bill_manager/app/app_core/constants/theme/pdf_fonts.dart';
 
@@ -83,22 +88,99 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
     return 'Something went wrong. Please try again.';
   }
 
-  /// Builds the receipt straight from the payment already on screen.
+  /// Asks where the receipt should go, then sends it.
   ///
-  /// This used to POST AddWaterReceipt first and print from its response,
-  /// because the receipt carried fields the payment list does not have
-  /// (address, bill number, meter readings, outstanding). That made the
-  /// print button a *write*: every tap tried to create a receipt row, so a
-  /// second tap on the same payment hit a duplicate and the server
-  /// answered 500 — the dialog never opened at all.
+  /// Both paths build from the payment already on screen. This used to POST
+  /// AddWaterReceipt first and print from its response, because the receipt
+  /// carried fields the payment list does not have (address, bill number,
+  /// meter readings, outstanding). That made the print button a *write*:
+  /// every tap tried to create a receipt row, so a second tap on the same
+  /// payment hit a duplicate and the server answered 500 — the dialog never
+  /// opened at all.
   ///
-  /// Printing is now a pure local render of the six fields
-  /// FilterWaterPayment returns, matching how the billing page has always
-  /// worked. It cannot fail on the server, and it re-prints as often as
-  /// you like. The trade-off is a leaner receipt: the fields that only
-  /// existed on the receipt record are gone until there's a GET endpoint
-  /// to read them from.
+  /// Printing is now a pure local render of the fields FilterWaterPayment
+  /// returns, matching how the billing page has always worked. It cannot fail
+  /// on the server, and it re-prints as often as you like. The trade-off is a
+  /// leaner receipt: the fields that only existed on the receipt record are
+  /// gone until there's a GET endpoint to read them from.
+  ///
+  /// The two destinations are not interchangeable — see `_handlePrint` in
+  /// water_billing_page for why the committee's 58 mm Bluetooth printer
+  /// cannot be reached through a PDF.
   Future<void> _handlePrint(
+    BuildContext context,
+    WaterPaymentModel payment,
+  ) async {
+    final target = await showPrintOptionsSheet(context);
+    if (target == null || !context.mounted) return;
+
+    switch (target) {
+      case PrintTarget.pdf:
+        await _printPdf(context, payment);
+
+      case PrintTarget.thermal:
+        await _printThermal(
+          context,
+          payment,
+          ref.read(savedPrinterProvider).value,
+        );
+
+      case PrintTarget.choosePrinter:
+        // The picker saves the choice itself, so the next print skips
+        // straight to PrintTarget.thermal.
+        final chosen = await showPrinterPickerSheet(context);
+        if (chosen == null || !context.mounted) return;
+        await _printThermal(context, payment, chosen);
+    }
+  }
+
+  Future<void> _printThermal(
+    BuildContext context,
+    WaterPaymentModel payment,
+    ThermalPrinter? printer,
+  ) async {
+    if (printer == null) return;
+
+    // Rasterising and pushing the receipt over Bluetooth takes a couple of
+    // seconds, and the printer gives no feedback until paper moves — so say
+    // something immediately rather than leaving the tap looking dead.
+    SnackbarService.showTop(
+      context,
+      'Sending to ${printer.name}…',
+      icon: Icons.print_rounded,
+    );
+
+    try {
+      final bytes = await buildPaymentReceiptBytes(payment);
+      await ref.read(thermalPrinterServiceProvider).printBytes(bytes, printer);
+
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Receipt sent to ${printer.name}',
+        icon: Icons.check_circle_outline_rounded,
+        backgroundColor: Colors.green.shade600,
+      );
+    } on ThermalPrinterException catch (e) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        e.message,
+        icon: Icons.print_disabled_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Could not print the receipt',
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    }
+  }
+
+  Future<void> _printPdf(
     BuildContext context,
     WaterPaymentModel payment,
   ) async {
@@ -113,7 +195,7 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
             children: [
               pw.Center(
                 child: pw.Text(
-                  'Jalakanya Khaneypani',
+                  kOrganisationName,
                   style: pw.TextStyle(
                     fontSize: 18,
                     fontWeight: pw.FontWeight.bold,
@@ -223,7 +305,7 @@ class _PaymentTile extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    'Jalakanya Khaneypani',
+                    kOrganisationName,
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

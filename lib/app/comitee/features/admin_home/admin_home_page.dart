@@ -100,13 +100,13 @@ class AdminHomeScreen extends ConsumerWidget {
                         DashboardStat(
                           label: 'Households',
                           value: households?.totalItems.toString(),
-                          icon: Icons.checklist_rounded,
+                          icon: Icons.home_work_rounded,
                           color: const Color(0xFF5B4BE0),
                         ),
                         DashboardStat(
                           label: 'This Month',
                           value: newThisMonth?.toString(),
-                          icon: Icons.event_available_rounded,
+                          icon: Icons.add_home_rounded,
                           color: const Color(0xFF1E9C86),
                         ),
                         DashboardStat(
@@ -114,7 +114,7 @@ class AdminHomeScreen extends ConsumerWidget {
                           value: totalPayment == null
                               ? null
                               : s.formatAmount(totalPayment),
-                          icon: Icons.receipt_rounded,
+                          icon: Icons.payments_rounded,
                           color: const Color(0xFF2563EB),
                         ),
                         DashboardStat(
@@ -122,7 +122,7 @@ class AdminHomeScreen extends ConsumerWidget {
                           value: totalIncome == null
                               ? null
                               : s.formatAmount(totalIncome),
-                          icon: Icons.arrow_circle_up_rounded,
+                          icon: Icons.trending_up_rounded,
                           color: AppColors.success,
                         ),
                         DashboardStat(
@@ -138,7 +138,7 @@ class AdminHomeScreen extends ConsumerWidget {
                           value: oldDues == null
                               ? null
                               : s.formatAmount(oldDues),
-                          icon: Icons.schedule_rounded,
+                          icon: Icons.history_rounded,
                           color: const Color(0xFFDD7B14),
                         ),
                       ],

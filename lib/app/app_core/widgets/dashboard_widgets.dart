@@ -474,11 +474,14 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
+    // The accent adapted to whichever surface the tile lands on. Carries the
+    // icon always, and the figure when there is one.
+    final accent = readableOn(theme.colorScheme.surface, stat.color);
+
     // A missing value is chrome, not data — an em dash tinted like a real
     // figure would read as a number that failed to render.
-    final hasValue = stat.value != null;
-    final valueColor = hasValue
-        ? readableOn(theme.colorScheme.surface, stat.color)
+    final valueColor = stat.value != null
+        ? accent
         : theme.colorScheme.onSurfaceVariant;
 
     return DecoratedBox(
@@ -495,10 +498,21 @@ class _StatCard extends StatelessWidget {
               width: _statIconSize,
               height: _statIconSize,
               decoration: BoxDecoration(
-                color: stat.color,
+                // Tinted rather than a solid block of accent. Six saturated
+                // squares in a 3×2 grid shout over the figures they are
+                // labelling, and every other card in the app — section
+                // shortcuts, bill tiles, the print sheet — already uses this
+                // treatment.
+                //
+                // The raw accent tints the background while the *adapted* one
+                // draws the glyph, which keeps the pair legible in both
+                // themes: the worst of the twelve accent/surface combinations
+                // lands at 3.8:1, clear of the 3:1 WCAG bar for graphical
+                // objects.
+                color: stat.color.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(stat.icon, size: 20, color: Colors.white),
+              child: Icon(stat.icon, size: 20, color: accent),
             ),
             const SizedBox(height: _statIconGap),
             Text(
@@ -747,12 +761,14 @@ class DashboardSectionTitle extends StatelessWidget {
 /// body-text ratio against [surface], and returns it unchanged when it
 /// already does.
 ///
-/// The stat accents were chosen to sit behind a white icon, where contrast is
-/// free. Reused as text they are not safe in either theme: on the light
-/// surface the teal, green and amber all land near 3:1, and on the dark
-/// surface the indigo, blue and rose drop to 2.5–3:1. Adapting each accent to
-/// whichever surface it lands on beats hand-maintaining twelve hex values
-/// that would drift the next time the palette moves.
+/// The stat accents were chosen to sit behind a white icon on a solid fill,
+/// where contrast is free. Used as ink — the figure under each tile, and the
+/// glyph now that the badge is tinted rather than filled — they are not safe
+/// in either theme: on the light surface the teal, green and amber all land
+/// near 3:1, and on the dark surface the indigo, blue and rose drop to
+/// 2.5–3:1. Adapting each accent to whichever surface it lands on beats
+/// hand-maintaining twelve hex values that would drift the next time the
+/// palette moves.
 Color readableOn(Color surface, Color color) {
   var adjusted = color;
   final toward = surface.computeLuminance() > 0.5 ? Colors.black : Colors.white;

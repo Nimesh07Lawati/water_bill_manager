@@ -14,6 +14,8 @@ import 'package:water_bill_manager/app/app_core/constants/enums/bill_status.dart
 import 'package:water_bill_manager/app/app_core/services/receipt_raster.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/bill_receipt.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/presentation/payment_receipt.dart';
 
 Future<void> _loadFont(String family, List<int> weights) async {
   final loader = FontLoader(family);
@@ -47,6 +49,16 @@ WaterBillingModel _bill({required String consumerName}) => WaterBillingModel(
   dueAmount: 0,
   billStatus: BillStatus.generated,
 );
+
+WaterPaymentModel _payment({required String consumerName}) =>
+    WaterPaymentModel(
+      id: '1',
+      paymentNumber: 'PMT-20260901000512',
+      houseHoldId: 'h1',
+      consumerName: consumerName,
+      paymentDate: '2083-05-17',
+      paidAmount: 500,
+    );
 
 /// Share of pixels dark enough to fire the printer's head. The packer's
 /// threshold is 127 on the inverted image, so "ink" here is luminance < 128.
@@ -99,5 +111,23 @@ void main() {
     // row would render as tofu or nothing and the ink would not move.
     expect(_inkRatio(nepali), greaterThan(_inkRatio(latin) * 0.5));
     expect(_inkRatio(nepali), isNot(closeTo(_inkRatio(latin), 0.0001)));
+  });
+
+  test('the payment receipt shares the bill receipt geometry', () async {
+    final bill = await ReceiptRaster.render(
+      buildBillReceiptRows(_bill(consumerName: 'Deepak Sampang')),
+    );
+    final payment = await ReceiptRaster.render(
+      buildPaymentReceiptRows(_payment(consumerName: 'दीपक साम्पाङ')),
+    );
+
+    expect(payment.width, bill.width);
+    // Four fields against the bill's nine, so the slip is shorter — a cheap
+    // guard against the payment rows silently picking up the bill's layout.
+    expect(payment.height, lessThan(bill.height));
+
+    final ink = _inkRatio(payment);
+    expect(ink, greaterThan(0.01));
+    expect(ink, lessThan(0.3));
   });
 }

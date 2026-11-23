@@ -88,9 +88,9 @@ class EmployeeHomePage extends ConsumerWidget {
                     DashboardStatGrid(
                       stats: [
                         DashboardStat(
-                          label: 'Total Households',
+                          label: 'Households',
                           value: householdAsync.value?.totalItems.toString(),
-                          icon: Icons.checklist_rounded,
+                          icon: Icons.home_work_rounded,
                           color: const Color(0xFF5B4BE0),
                         ),
                         DashboardStat(
@@ -102,7 +102,7 @@ class EmployeeHomePage extends ConsumerWidget {
                         DashboardStat(
                           label: s.bills,
                           value: counts?.total.toString(),
-                          icon: Icons.receipt_rounded,
+                          icon: Icons.receipt_long_rounded,
                           color: const Color(0xFF2563EB),
                         ),
                         DashboardStat(
@@ -110,19 +110,19 @@ class EmployeeHomePage extends ConsumerWidget {
                           value: collected == null
                               ? null
                               : s.formatAmount(collected),
-                          icon: Icons.arrow_circle_up_rounded,
+                          icon: Icons.payments_rounded,
                           color: AppColors.success,
                         ),
                         DashboardStat(
                           label: 'Overdue',
                           value: counts?.overdue.toString(),
-                          icon: Icons.trending_down_rounded,
+                          icon: Icons.assignment_late_rounded,
                           color: const Color(0xFFE11D48),
                         ),
                         DashboardStat(
                           label: s.pending,
                           value: counts?.outstanding.toString(),
-                          icon: Icons.schedule_rounded,
+                          icon: Icons.pending_actions_rounded,
                           color: const Color(0xFFDD7B14),
                         ),
                       ],
