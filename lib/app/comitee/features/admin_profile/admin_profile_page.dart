@@ -10,16 +10,6 @@ class AdminProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
-    final locale = ref.watch(localeProvider);
-    final isNepali = locale.languageCode == 'ne';
-
-    final themeMode = ref.watch(themeModeProvider);
-    final isDarkMode = themeMode == ThemeMode.dark
-        ? true
-        : themeMode == ThemeMode.light
-        ? false
-        : theme.brightness == Brightness.dark; // fallback for "system"
-
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       // No AppBar: it carried no title — the heading is the first thing in
@@ -77,9 +67,7 @@ class AdminProfilePage extends ConsumerWidget {
                   icon: Icons.person_outline_rounded,
                   title: s.editProfile,
                   subtitle: s.updatePersonalInfo,
-                  onTap: () {
-                    // TODO: Navigate to edit admin profile
-                  },
+                  onTap: () => context.push(AppRoutes.adminEditProfile),
                 ),
                 const SizedBox(height: 12),
                 _SettingTile(
@@ -87,9 +75,7 @@ class AdminProfilePage extends ConsumerWidget {
                   icon: Icons.security_rounded,
                   title: s.changePassword,
                   subtitle: s.updateSecurityCredentials,
-                  onTap: () {
-                    // TODO: Navigate to change password
-                  },
+                  onTap: () => context.push(AppRoutes.adminChangePassword),
                 ),
                 const SizedBox(height: 12),
                 _SettingTile(
@@ -107,9 +93,8 @@ class AdminProfilePage extends ConsumerWidget {
                   icon: Icons.notifications_outlined,
                   title: s.notifications,
                   subtitle: s.manageNotificationPreferences,
-                  onTap: () {
-                    // TODO: Navigate to notification settings
-                  },
+                  onTap: () =>
+                      context.push(AppRoutes.adminNotificationSettings),
                 ),
                 const SizedBox(height: 12),
                 _SettingTile(
@@ -117,9 +102,7 @@ class AdminProfilePage extends ConsumerWidget {
                   icon: Icons.help_outline_rounded,
                   title: s.helpAndSupport,
                   subtitle: s.getAssistanceOrContactSupport,
-                  onTap: () {
-                    // TODO: Navigate to help & support
-                  },
+                  onTap: () => context.push(AppRoutes.helpAndSupport),
                 ),
               ],
             ),
@@ -157,7 +140,6 @@ class _SettingTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.isDestructive = false,
     this.onTap,
   });
 
@@ -165,12 +147,11 @@ class _SettingTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final bool isDestructive;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final tint = isDestructive ? Colors.red : theme.colorScheme.primary;
+    final tint = theme.colorScheme.primary;
 
     return InkWell(
       onTap: onTap,
@@ -204,7 +185,6 @@ class _SettingTile extends StatelessWidget {
                     title,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: isDestructive ? Colors.red : null,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

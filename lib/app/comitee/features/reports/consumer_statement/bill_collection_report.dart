@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/comitee/features/reports/report_record_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/report_preview_helpers.dart';
@@ -109,74 +110,45 @@ class _BillCollectionReportPreviewState
                 ),
               )
             else
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: DataTable(
-                  headingRowHeight: 32,
-                  dataRowMinHeight: 40,
-                  dataRowMaxHeight: 48,
-                  columnSpacing: 20,
-                  columns: const [
-                    DataColumn(label: Text('Consumer')),
-                    DataColumn(label: Text('Bills'), numeric: true),
-                    DataColumn(label: Text('Outstanding'), numeric: true),
-                    DataColumn(label: Text('Oldest Due')),
-                    DataColumn(label: Text('Action')),
-                  ],
-                  rows: filtered.map((item) {
-                    return DataRow(
-                      cells: [
-                        DataCell(
-                          Text(
-                            item.consumerName,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w500,
-                            ),
+              // Card per consumer rather than a five-column table: the
+              // outstanding amount used to sit off the right edge of a phone.
+              Column(
+                children: [
+                  for (final item in filtered)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: ReportRecordCard(
+                        title: item.consumerName,
+                        trailing: TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: Size.zero,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
+                          onPressed: widget.onViewDetails == null
+                              ? null
+                              : () => widget.onViewDetails!(
+                                  item.houseHoldsId,
+                                  item.consumerName,
+                                ),
+                          child: const Text('View'),
                         ),
-                        DataCell(
-                          Text(
-                            '${item.outStandingBillCount}',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ),
-                        DataCell(
-                          Text(
-                            formatAmount(item.outStandingBillAmount),
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.redAccent,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        DataCell(
-                          Text(
+                        rows: [
+                          ReportField('Bills', '${item.outStandingBillCount}'),
+                          ReportField(
+                            'Oldest due',
                             '${item.oldersDueDays} days',
-                            style: theme.textTheme.bodySmall,
                           ),
-                        ),
-                        DataCell(
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                              ),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                            onPressed: widget.onViewDetails == null
-                                ? null
-                                : () => widget.onViewDetails!(
-                                    item.houseHoldsId,
-                                    item.consumerName,
-                                  ),
-                            child: const Text('View'),
+                          ReportField(
+                            'Outstanding',
+                            formatAmount(item.outStandingBillAmount),
+                            color: Colors.redAccent,
+                            emphasis: true,
                           ),
-                        ),
-                      ],
-                    );
-                  }).toList(),
-                ),
+                        ],
+                      ),
+                    ),
+                ],
               ),
           ],
         );

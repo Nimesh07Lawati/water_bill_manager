@@ -73,14 +73,13 @@ class AdminHomeScreen extends ConsumerWidget {
             DashboardProfileCard(
               name: claims?.name ?? '',
               roleLabel: claims?.role ?? '',
+              // Address and phone only. The admin's email ran to two lines
+              // on a phone, which made this card noticeably taller than the
+              // employee one for no information anybody needed here.
               info: [
                 const DashboardInfo(
                   icon: Icons.location_on_outlined,
                   text: committeeAddress,
-                ),
-                DashboardInfo(
-                  icon: Icons.mail_outline_rounded,
-                  text: claims?.email ?? '',
                 ),
                 const DashboardInfo(
                   icon: Icons.call_outlined,

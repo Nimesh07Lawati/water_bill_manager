@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/staff_model.dart';
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/presentation/providers/staff_list_provider.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
@@ -48,29 +49,20 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Staff',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
+      // Add Staff moved up here from a floating action button. It cannot
+      // simply go: the dashboard's quick action is Chat now and the empty
+      // state's button only shows when the list is empty, so this is the
+      // only way in once there is any staff at all.
+      appBar: FormAppBar(
+        'Staff',
+        actions: [
+          IconButton(
+            tooltip: 'Add staff',
+            onPressed: _navigateToAddStaff,
+            icon: const Icon(Icons.person_add_rounded),
           ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-      ),
-
-      // The quick-action shortcut on the dashboard is Chat now, so this is
-      // the only way in to Add Staff once the list is non-empty — the empty
-      // state's button obviously can't cover that case. The list already
-      // reserves bottom padding for it.
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _navigateToAddStaff,
-        icon: const Icon(Icons.person_add_rounded),
-        label: const Text('Add Staff'),
+          const SizedBox(width: 4),
+        ],
       ),
 
       body: staffListAsync.when(
@@ -88,7 +80,7 @@ class _StaffListScreenState extends ConsumerState<StaffListScreen> {
             onRefresh: () => ref.read(staffListProvider.notifier).refresh(),
             child: ListView.separated(
               controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 90),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               itemCount: state.items.length + (state.hasMore ? 1 : 0),
               separatorBuilder: (_, _) => const SizedBox(height: 10),
               itemBuilder: (context, index) {

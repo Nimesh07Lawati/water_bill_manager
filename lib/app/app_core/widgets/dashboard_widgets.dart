@@ -360,7 +360,11 @@ class _InfoRow extends StatelessWidget {
                 fontSize: 15,
                 color: Colors.white.withValues(alpha: 0.92),
               ),
-              maxLines: 2,
+              // One line, always. At two a long email silently added ~22pt to
+              // the card and the two dashboards stopped matching — the height
+              // should depend on how many rows a page passes, not on how long
+              // one of the values happens to be.
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
