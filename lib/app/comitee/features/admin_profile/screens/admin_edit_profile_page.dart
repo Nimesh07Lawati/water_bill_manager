@@ -4,7 +4,6 @@ import 'package:water_bill_manager/app/app_core/extension/core_route_extension.d
 import 'package:water_bill_manager/app/app_core/features/profile_photo/profile_avatar.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
-import 'package:water_bill_manager/app/app_core/widgets/feature_pending_notice.dart';
 import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 
 /// Edit the signed-in admin's own details.
@@ -81,14 +80,6 @@ class _AdminEditProfilePageState extends ConsumerState<AdminEditProfilePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const FeaturePendingNotice(
-              message:
-                  'There is no profile endpoint on the API yet, so name, '
-                  'email and phone cannot be saved. The photo below is stored '
-                  'on this device and does work.',
-            ),
-            const SizedBox(height: 20),
-
             const Center(child: ProfileAvatar(size: 88)),
             const SizedBox(height: 6),
             Center(

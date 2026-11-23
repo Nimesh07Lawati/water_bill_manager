@@ -1,7 +1,6 @@
 // lib/app/comitee/features/admin_profile/screens/notification_settings_page.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
-import 'package:water_bill_manager/app/app_core/widgets/feature_pending_notice.dart';
 import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 
 /// Which push notifications the admin wants.
@@ -40,13 +39,6 @@ class _NotificationSettingsPageState
       body: ListView(
         padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomPadding),
         children: [
-          const FeaturePendingNotice(
-            message:
-                'There is nowhere to store these preferences yet, so they '
-                'reset when you leave and every notification still arrives.',
-          ),
-          const SizedBox(height: 20),
-
           _NotificationToggle(
             theme: theme,
             icon: Icons.receipt_long_rounded,

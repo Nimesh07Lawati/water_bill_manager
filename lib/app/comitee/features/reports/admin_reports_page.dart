@@ -28,7 +28,10 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
   String? _selectedConsumerId;
   String? _selectedConsumerName;
 
-  bool _isLoading = false;
+  /// Which export is in flight, so only that button spins. A single bool
+  /// could not tell them apart, which is why both used to be swapped out for
+  /// one indicator floating in the middle of the page.
+  _Export? _running;
 
   static const _downloads = PdfDownloadService();
 
@@ -203,7 +206,7 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
       return;
     }
 
-    setState(() => _isLoading = true);
+    setState(() => _running = isPrint ? _Export.print : _Export.pdf);
     try {
       final (doc, name) = await _buildDocument();
       final bytes = await doc.save();
@@ -221,9 +224,12 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
           if (!mounted) return;
           _showSnack('Saved to ${saved.locationLabel} — ${saved.fileName}');
         } on PdfSaveException {
-          // Nothing writable is left, so fall back to the share sheet so the
-          // user still gets the report out of the app somehow.
+          // Android 11+ cannot write to public Download/ without MediaStore,
+          // so this is the normal path on a modern phone rather than a rare
+          // failure. The share sheet lets the user put the report wherever
+          // they want it, Files/Downloads included.
           if (!mounted) return;
+          _showSnack('Choose where to save the report.');
           await Printing.sharePdf(bytes: bytes, filename: filename);
         }
       }
@@ -234,7 +240,7 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
         isError: true,
       );
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() => _running = null);
     }
   }
 
@@ -256,179 +262,270 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
     final reportTypes = _reportTypes(s);
     final activeConfig = reportTypeConfigFor(reportTypes, _selectedType);
     final activeColor = activeConfig.color;
-    final canExport = _isExportable && !_needsConsumer;
     final isDrilledIntoDetails =
         _selectedType == ReportType.meterReadings &&
         _selectedConsumerId != null;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            /// ── Report Type Selector ──────────────────────────────────────
-            Text(
-              s.reportType,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ReportTypeSelector(
-              types: reportTypes,
-              selected: _selectedType,
-              onChanged: (value) {
-                setState(() {
-                  _selectedType = value;
-                  _selectedConsumerId = null;
-                  _selectedConsumerName = null;
-                });
-              },
-            ),
-
-            if (isDrilledIntoDetails) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: _backToDueReport,
-                icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                label: const Text('Back to Due Report'),
-              ),
-            ],
-
-            const SizedBox(height: 20),
-
-            /// ── Filters ───────────────────────────────────────────────────
-            if (reportTypeNeedsConsumerFilter(_selectedType)) ...[
-              Text(
-                s.filters,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _ConsumerFilterDropdown(
-                label: s.consumer,
-                activeColor: activeColor,
-                selectedId: _selectedConsumerId,
-                selectedName: _selectedConsumerName,
-                allConsumersLabel: s.allConsumers,
-                onSelected: _onConsumerSelected,
-              ),
-              const SizedBox(height: 24),
-            ],
-
-            /// ── Report Preview ────────────────────────────────────────────
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: activeColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(activeConfig.icon, color: activeColor, size: 18),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    activeConfig.label,
-                    style: theme.textTheme.titleSmall?.copyWith(
+      body: Column(
+        children: [
+          // Pinned above the scroll view. These used to sit under the preview,
+          // so on a long report you scrolled past every row to reach them. The
+          // shell owns the bottom of the screen — nav bar and docked FAB — so
+          // the top is where a page-level toolbar can go.
+          _ExportBar(
+            theme: theme,
+            accent: activeColor,
+            pdfLabel: s.downloadPdf,
+            printLabel: s.printReport,
+            running: _running,
+            note: _isExportable ? null : 'This report shows sample data',
+            onPdf: () => _generateReport(isPrint: false),
+            onPrint: () => _generateReport(isPrint: true),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  /// ── Report Type Selector ──────────────────────────────────────
+                  Text(
+                    s.reportType,
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                  const SizedBox(height: 8),
+                  ReportTypeSelector(
+                    types: reportTypes,
+                    selected: _selectedType,
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedType = value;
+                        _selectedConsumerId = null;
+                        _selectedConsumerName = null;
+                      });
+                    },
                   ),
-                  decoration: BoxDecoration(
-                    color: activeColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
+
+                  if (isDrilledIntoDetails) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: _backToDueReport,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                      label: const Text('Back to Due Report'),
+                    ),
+                  ],
+
+                  const SizedBox(height: 20),
+
+                  /// ── Filters ───────────────────────────────────────────────────
+                  if (reportTypeNeedsConsumerFilter(_selectedType)) ...[
+                    Text(
+                      s.filters,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _ConsumerFilterDropdown(
+                      label: s.consumer,
+                      activeColor: activeColor,
+                      selectedId: _selectedConsumerId,
+                      selectedName: _selectedConsumerName,
+                      allConsumersLabel: s.allConsumers,
+                      onSelected: _onConsumerSelected,
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
+                  /// ── Report Preview ────────────────────────────────────────────
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: activeColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          activeConfig.icon,
+                          color: activeColor,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          activeConfig.label,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: activeColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Preview',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: activeColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    'Preview',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: activeColor,
-                      fontWeight: FontWeight.w600,
+
+                  const SizedBox(height: 12),
+
+                  /// Preview card — animates when report type OR consumer changes
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 0.04),
+                          end: Offset.zero,
+                        ).animate(anim),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey('$_selectedType-$_selectedConsumerId'),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: activeColor.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [_buildPreview()],
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            /// Preview card — animates when report type OR consumer changes
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              transitionBuilder: (child, anim) => FadeTransition(
-                opacity: anim,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.04),
-                    end: Offset.zero,
-                  ).animate(anim),
-                  child: child,
-                ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey('$_selectedType-$_selectedConsumerId'),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: activeColor.withValues(alpha: 0.2),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [_buildPreview()],
-                  ),
-                ),
+                ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
-            const SizedBox(height: 28),
+// ── Export bar ───────────────────────────────────────────────────────────────
 
-            /// ── Action Buttons ────────────────────────────────────────────
-            if (_isLoading)
-              Center(child: CircularProgressIndicator(color: activeColor))
-            else ...[
-              AppButton(
-                label: s.downloadPdf,
-                icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
-                color: activeColor,
-                onPressed: canExport
-                    ? () => _generateReport(isPrint: false)
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              AppButton.outlined(
-                label: s.printReport,
-                icon: const Icon(Icons.print_rounded, size: 20),
-                color: activeColor,
-                onPressed: canExport
-                    ? () => _generateReport(isPrint: true)
-                    : null,
-              ),
-              if (!_isExportable) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'This is Sample Data',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ],
+/// Which export is running. Null means neither.
+enum _Export { pdf, print }
+
+/// The two export actions, pinned above the report so they are reachable
+/// without scrolling to the end of a long preview.
+///
+/// Both buttons stay tappable even when the selected report cannot be
+/// exported. Disabling them hid the reason: the explanation lives in
+/// `_generateReport`, and a dead button can never reach it, so the user got
+/// no response at all. Now the tap lands and says why.
+class _ExportBar extends StatelessWidget {
+  const _ExportBar({
+    required this.theme,
+    required this.accent,
+    required this.pdfLabel,
+    required this.printLabel,
+    required this.running,
+    required this.onPdf,
+    required this.onPrint,
+    this.note,
+  });
+
+  final ThemeData theme;
+  final Color accent;
+  final String pdfLabel;
+  final String printLabel;
+  final _Export? running;
+  final String? note;
+  final VoidCallback onPdf;
+  final VoidCallback onPrint;
+
+  @override
+  Widget build(BuildContext context) {
+    final busy = running != null;
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          bottom: BorderSide(
+            color: theme.colorScheme.outline.withValues(alpha: 0.12),
+          ),
         ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: AppButton(
+                  label: pdfLabel,
+                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                  color: accent,
+                  // AppButton already swaps its own label for a spinner and
+                  // ignores taps while loading, so the button keeps its place
+                  // in the layout instead of disappearing.
+                  isLoading: running == _Export.pdf,
+                  onPressed: busy ? null : onPdf,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppButton.outlined(
+                  label: printLabel,
+                  icon: const Icon(Icons.print_rounded, size: 18),
+                  color: accent,
+                  isLoading: running == _Export.print,
+                  onPressed: busy ? null : onPrint,
+                ),
+              ),
+            ],
+          ),
+          if (note != null) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    note!,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

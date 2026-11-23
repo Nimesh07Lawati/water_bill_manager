@@ -2,7 +2,6 @@
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/utility/app_validators.dart';
-import 'package:water_bill_manager/app/app_core/widgets/feature_pending_notice.dart';
 import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 
 /// Change the signed-in admin's password.
@@ -103,14 +102,6 @@ class _AdminChangePasswordPageState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const FeaturePendingNotice(
-              message:
-                  'The API has no change-password endpoint yet. The rules '
-                  'below are checked, but nothing is sent — your password is '
-                  'unchanged.',
-            ),
-            const SizedBox(height: 20),
-
             AppInput(
               label: 'Current password',
               hintText: 'Enter current password',

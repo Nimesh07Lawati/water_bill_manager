@@ -48,7 +48,8 @@ class PdfDownloadService {
       // is still required, and some OEM builds lock the folder down. Ask for
       // the grant once, then retry; the request is a no-op on the versions
       // that do not use it.
-      if (Platform.isAndroid && (await Permission.storage.request()).isGranted) {
+      if (Platform.isAndroid &&
+          (await Permission.storage.request()).isGranted) {
         try {
           return await _write(bytes, fileName, directory, label);
         } on FileSystemException {
@@ -56,12 +57,29 @@ class PdfDownloadService {
         }
       }
 
+      // On Android the app sandbox is not a useful place to land. From
+      // API 30 the File API cannot reach public Download/ at all — scoped
+      // storage wants MediaStore, which needs a plugin this app does not
+      // carry — so the write above fails on any modern device. Writing to
+      // Android/data/<pkg>/files instead "succeeded" while putting the
+      // report somewhere no file manager shows and nothing else can open,
+      // under a message that said it had been saved. Refusing lets the
+      // caller offer the share sheet, where the user can pick Downloads
+      // themselves and actually end up with the file.
+      if (Platform.isAndroid) {
+        throw const PdfSaveException(
+          'Could not write to the Downloads folder.',
+        );
+      }
+
+      // iOS is different: the documents directory *is* the user-visible
+      // location, surfaced by UIFileSharingEnabled under Files.
       final fallback = await getApplicationDocumentsDirectory();
       if (fallback.path == directory.path) {
         throw const PdfSaveException('Could not write the file to storage.');
       }
       try {
-        return await _write(bytes, fileName, fallback, 'app storage');
+        return await _write(bytes, fileName, fallback, 'the Files app');
       } on FileSystemException {
         throw const PdfSaveException('Could not write the file to storage.');
       }
