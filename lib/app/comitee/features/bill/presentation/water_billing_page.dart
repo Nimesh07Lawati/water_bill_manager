@@ -11,6 +11,7 @@ import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
+import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
 import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
@@ -306,19 +307,10 @@ class _BillTile extends ConsumerWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.water_drop_rounded,
-                  color: theme.colorScheme.primary,
-                  size: 20,
-                ),
-              ),
+              // The brand coin rather than a tinted water drop: this row is
+              // the slip's letterhead, and the mark is what the consumer
+              // already sees on the QR sticker glued to their meter.
+              const EliteSpaceLogo(size: 36),
               Expanded(
                 child: Center(
                   child: Text(

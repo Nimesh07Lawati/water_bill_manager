@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart'; // update path
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/model/staff_model.dart'; // update path
@@ -233,12 +234,8 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add Meter Reading'),
-        backgroundColor: theme.colorScheme.primary,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
+      backgroundColor: theme.colorScheme.surface,
+      appBar: const FormAppBar('Add Meter Reading'),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),

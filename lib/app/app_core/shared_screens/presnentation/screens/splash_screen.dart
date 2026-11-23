@@ -124,7 +124,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                       ),
                     ),
                     child: const Center(
-                      child: EliteSpaceLogo.circular(size: 84),
+                      child: EliteSpaceLogo(size: 84),
                     ),
                   ),
                   const SizedBox(height: 28),

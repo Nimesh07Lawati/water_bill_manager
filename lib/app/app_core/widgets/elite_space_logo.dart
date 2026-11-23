@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 /// The Elite Space Nepal mark, drawn as vectors rather than shipped as a
 /// raster asset.
 ///
+/// Always a round coin. A squircle variant existed alongside it for a while;
+/// every slot that uses the mark — header, splash, login hero, and the bill
+/// and payment tiles — settled on the circle, so the branch is gone.
+///
 /// Why a painter and not a PNG: this sits in the dashboard header at 32px
 /// but is also wanted on splash/about screens at 100px+, and a single
 /// bitmap cannot serve both without either blurring or bloating the
@@ -13,23 +17,13 @@ import 'package:flutter/material.dart';
 /// household QR stickers, so the app matches what is already glued to the
 /// meters in the field.
 class EliteSpaceLogo extends StatelessWidget {
-  const EliteSpaceLogo({super.key, this.size = 32}) : _circular = false;
+  const EliteSpaceLogo({super.key, this.size = 32});
 
-  /// The same mark on a round badge, for the places that want a coin rather
-  /// than a tile — the login screen's hero slot, where it sits above the
-  /// heading like an avatar.
-  ///
-  /// The monogram is unchanged: on the 100×100 grid it reaches only ~37 units
-  /// from centre, so it clears the r=50 circle with room to spare and needs no
-  /// rescaling.
-  const EliteSpaceLogo.circular({super.key, this.size = 32})
-    : _circular = true;
-
-  /// Edge length of the square badge. The mark is designed on a 100×100
-  /// grid and scaled, so any size renders at full crispness.
+  /// Diameter of the badge. The mark is designed on a 100×100 grid and
+  /// scaled, so any size renders at full crispness — and the monogram reaches
+  /// only ~37 units from centre, so it clears the r=50 circle with room to
+  /// spare at every size.
   final double size;
-
-  final bool _circular;
 
   /// Deep navy from the printed badge (#003153) and the lighter tone the
   /// gradient runs from.
@@ -52,17 +46,14 @@ class EliteSpaceLogo extends StatelessWidget {
       image: true,
       child: SizedBox.square(
         dimension: size,
-        child: CustomPaint(painter: _EliteSpaceLogoPainter(circular: _circular)),
+        child: const CustomPaint(painter: _EliteSpaceLogoPainter()),
       ),
     );
   }
 }
 
 class _EliteSpaceLogoPainter extends CustomPainter {
-  const _EliteSpaceLogoPainter({required this.circular});
-
-  /// Draws the badge as a circle instead of the default squircle.
-  final bool circular;
+  const _EliteSpaceLogoPainter();
 
   /// The mark is authored on a 100×100 grid; every coordinate below is in
   /// that space and scaled to the real canvas in [paint].
@@ -84,14 +75,7 @@ class _EliteSpaceLogoPainter extends CustomPainter {
         colors: [EliteSpaceLogo.navyLight, EliteSpaceLogo.navyDark],
       ).createShader(box);
 
-    if (circular) {
-      canvas.drawCircle(box.center, _grid / 2, badgePaint);
-    } else {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(box, const Radius.circular(26)),
-        badgePaint,
-      );
-    }
+    canvas.drawCircle(box.center, _grid / 2, badgePaint);
 
     // ── E monogram ─────────────────────────────────────────────────
     // Bars are rounded rects rather than a stroked glyph so the mark
@@ -119,7 +103,8 @@ class _EliteSpaceLogoPainter extends CustomPainter {
     canvas.restore();
   }
 
+  // Nothing to vary: the mark is fixed geometry, and size is handled by the
+  // canvas scale rather than by repainting.
   @override
-  bool shouldRepaint(covariant _EliteSpaceLogoPainter oldDelegate) =>
-      oldDelegate.circular != circular;
+  bool shouldRepaint(covariant _EliteSpaceLogoPainter oldDelegate) => false;
 }

@@ -162,7 +162,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                           ),
                         ],
                       ),
-                      child: const EliteSpaceLogo.circular(size: 84),
+                      child: const EliteSpaceLogo(size: 84),
                     ),
                   ),
                   const SizedBox(height: 24),

@@ -1,5 +1,6 @@
 // lib/app/comitee/features/finance/presentation/admin_add_water_expense_page.dart
 
+import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_expense_model.dart';
@@ -115,24 +116,7 @@ class _AdminAddWaterExpensePageState
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Add Water Expense',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: const FormAppBar('Add Water Expense'),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomPadding),
         child: Column(

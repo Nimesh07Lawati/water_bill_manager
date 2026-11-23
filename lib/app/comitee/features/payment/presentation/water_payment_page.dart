@@ -11,6 +11,7 @@ import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
+import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
 import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
@@ -288,19 +289,9 @@ class _PaymentTile extends ConsumerWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.payments_rounded,
-                  color: Colors.green,
-                  size: 20,
-                ),
-              ),
+              // Same brand coin the bill tile carries: both slips are
+              // letterheaded by the committee, not colour-coded by type.
+              const EliteSpaceLogo(size: 36),
               Expanded(
                 child: Center(
                   child: Text(
