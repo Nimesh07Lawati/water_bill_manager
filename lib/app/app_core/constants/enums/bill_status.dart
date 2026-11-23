@@ -1,6 +1,7 @@
 // lib/app/app_core/enums/bill_status.dart
 
 import 'package:flutter/material.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_strings.dart';
 
 /// Global lifecycle status for a water bill.
 ///
@@ -47,5 +48,21 @@ enum BillStatus {
     BillStatus.paid => Icons.check_circle_rounded,
     BillStatus.overdue => Icons.error_rounded,
     BillStatus.cancelled => Icons.block_rounded,
+  };
+}
+
+/// The status in the user's language.
+///
+/// [BillStatus.label] stays English on purpose: it is what the PDF and the
+/// thermal receipt print, and those builders are plain functions with no
+/// access to a provider. Anything on screen should use this instead.
+extension BillStatusL10n on BillStatus {
+  String localized(AppStrings s) => switch (this) {
+    BillStatus.draft => s.statusDraft,
+    BillStatus.generated => s.statusGenerated,
+    BillStatus.partiallyPaid => s.statusPartiallyPaid,
+    BillStatus.paid => s.statusPaid,
+    BillStatus.overdue => s.statusOverdue,
+    BillStatus.cancelled => s.statusCancelled,
   };
 }

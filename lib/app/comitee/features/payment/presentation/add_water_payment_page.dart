@@ -1,5 +1,6 @@
 // lib/app/comitee/features/payment/presentation/add_water_payment_page.dart
 
+import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/app_core/extension/failure_extensions.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
@@ -21,7 +22,7 @@ class EmployeeAddWaterPayemntPage extends ConsumerStatefulWidget {
 class _EmployeeAddWaterPayemtnState
     extends ConsumerState<EmployeeAddWaterPayemntPage> {
   final _amountCtrl = TextEditingController();
-  DateTime _paymentDate = DateTime.now();
+  NepaliDateTime _paymentDate = NepaliDateTime.now();
   PaymentMethod _selectedPaymentMethod = PaymentMethod.cash;
 
   HouseholdItem? _selectedHousehold;
@@ -62,12 +63,19 @@ class _EmployeeAddWaterPayemtnState
     return [_consumerError, _amountError].every((e) => e == null);
   }
 
+  /// The committee works in BS, so this is the Nepali calendar even though
+  /// the API stores the date in AD — [_submit] converts on the way out.
+  ///
+  /// The picker is handed the app's locale, so its month names and digits
+  /// follow the language pill rather than staying English.
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showNepaliDatePicker(
       context: context,
       initialDate: _paymentDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      firstDate: NepaliDateTime(2070, 1, 1),
+      lastDate: NepaliDateTime.now(),
+      initialDatePickerMode: DatePickerMode.day,
+      locale: ref.read(localeProvider),
     );
     if (picked != null) setState(() => _paymentDate = picked);
   }
@@ -80,7 +88,9 @@ class _EmployeeAddWaterPayemtnState
     final request = AddWaterPaymentRequest(
       houseHoldId: _selectedHousehold!.id,
       consumerName: _selectedHousehold!.consumerName,
-      paymentDate: _paymentDate,
+      // AddWaterPayment stores Gregorian — the BS value the user picked
+      // is converted here, at the one point it leaves the screen.
+      paymentDate: _paymentDate.toDateTime(),
       paidAmount: double.parse(_amountCtrl.text.trim()),
       paymentMethod: _selectedPaymentMethod,
     );
@@ -121,24 +131,7 @@ class _EmployeeAddWaterPayemtnState
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Add Water Payment',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: const FormAppBar('Add Water Payment'),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 20 + bottomPadding),
         child: Column(
@@ -402,7 +395,7 @@ class _DatePickerField extends StatelessWidget {
     required this.theme,
   });
 
-  final DateTime date;
+  final NepaliDateTime date;
   final VoidCallback onTap;
   final ThemeData theme;
 
@@ -428,10 +421,12 @@ class _DatePickerField extends StatelessWidget {
               color: theme.colorScheme.primary,
             ),
             const SizedBox(width: 12),
+            // YYYY-MM-DD, matching how every other BS date in the app is
+            // written — bill dates, reading dates, the payments list.
             Text(
-              '${date.day.toString().padLeft(2, '0')}/'
-              '${date.month.toString().padLeft(2, '0')}/'
-              '${date.year}',
+              '${date.year}-'
+              '${date.month.toString().padLeft(2, '0')}-'
+              '${date.day.toString().padLeft(2, '0')}',
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
               ),

@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 
@@ -46,7 +47,7 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
     if (!item.hasLocation) {
       SnackbarService.showTop(
         context,
-        'No location saved for ${item.consumerName}.',
+        ref.read(stringsProvider).noLocationFor(item.consumerName),
         icon: Icons.location_off_rounded,
       );
       return;
@@ -57,31 +58,17 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     final state = ref.watch(householdListProvider);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
 
-      appBar: AppBar(
-        title: Text(
-          'Consumers',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-      ),
-
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 16),
+            PageHeading(s.consumers),
             Expanded(
               child: state.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -156,7 +143,7 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
 // Styled to match the water bill tile: circular icon header, centered-ish
 // title row, divider, then a clean label/value table below.
 
-class _ConsumerCard extends StatelessWidget {
+class _ConsumerCard extends ConsumerWidget {
   const _ConsumerCard({
     required this.item,
     required this.onTap,
@@ -168,8 +155,9 @@ class _ConsumerCard extends StatelessWidget {
   final VoidCallback onShowOnMap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
 
     return InkWell(
       onTap: onTap,
@@ -251,10 +239,10 @@ class _ConsumerCard extends StatelessWidget {
               children: [
                 _row(
                   theme,
-                  'Location',
-                  'Ward ${item.wardNumber}, ${item.tole}',
+                  s.location,
+                  s.wardAndTole(s.formatNumber(item.wardNumber), item.tole),
                 ),
-                _row(theme, 'Contact', item.contactNumber, isLast: true),
+                _row(theme, s.contact, item.contactNumber, isLast: true),
               ],
             ),
           ],
@@ -314,21 +302,22 @@ class _ConsumerCard extends StatelessWidget {
 /// button's presence is what tells a reader the feature exists, and tapping
 /// it explains the gap instead of leaving the corner mysteriously empty on
 /// some cards.
-class _MapButton extends StatelessWidget {
+class _MapButton extends ConsumerWidget {
   const _MapButton({required this.hasLocation, required this.onTap});
 
   final bool hasLocation;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     final color = hasLocation
         ? theme.colorScheme.primary
         : theme.colorScheme.onSurfaceVariant;
 
     return Tooltip(
-      message: hasLocation ? 'Show on map' : 'No location saved',
+      message: hasLocation ? s.showOnMap : s.noLocationSaved,
       child: Material(
         color: color.withValues(alpha: 0.1),
         shape: const CircleBorder(),
@@ -353,12 +342,13 @@ class _MapButton extends StatelessWidget {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-class _EmptyConsumersView extends StatelessWidget {
+class _EmptyConsumersView extends ConsumerWidget {
   const _EmptyConsumersView();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -387,14 +377,14 @@ class _EmptyConsumersView extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'No consumers found',
+                  s.noConsumersFound,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Consumers will appear here once added',
+                  s.consumersAppearOnceAdded,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -410,14 +400,15 @@ class _EmptyConsumersView extends StatelessWidget {
 
 // ── Error state ───────────────────────────────────────────────────────────────
 
-class _ErrorView extends StatelessWidget {
+class _ErrorView extends ConsumerWidget {
   const _ErrorView({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -436,7 +427,7 @@ class _ErrorView extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+            OutlinedButton(onPressed: onRetry, child: Text(s.retry)),
           ],
         ),
       ),

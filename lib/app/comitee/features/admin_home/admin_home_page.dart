@@ -63,159 +63,150 @@ class AdminHomeScreen extends ConsumerWidget {
         : _countRegisteredThisBsMonth(households.items);
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
+      // HomeTopBar and its SafeArea now live in the shell, so every nav
+      // destination carries the same header instead of only this page.
+      body: RefreshIndicator(
+        onRefresh: () => _refreshAll(ref),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 38),
           children: [
-            const HomeTopBar(),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: () => _refreshAll(ref),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 38),
-                  children: [
-                    DashboardProfileCard(
-                      name: claims?.name ?? '',
-                      roleLabel: claims?.role ?? '',
-                      info: [
-                        const DashboardInfo(
-                          icon: Icons.location_on_outlined,
-                          text: committeeAddress,
-                        ),
-                        DashboardInfo(
-                          icon: Icons.mail_outline_rounded,
-                          text: claims?.email ?? '',
-                        ),
-                        const DashboardInfo(
-                          icon: Icons.call_outlined,
-                          text: committeePhone,
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    DashboardStatGrid(
-                      stats: [
-                        DashboardStat(
-                          label: 'Households',
-                          value: households?.totalItems.toString(),
-                          icon: Icons.checklist_rounded,
-                          color: const Color(0xFF5B4BE0),
-                        ),
-                        DashboardStat(
-                          label: 'This Month',
-                          value: newThisMonth?.toString(),
-                          icon: Icons.event_available_rounded,
-                          color: const Color(0xFF1E9C86),
-                        ),
-                        DashboardStat(
-                          label: 'Payment',
-                          value: totalPayment == null
-                              ? null
-                              : s.formatAmount(totalPayment),
-                          icon: Icons.receipt_rounded,
-                          color: const Color(0xFF2563EB),
-                        ),
-                        DashboardStat(
-                          label: 'Income',
-                          value: totalIncome == null
-                              ? null
-                              : s.formatAmount(totalIncome),
-                          icon: Icons.arrow_circle_up_rounded,
-                          color: AppColors.success,
-                        ),
-                        DashboardStat(
-                          label: 'Expenses',
-                          value: totalExpense == null
-                              ? null
-                              : s.formatAmount(totalExpense),
-                          icon: Icons.trending_down_rounded,
-                          color: const Color(0xFFE11D48),
-                        ),
-                        DashboardStat(
-                          label: 'Old Dues',
-                          value: oldDues == null
-                              ? null
-                              : s.formatAmount(oldDues),
-                          icon: Icons.schedule_rounded,
-                          color: const Color(0xFFDD7B14),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 26),
-
-                    DashboardSectionTitle(s.quickActions),
-                    const SizedBox(height: 12),
-                    DashboardQuickActions(
-                      actions: [
-                        DashboardQuickAction(
-                          icon: Icons.chat_bubble_outline_rounded,
-                          label: 'Chat',
-                          badgeCount: unreadChats,
-                          onTap: () => context.push(AppRoutes.chat),
-                        ),
-                        DashboardQuickAction(
-                          icon: Icons.arrow_circle_up_outlined,
-                          label: 'Add\nIncome',
-                          onTap: () =>
-                              context.push(AppRoutes.adminAddWaterIncome),
-                        ),
-                        DashboardQuickAction(
-                          icon: Icons.arrow_circle_down_outlined,
-                          label: 'Add\nExpense',
-                          onTap: () =>
-                              context.push(AppRoutes.adminAddWaterExpense),
-                        ),
-                        DashboardQuickAction(
-                          icon: Icons.receipt_outlined,
-                          label: 'Add\nPayment',
-                          // Shared add-payment screen — the admin shell has
-                          // no separate route of its own for it.
-                          onTap: () =>
-                              context.push(AppRoutes.employeeAddWaterPayment),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 26),
-
-                    DashboardSectionCard(
-                      icon: Icons.checklist_rounded,
-                      title: 'Consumers',
-                      subtitle: 'View and manage all household customers',
-                      // Shell branch — go() so the bottom nav follows along.
-                      onTap: () => context.go(AppRoutes.adminConsumer),
-                    ),
-                    const SizedBox(height: 12),
-                    DashboardSectionCard(
-                      icon: Icons.account_balance_wallet_rounded,
-                      title: 'Finance',
-                      subtitle: 'Track income, expenses and net balance',
-                      onTap: () => context.go(AppRoutes.adminFinance),
-                    ),
-                    const SizedBox(height: 12),
-                    DashboardSectionCard(
-                      icon: Icons.bar_chart_rounded,
-                      title: s.reports,
-                      subtitle: 'Bills, collections and due reports',
-                      onTap: () => context.go(AppRoutes.adminReports),
-                    ),
-                    const SizedBox(height: 12),
-                    DashboardSectionCard(
-                      icon: Icons.groups_rounded,
-                      title: s.employees,
-                      subtitle: s.viewAndManageEmployees,
-                      onTap: () => context.push(AppRoutes.adminStaffList),
-                    ),
-
-                    const SizedBox(height: 26),
-                    const RecentActivitySection(),
-                  ],
+            DashboardProfileCard(
+              name: claims?.name ?? '',
+              roleLabel: claims?.role ?? '',
+              info: [
+                const DashboardInfo(
+                  icon: Icons.location_on_outlined,
+                  text: committeeAddress,
                 ),
-              ),
+                DashboardInfo(
+                  icon: Icons.mail_outline_rounded,
+                  text: claims?.email ?? '',
+                ),
+                const DashboardInfo(
+                  icon: Icons.call_outlined,
+                  text: committeePhone,
+                ),
+              ],
             ),
+
+            const SizedBox(height: 18),
+
+            DashboardStatGrid(
+              stats: [
+                DashboardStat(
+                  label: s.households,
+                  value: households == null
+                      ? null
+                      : s.formatNumber(households.totalItems),
+                  icon: Icons.home_work_rounded,
+                  color: const Color(0xFF5B4BE0),
+                ),
+                DashboardStat(
+                  label: s.thisMonth,
+                  value: newThisMonth == null
+                      ? null
+                      : s.formatNumber(newThisMonth),
+                  icon: Icons.add_home_rounded,
+                  color: const Color(0xFF1E9C86),
+                ),
+                DashboardStat(
+                  label: s.payment,
+                  value: totalPayment == null
+                      ? null
+                      : s.formatAmount(totalPayment),
+                  icon: Icons.payments_rounded,
+                  color: const Color(0xFF2563EB),
+                ),
+                DashboardStat(
+                  label: s.income,
+                  value: totalIncome == null
+                      ? null
+                      : s.formatAmount(totalIncome),
+                  icon: Icons.trending_up_rounded,
+                  color: AppColors.success,
+                ),
+                DashboardStat(
+                  label: s.expense,
+                  value: totalExpense == null
+                      ? null
+                      : s.formatAmount(totalExpense),
+                  icon: Icons.trending_down_rounded,
+                  color: const Color(0xFFE11D48),
+                ),
+                DashboardStat(
+                  label: s.oldDues,
+                  value: oldDues == null ? null : s.formatAmount(oldDues),
+                  icon: Icons.history_rounded,
+                  color: const Color(0xFFDD7B14),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 26),
+
+            DashboardSectionTitle(s.quickActions),
+            const SizedBox(height: 12),
+            DashboardQuickActions(
+              actions: [
+                DashboardQuickAction(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  label: s.actionChat,
+                  badgeCount: unreadChats,
+                  onTap: () => context.push(AppRoutes.chat),
+                ),
+                DashboardQuickAction(
+                  icon: Icons.arrow_circle_up_outlined,
+                  label: s.actionAddIncome,
+                  onTap: () => context.push(AppRoutes.adminAddWaterIncome),
+                ),
+                DashboardQuickAction(
+                  icon: Icons.arrow_circle_down_outlined,
+                  label: s.actionAddExpense,
+                  onTap: () => context.push(AppRoutes.adminAddWaterExpense),
+                ),
+                DashboardQuickAction(
+                  icon: Icons.receipt_outlined,
+                  label: s.actionAddPayment,
+                  // Shared add-payment screen — the admin shell has
+                  // no separate route of its own for it.
+                  onTap: () => context.push(AppRoutes.employeeAddWaterPayment),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 26),
+
+            DashboardSectionCard(
+              icon: Icons.checklist_rounded,
+              title: s.consumers,
+              subtitle: s.consumersSubtitle,
+              // Shell branch — go() so the bottom nav follows along.
+              onTap: () => context.go(AppRoutes.adminConsumer),
+            ),
+            const SizedBox(height: 12),
+            DashboardSectionCard(
+              icon: Icons.account_balance_wallet_rounded,
+              title: s.finance,
+              subtitle: s.financeSubtitle,
+              onTap: () => context.go(AppRoutes.adminFinance),
+            ),
+            const SizedBox(height: 12),
+            DashboardSectionCard(
+              icon: Icons.bar_chart_rounded,
+              title: s.reports,
+              subtitle: s.reportsSubtitle,
+              onTap: () => context.go(AppRoutes.adminReports),
+            ),
+            const SizedBox(height: 12),
+            DashboardSectionCard(
+              icon: Icons.groups_rounded,
+              title: s.employees,
+              subtitle: s.viewAndManageEmployees,
+              onTap: () => context.push(AppRoutes.adminStaffList),
+            ),
+
+            const SizedBox(height: 26),
+            const RecentActivitySection(),
           ],
         ),
       ),

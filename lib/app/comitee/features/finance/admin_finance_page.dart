@@ -1,5 +1,6 @@
 // lib/app/comitee/features/finance/presentation/admin_finance_screen.dart
 
+import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/admin_finance_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_mapper.dart';
@@ -92,82 +93,77 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          s.finance,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        elevation: 0,
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: theme.colorScheme.primary,
-          unselectedLabelColor: theme.colorScheme.onSurface.withValues(
-            alpha: 0.55,
-          ),
-          indicatorColor: theme.colorScheme.primary,
-          indicatorWeight: 3,
-          tabs: [
-            Tab(text: s.income),
-            Tab(text: s.expense),
-          ],
-        ),
-      ),
-      body: isInitialLoading
-          ? const Center(child: CircularProgressIndicator())
-          : hasError
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline_rounded,
-                      size: 40,
-                      color: Colors.redAccent,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text('Could not load finance data'),
-                    const SizedBox(height: 16),
-                    OutlinedButton(
-                      onPressed: () {
-                        ref
-                            .read(waterIncomeNotifierProvider.notifier)
-                            .refresh();
-                        ref
-                            .read(waterExpenseNotifierProvider.notifier)
-                            .refresh();
-                      },
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : TabBarView(
-              controller: _tabController,
-              children: [
-                TransactionTab(
-                  entries: _filtered(TransactionType.income),
-                  type: TransactionType.income,
-                  total: _total(TransactionType.income),
-                  breakdown: _breakdown(TransactionType.income),
-                ),
-                TransactionTab(
-                  entries: _filtered(TransactionType.expense),
-                  type: TransactionType.expense,
-                  total: _total(TransactionType.expense),
-                  breakdown: _breakdown(TransactionType.expense),
-                ),
-              ],
+      // The tabs rode along as the AppBar's `bottom`; with the bar gone they
+      // sit directly under the heading, which is where they looked anyway.
+      body: Column(
+        children: [
+          PageHeading(s.finance),
+          TabBar(
+            controller: _tabController,
+            labelColor: theme.colorScheme.primary,
+            unselectedLabelColor: theme.colorScheme.onSurface.withValues(
+              alpha: 0.55,
             ),
+            indicatorColor: theme.colorScheme.primary,
+            indicatorWeight: 3,
+            tabs: [
+              Tab(text: s.income),
+              Tab(text: s.expense),
+            ],
+          ),
+          Expanded(
+            child: isInitialLoading
+                ? const Center(child: CircularProgressIndicator())
+                : hasError
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            size: 40,
+                            color: Colors.redAccent,
+                          ),
+                          const SizedBox(height: 12),
+                          const Text('Could not load finance data'),
+                          const SizedBox(height: 16),
+                          OutlinedButton(
+                            onPressed: () {
+                              ref
+                                  .read(waterIncomeNotifierProvider.notifier)
+                                  .refresh();
+                              ref
+                                  .read(waterExpenseNotifierProvider.notifier)
+                                  .refresh();
+                            },
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : TabBarView(
+                    controller: _tabController,
+                    children: [
+                      TransactionTab(
+                        entries: _filtered(TransactionType.income),
+                        type: TransactionType.income,
+                        total: _total(TransactionType.income),
+                        breakdown: _breakdown(TransactionType.income),
+                      ),
+                      TransactionTab(
+                        entries: _filtered(TransactionType.expense),
+                        type: TransactionType.expense,
+                        total: _total(TransactionType.expense),
+                        breakdown: _breakdown(TransactionType.expense),
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

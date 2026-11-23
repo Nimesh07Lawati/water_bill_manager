@@ -1,5 +1,6 @@
 // lib/app/comitee/features/finance/presentation/admin_add_water_income_page.dart
 
+import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/add_water_income_model.dart';
@@ -20,7 +21,7 @@ class _AdminAddWaterIncomePageState
     extends ConsumerState<AdminAddWaterIncomePage> {
   final _amountCtrl = TextEditingController();
   final _descriptionCtrl = TextEditingController();
-  DateTime _incomeDate = DateTime.now();
+  NepaliDateTime _incomeDate = NepaliDateTime.now();
   PaymentMethod _method = PaymentMethod.cash;
   WaterIncomeSourceModel? _selectedSource;
 
@@ -47,12 +48,19 @@ class _AdminAddWaterIncomePageState
     return _sourceError == null && _amountError == null;
   }
 
+  /// The committee keeps its books in BS, so this is the Nepali calendar
+  /// even though the API stores AD — [_submit] converts on the way out.
+  ///
+  /// The picker takes the app's locale, so its month names and digits follow
+  /// the language pill rather than staying English.
   Future<void> _pickDate() async {
-    final picked = await showDatePicker(
+    final picked = await showNepaliDatePicker(
       context: context,
       initialDate: _incomeDate,
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      firstDate: NepaliDateTime(2070, 1, 1),
+      lastDate: NepaliDateTime.now(),
+      initialDatePickerMode: DatePickerMode.day,
+      locale: ref.read(localeProvider),
     );
     if (picked != null) setState(() => _incomeDate = picked);
   }
@@ -62,7 +70,9 @@ class _AdminAddWaterIncomePageState
     setState(() => _isLoading = true);
 
     final request = AddWaterIncomeRequest(
-      incomeDate: _incomeDate,
+      // The endpoint stores Gregorian — the BS value the user picked is
+      // converted here, at the one point it leaves the screen.
+      incomeDate: _incomeDate.toDateTime(),
       waterIncomeSourceId: _selectedSource!.id,
       waterIncomeSourceName: _selectedSource!.name,
       amount: double.parse(_amountCtrl.text.trim()),
@@ -106,24 +116,7 @@ class _AdminAddWaterIncomePageState
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Add Water Income',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: const FormAppBar('Add Water Income'),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottomPadding),
         child: Column(
@@ -213,7 +206,9 @@ class _AdminAddWaterIncomePageState
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      '${_incomeDate.day}/${_incomeDate.month}/${_incomeDate.year}',
+                      '${_incomeDate.year}-'
+                      '${_incomeDate.month.toString().padLeft(2, '0')}-'
+                      '${_incomeDate.day.toString().padLeft(2, '0')}',
                       style: theme.textTheme.bodyMedium,
                     ),
                   ],

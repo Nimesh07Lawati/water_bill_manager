@@ -111,6 +111,69 @@ class AppStrings {
   final String fieldRequired;
   final String enterValidNumber;
 
+  // ── Bills, payments and the consumer list ────────────────────────────────
+  final String waterBilling;
+  final String waterPayments;
+  final String consumerName;
+  final String billNumber;
+  final String billDate;
+  final String status;
+  final String previousReading;
+  final String currentReading;
+  final String consumption;
+  final String ratePerUnit;
+  final String totalAmount;
+  final String amountDue;
+  final String paymentNumber;
+  final String paymentDate;
+  final String amountPaid;
+  final String printBill;
+  final String printReceipt;
+  final String noBillsFound;
+  final String billsAppearOnceGenerated;
+  final String noPaymentsFound;
+  final String paymentsAppearOnceRecorded;
+  final String consumersAppearOnceAdded;
+  final String location;
+  final String contact;
+  final String showOnMap;
+  final String noLocationSaved;
+  final String Function(String) noLocationFor;
+  final String Function(String ward, String tole) wardAndTole;
+  final String unitKiloLitre;
+  final String retry;
+  final String somethingWentWrong;
+
+  // ── Bill status ───────────────────────────────────────────────────────────
+  final String statusDraft;
+  final String statusGenerated;
+  final String statusPartiallyPaid;
+  final String statusPaid;
+  final String statusOverdue;
+  final String statusCancelled;
+
+  // ── Dashboards ────────────────────────────────────────────────────────────
+  final String households;
+  final String thisMonth;
+  final String payment;
+  final String payments;
+  final String oldDues;
+  final String overdue;
+  final String receipts;
+  final String actionChat;
+  final String actionAddIncome;
+  final String actionAddExpense;
+  final String actionAddPayment;
+  final String actionAddReading;
+  final String actionAddHousehold;
+  final String consumersSubtitle;
+  final String financeSubtitle;
+  final String reportsSubtitle;
+  final String householdsSubtitle;
+  final String billsSubtitle;
+  final String paymentsSubtitle;
+  final String receiptsSubtitle;
+
   const AppStrings({
     // Meta
     required this.isNepali,
@@ -214,6 +277,66 @@ class AppStrings {
     required this.saveConsumer,
     required this.fieldRequired,
     required this.enterValidNumber,
+    // Bills, payments and the consumer list
+    required this.waterBilling,
+    required this.waterPayments,
+    required this.consumerName,
+    required this.billNumber,
+    required this.billDate,
+    required this.status,
+    required this.previousReading,
+    required this.currentReading,
+    required this.consumption,
+    required this.ratePerUnit,
+    required this.totalAmount,
+    required this.amountDue,
+    required this.paymentNumber,
+    required this.paymentDate,
+    required this.amountPaid,
+    required this.printBill,
+    required this.printReceipt,
+    required this.noBillsFound,
+    required this.billsAppearOnceGenerated,
+    required this.noPaymentsFound,
+    required this.paymentsAppearOnceRecorded,
+    required this.consumersAppearOnceAdded,
+    required this.location,
+    required this.contact,
+    required this.showOnMap,
+    required this.noLocationSaved,
+    required this.noLocationFor,
+    required this.wardAndTole,
+    required this.unitKiloLitre,
+    required this.retry,
+    required this.somethingWentWrong,
+    // Bill status
+    required this.statusDraft,
+    required this.statusGenerated,
+    required this.statusPartiallyPaid,
+    required this.statusPaid,
+    required this.statusOverdue,
+    required this.statusCancelled,
+    // Dashboards
+    required this.households,
+    required this.thisMonth,
+    required this.payment,
+    required this.payments,
+    required this.oldDues,
+    required this.overdue,
+    required this.receipts,
+    required this.actionChat,
+    required this.actionAddIncome,
+    required this.actionAddExpense,
+    required this.actionAddPayment,
+    required this.actionAddReading,
+    required this.actionAddHousehold,
+    required this.consumersSubtitle,
+    required this.financeSubtitle,
+    required this.reportsSubtitle,
+    required this.householdsSubtitle,
+    required this.billsSubtitle,
+    required this.paymentsSubtitle,
+    required this.receiptsSubtitle,
   });
 
   // ── Number formatting ─────────────────────────────────────────────────────
@@ -387,6 +510,66 @@ class AppStrings {
     saveConsumer: 'Save Consumer',
     fieldRequired: 'This field is required',
     enterValidNumber: 'Enter a valid number',
+    // Bills, payments and the consumer list
+    waterBilling: 'Water Billing',
+    waterPayments: 'Water Payments',
+    consumerName: 'Consumer Name',
+    billNumber: 'Bill Number',
+    billDate: 'Bill Date',
+    status: 'Status',
+    previousReading: 'Previous Reading',
+    currentReading: 'Current Reading',
+    consumption: 'Consumption',
+    ratePerUnit: 'Rate / kL',
+    totalAmount: 'Total Amount',
+    amountDue: 'Amount Due',
+    paymentNumber: 'Payment Number',
+    paymentDate: 'Payment Date',
+    amountPaid: 'Amount Paid',
+    printBill: 'Print bill',
+    printReceipt: 'Print receipt',
+    noBillsFound: 'No bills found',
+    billsAppearOnceGenerated: 'Bills will appear here once generated',
+    noPaymentsFound: 'No payments found',
+    paymentsAppearOnceRecorded: 'Payments will appear here once recorded',
+    consumersAppearOnceAdded: 'Consumers will appear here once added',
+    location: 'Location',
+    contact: 'Contact',
+    showOnMap: 'Show on map',
+    noLocationSaved: 'No location saved',
+    noLocationFor: _enNoLocationFor,
+    wardAndTole: _enWardAndTole,
+    unitKiloLitre: 'kL',
+    retry: 'Retry',
+    somethingWentWrong: 'Something went wrong. Please try again.',
+    // Bill status
+    statusDraft: 'Draft',
+    statusGenerated: 'Generated',
+    statusPartiallyPaid: 'Partially Paid',
+    statusPaid: 'Paid',
+    statusOverdue: 'Overdue',
+    statusCancelled: 'Cancelled',
+    // Dashboards
+    households: 'Households',
+    thisMonth: 'This Month',
+    payment: 'Payment',
+    payments: 'Payments',
+    oldDues: 'Old Dues',
+    overdue: 'Overdue',
+    receipts: 'Receipts',
+    actionChat: 'Chat',
+    actionAddIncome: 'Add\nIncome',
+    actionAddExpense: 'Add\nExpense',
+    actionAddPayment: 'Add\nPayment',
+    actionAddReading: 'Add\nReading',
+    actionAddHousehold: 'Add\nHousehold',
+    consumersSubtitle: 'View and manage all household customers',
+    financeSubtitle: 'Track income, expenses and net balance',
+    reportsSubtitle: 'Bills, collections and due reports',
+    householdsSubtitle: 'View and manage registered households',
+    billsSubtitle: 'Generate and review water bills',
+    paymentsSubtitle: 'Record and track collections',
+    receiptsSubtitle: 'View receipts issued to households',
   );
 
   factory AppStrings.ne() => const AppStrings(
@@ -492,6 +675,66 @@ class AppStrings {
     saveConsumer: 'उपभोक्ता सुरक्षित गर्नुहोस्',
     fieldRequired: 'यो फिल्ड आवश्यक छ',
     enterValidNumber: 'मान्य नम्बर प्रविष्ट गर्नुहोस्',
+    // Bills, payments and the consumer list
+    waterBilling: 'पानी बिलिङ',
+    waterPayments: 'पानी भुक्तानी',
+    consumerName: 'उपभोक्ताको नाम',
+    billNumber: 'बिल नम्बर',
+    billDate: 'बिल मिति',
+    status: 'स्थिति',
+    previousReading: 'अघिल्लो रिडिङ',
+    currentReading: 'हालको रिडिङ',
+    consumption: 'खपत',
+    ratePerUnit: 'दर / कि.ली.',
+    totalAmount: 'कुल रकम',
+    amountDue: 'बाँकी रकम',
+    paymentNumber: 'भुक्तानी नम्बर',
+    paymentDate: 'भुक्तानी मिति',
+    amountPaid: 'भुक्तानी रकम',
+    printBill: 'बिल प्रिन्ट गर्नुहोस्',
+    printReceipt: 'रसिद प्रिन्ट गर्नुहोस्',
+    noBillsFound: 'कुनै बिल फेला परेन',
+    billsAppearOnceGenerated: 'बिल जारी भएपछि यहाँ देखिनेछ',
+    noPaymentsFound: 'कुनै भुक्तानी फेला परेन',
+    paymentsAppearOnceRecorded: 'भुक्तानी दर्ता भएपछि यहाँ देखिनेछ',
+    consumersAppearOnceAdded: 'उपभोक्ता थपिएपछि यहाँ देखिनेछ',
+    location: 'स्थान',
+    contact: 'सम्पर्क',
+    showOnMap: 'नक्सामा हेर्नुहोस्',
+    noLocationSaved: 'स्थान सुरक्षित छैन',
+    noLocationFor: _neNoLocationFor,
+    wardAndTole: _neWardAndTole,
+    unitKiloLitre: 'कि.ली.',
+    retry: 'पुन: प्रयास',
+    somethingWentWrong: 'केही गडबड भयो। कृपया पुन: प्रयास गर्नुहोस्।',
+    // Bill status
+    statusDraft: 'मस्यौदा',
+    statusGenerated: 'जारी',
+    statusPartiallyPaid: 'आंशिक भुक्तानी',
+    statusPaid: 'भुक्तानी भयो',
+    statusOverdue: 'म्याद नाघेको',
+    statusCancelled: 'रद्द',
+    // Dashboards
+    households: 'घरधुरी',
+    thisMonth: 'यो महिना',
+    payment: 'भुक्तानी',
+    payments: 'भुक्तानीहरू',
+    oldDues: 'पुरानो बाँकी',
+    overdue: 'म्याद नाघेको',
+    receipts: 'रसिदहरू',
+    actionChat: 'कुराकानी',
+    actionAddIncome: 'आम्दानी\nथप्नुहोस्',
+    actionAddExpense: 'खर्च\nथप्नुहोस्',
+    actionAddPayment: 'भुक्तानी\nथप्नुहोस्',
+    actionAddReading: 'रिडिङ\nथप्नुहोस्',
+    actionAddHousehold: 'घरधुरी\nथप्नुहोस्',
+    consumersSubtitle: 'सबै घरधुरी उपभोक्ता हेर्नुहोस् र व्यवस्थापन गर्नुहोस्',
+    financeSubtitle: 'आम्दानी, खर्च र बाँकी रकम हेर्नुहोस्',
+    reportsSubtitle: 'बिल, संकलन र बाँकी प्रतिवेदन',
+    householdsSubtitle: 'दर्ता भएका घरधुरी हेर्नुहोस् र व्यवस्थापन गर्नुहोस्',
+    billsSubtitle: 'पानी बिल जारी र समीक्षा गर्नुहोस्',
+    paymentsSubtitle: 'संकलन दर्ता र अनुगमन गर्नुहोस्',
+    receiptsSubtitle: 'घरधुरीलाई जारी रसिद हेर्नुहोस्',
   );
 }
 
@@ -501,6 +744,10 @@ class AppStrings {
 String _enLeftCount(int n) => '$n left';
 String _neLeftCount(int n) => '$n बाँकी';
 String _enShowingCount(int n) => 'Showing $n consumers';
+String _enNoLocationFor(String name) => 'No location saved for $name.';
+String _neNoLocationFor(String name) => '$name को स्थान सुरक्षित छैन।';
+String _enWardAndTole(String ward, String tole) => 'Ward $ward, $tole';
+String _neWardAndTole(String ward, String tole) => 'वडा $ward, $tole';
 String _neShowingCount(int n) => '$n उपभोक्ताहरू देखाइँदै';
 
 // ── Provider ──────────────────────────────────────────────────────────────────

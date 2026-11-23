@@ -40,6 +40,9 @@ dependencies:
   esc_pos_utils_plus: ^2.0.4
   print_bluetooth_thermal: ^1.2.5
   image: ^4.13.1
+  # Pulled in transitively by nepali_date_picker, but DateNormalizer uses it
+  # directly — declared so a picker upgrade cannot drop it out from under us.
+  nepali_utils: ^3.0.8
   
 
 dev_dependencies:

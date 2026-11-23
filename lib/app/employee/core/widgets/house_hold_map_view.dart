@@ -198,10 +198,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
   void _onMarkerTap(HouseholdItem item) {
     setState(() => _selectedHouseholdId = item.id);
     if (_isMapReady) {
-      _mapController.move(
-        LatLng(item.latitude, item.longitude),
-        _mapController.camera.zoom,
-      );
+      _mapController.move(item.location!, _mapController.camera.zoom);
     }
   }
 
@@ -310,7 +307,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     // result should also zoom in close enough to identify the house.
     _onMarkerTap(item);
     if (_isMapReady) {
-      _mapController.move(LatLng(item.latitude, item.longitude), 17);
+      _mapController.move(item.location!, 17);
     }
   }
 
@@ -401,7 +398,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     }
 
     if (!_isMapReady || !mounted) return;
-    _mapController.move(LatLng(focused.latitude, focused.longitude), 17);
+    _mapController.move(focused.location!, 17);
     _hasFramedCamera = true;
   }
 
@@ -409,16 +406,16 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     // Start on the focused household so the very first frame is already in
     // the right place, instead of drifting there once the map is ready.
     final focused = _focusedItem;
-    if (focused != null) return LatLng(focused.latitude, focused.longitude);
+    if (focused != null) return focused.location!;
 
     final located = widget.items.where((i) => i.hasLocation).toList();
     if (located.isNotEmpty) {
+      final points = located.map((i) => i.location!).toList();
       final avgLat =
-          located.map((i) => i.latitude).reduce((a, b) => a + b) /
-          located.length;
+          points.map((p) => p.latitude).reduce((a, b) => a + b) / points.length;
       final avgLng =
-          located.map((i) => i.longitude).reduce((a, b) => a + b) /
-          located.length;
+          points.map((p) => p.longitude).reduce((a, b) => a + b) /
+          points.length;
       return LatLng(avgLat, avgLng);
     }
     if (_currentPosition != null) return _currentPosition!;
@@ -432,7 +429,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
 
     final located = widget.items.where((i) => i.hasLocation).toList();
     final points = [
-      ...located.map((i) => LatLng(i.latitude, i.longitude)),
+      ...located.map((i) => i.location!),
       ?_currentPosition,
     ];
 
@@ -591,7 +588,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
                 ...locatedItems.map((item) {
                   final isSelected = item.id == _selectedHouseholdId;
                   return Marker(
-                    point: LatLng(item.latitude, item.longitude),
+                    point: item.location!,
                     width: 48,
                     height: 48,
                     // A pin points down, so its tip — not its centre — is

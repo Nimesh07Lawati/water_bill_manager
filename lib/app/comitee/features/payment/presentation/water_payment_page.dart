@@ -5,9 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:water_bill_manager/app/app_core/constants/organisation.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_strings.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
+import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
+import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
+import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
+import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
+import 'package:water_bill_manager/app/app_core/widgets/receipt_preview.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
+import 'package:water_bill_manager/app/comitee/features/payment/presentation/payment_receipt.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
 import 'package:water_bill_manager/app/app_core/constants/theme/pdf_fonts.dart';
 
@@ -30,75 +39,159 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     final state = ref.watch(waterPaymentNotifierProvider);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Water Payments',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
+      body: Column(
+        children: [
+          PageHeading(s.waterPayments),
+          Expanded(
+            child: state.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => _ErrorView(
+                message: _errorMessage(err, s),
+                onRetry: () =>
+                    ref.read(waterPaymentNotifierProvider.notifier).refresh(),
+              ),
+              data: (page) => RefreshIndicator(
+                onRefresh: () =>
+                    ref.read(waterPaymentNotifierProvider.notifier).refresh(),
+                child: page.items.isEmpty
+                    ? const _EmptyView()
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: page.items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final payment = page.items[index];
+                          return _PaymentTile(
+                            payment: payment,
+                            onPrint: () => _handlePrint(context, payment),
+                          );
+                        },
+                      ),
+              ),
+            ),
           ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-      ),
-      body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => _ErrorView(
-          message: _errorMessage(err),
-          onRetry: () =>
-              ref.read(waterPaymentNotifierProvider.notifier).refresh(),
-        ),
-        data: (page) => RefreshIndicator(
-          onRefresh: () =>
-              ref.read(waterPaymentNotifierProvider.notifier).refresh(),
-          child: page.items.isEmpty
-              ? const _EmptyView()
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: page.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final payment = page.items[index];
-                    return _PaymentTile(
-                      payment: payment,
-                      onPrint: () => _handlePrint(context, payment),
-                    );
-                  },
-                ),
-        ),
+        ],
       ),
     );
   }
 
-  String _errorMessage(Object err) {
+  String _errorMessage(Object err, AppStrings s) {
+    // A Failure carries a server message, which arrives in whatever language
+    // the API speaks — only the local fallback can be translated here.
     if (err is Failure) return err.message;
-    return 'Something went wrong. Please try again.';
+    return s.somethingWentWrong;
   }
 
-  /// Builds the receipt straight from the payment already on screen.
+  /// Asks where the receipt should go, then sends it.
   ///
-  /// This used to POST AddWaterReceipt first and print from its response,
-  /// because the receipt carried fields the payment list does not have
-  /// (address, bill number, meter readings, outstanding). That made the
-  /// print button a *write*: every tap tried to create a receipt row, so a
-  /// second tap on the same payment hit a duplicate and the server
-  /// answered 500 — the dialog never opened at all.
+  /// Both paths build from the payment already on screen. This used to POST
+  /// AddWaterReceipt first and print from its response, because the receipt
+  /// carried fields the payment list does not have (address, bill number,
+  /// meter readings, outstanding). That made the print button a *write*:
+  /// every tap tried to create a receipt row, so a second tap on the same
+  /// payment hit a duplicate and the server answered 500 — the dialog never
+  /// opened at all.
   ///
-  /// Printing is now a pure local render of the six fields
-  /// FilterWaterPayment returns, matching how the billing page has always
-  /// worked. It cannot fail on the server, and it re-prints as often as
-  /// you like. The trade-off is a leaner receipt: the fields that only
-  /// existed on the receipt record are gone until there's a GET endpoint
-  /// to read them from.
+  /// Printing is now a pure local render of the fields FilterWaterPayment
+  /// returns, matching how the billing page has always worked. It cannot fail
+  /// on the server, and it re-prints as often as you like. The trade-off is a
+  /// leaner receipt: the fields that only existed on the receipt record are
+  /// gone until there's a GET endpoint to read them from.
+  ///
+  /// The two destinations are not interchangeable — see `_handlePrint` in
+  /// water_billing_page for why the committee's 58 mm Bluetooth printer
+  /// cannot be reached through a PDF.
   Future<void> _handlePrint(
+    BuildContext context,
+    WaterPaymentModel payment,
+  ) async {
+    final target = await showPrintOptionsSheet(context);
+    if (target == null || !context.mounted) return;
+
+    switch (target) {
+      case PrintTarget.pdf:
+        await _printPdf(context, payment);
+
+      case PrintTarget.thermal:
+        await _printThermal(
+          context,
+          payment,
+          ref.read(savedPrinterProvider).value,
+        );
+
+      case PrintTarget.preview:
+        // Renders the same raster the printer is sent, so the slip can be
+        // checked — layout, Devanagari, the lot — with no printer present.
+        await showReceiptPreview(
+          context,
+          buildPaymentReceiptRows(payment),
+          title: 'Receipt preview',
+        );
+
+      case PrintTarget.choosePrinter:
+        // The picker saves the choice itself, so the next print skips
+        // straight to PrintTarget.thermal.
+        final chosen = await showPrinterPickerSheet(context);
+        if (chosen == null || !context.mounted) return;
+        await _printThermal(context, payment, chosen);
+    }
+  }
+
+  Future<void> _printThermal(
+    BuildContext context,
+    WaterPaymentModel payment,
+    ThermalPrinter? printer,
+  ) async {
+    if (printer == null) return;
+
+    // Rasterising and pushing the receipt over Bluetooth takes a couple of
+    // seconds, and the printer gives no feedback until paper moves — so say
+    // something immediately rather than leaving the tap looking dead.
+    SnackbarService.showTop(
+      context,
+      'Sending to ${printer.name}…',
+      icon: Icons.print_rounded,
+    );
+
+    try {
+      final bytes = await buildPaymentReceiptBytes(payment);
+      await ref
+          .read(thermalPrinterServiceProvider)
+          .printReceipt(bytes, printer);
+
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Receipt sent to ${printer.name}',
+        icon: Icons.check_circle_outline_rounded,
+        backgroundColor: Colors.green.shade600,
+      );
+    } on ThermalPrinterException catch (e) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        e.message,
+        icon: Icons.print_disabled_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Could not print the receipt',
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    }
+  }
+
+  Future<void> _printPdf(
     BuildContext context,
     WaterPaymentModel payment,
   ) async {
@@ -113,7 +206,7 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
             children: [
               pw.Center(
                 child: pw.Text(
-                  'Jalakanya Khaneypani',
+                  kOrganisationName,
                   style: pw.TextStyle(
                     fontSize: 18,
                     fontWeight: pw.FontWeight.bold,
@@ -130,7 +223,7 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
               pw.Divider(),
               _pdfRow('Consumer Name', payment.consumerName),
               _pdfRow('Payment Number', payment.paymentNumber),
-              _pdfRow('Payment Date', payment.paymentDate),
+              _pdfRow('Payment Date', payment.paymentDateBs),
               pw.Divider(),
               pw.SizedBox(height: 12),
               pw.Align(
@@ -182,15 +275,16 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
 
 // ── Payment tile ──────────────────────────────────────────────────────────────
 
-class _PaymentTile extends StatelessWidget {
+class _PaymentTile extends ConsumerWidget {
   const _PaymentTile({required this.payment, required this.onPrint});
 
   final WaterPaymentModel payment;
   final VoidCallback onPrint;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -207,23 +301,13 @@ class _PaymentTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.payments_rounded,
-                  color: Colors.green,
-                  size: 20,
-                ),
-              ),
+              // Same brand coin the bill tile carries: both slips are
+              // letterheaded by the committee, not colour-coded by type.
+              const EliteSpaceLogo(size: 36),
               Expanded(
                 child: Center(
                   child: Text(
-                    'Jalakanya Khaneypani',
+                    kOrganisationName,
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -242,7 +326,7 @@ class _PaymentTile extends StatelessWidget {
                   iconSize: 20,
                   padding: EdgeInsets.zero,
                   color: theme.colorScheme.primary,
-                  tooltip: 'Print receipt',
+                  tooltip: s.printReceipt,
                 ),
               ),
             ],
@@ -253,7 +337,7 @@ class _PaymentTile extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: Text(
-              payment.paymentDate,
+              payment.paymentDateBs,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -270,12 +354,12 @@ class _PaymentTile extends StatelessWidget {
           Table(
             columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(1)},
             children: [
-              _row(theme, 'Consumer Name', payment.consumerName),
-              _row(theme, 'Payment Number', payment.paymentNumber),
+              _row(theme, s.consumerName, payment.consumerName),
+              _row(theme, s.paymentNumber, payment.paymentNumber),
               _row(
                 theme,
-                'Amount Paid',
-                'Rs. ${payment.paidAmount.toStringAsFixed(0)}',
+                s.amountPaid,
+                s.formatAmount(payment.paidAmount),
                 valueColor: Colors.green.shade700,
                 bold: true,
                 isLast: true,
@@ -335,12 +419,13 @@ class _PaymentTile extends StatelessWidget {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-class _EmptyView extends StatelessWidget {
+class _EmptyView extends ConsumerWidget {
   const _EmptyView();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     return Center(
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -363,14 +448,14 @@ class _EmptyView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'No payments found',
+                s.noPaymentsFound,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'Payments will appear here once recorded',
+                s.paymentsAppearOnceRecorded,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -385,13 +470,14 @@ class _EmptyView extends StatelessWidget {
 
 // ── Error state ───────────────────────────────────────────────────────────────
 
-class _ErrorView extends StatelessWidget {
+class _ErrorView extends ConsumerWidget {
   const _ErrorView({required this.message, required this.onRetry});
   final String message;
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -406,7 +492,7 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+            OutlinedButton(onPressed: onRetry, child: Text(s.retry)),
           ],
         ),
       ),

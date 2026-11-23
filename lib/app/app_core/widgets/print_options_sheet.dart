@@ -3,6 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
+import 'package:water_bill_manager/app/app_core/services/escpos_receipt.dart';
+import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
 
 /// Where a bill should be sent.
@@ -16,6 +18,9 @@ enum PrintTarget {
   /// Open the picker first — either nothing is saved yet, or the user wants
   /// a different printer.
   choosePrinter,
+
+  /// Show the slip on screen instead of printing it.
+  preview,
 }
 
 Future<PrintTarget?> showPrintOptionsSheet(BuildContext context) {
@@ -74,9 +79,8 @@ class _PrintOptionsSheet extends ConsumerWidget {
               trailing: saved == null
                   ? null
                   : TextButton(
-                      onPressed: () => Navigator.of(
-                        context,
-                      ).pop(PrintTarget.choosePrinter),
+                      onPressed: () =>
+                          Navigator.of(context).pop(PrintTarget.choosePrinter),
                       child: const Text('Change'),
                     ),
             ),
@@ -87,6 +91,14 @@ class _PrintOptionsSheet extends ConsumerWidget {
             title: 'PDF',
             subtitle: 'Save, share, or send to a Wi-Fi printer',
             onTap: () => Navigator.of(context).pop(PrintTarget.pdf),
+          ),
+          const SizedBox(height: 10),
+
+          _OptionTile(
+            icon: Icons.visibility_outlined,
+            title: 'Preview',
+            subtitle: 'See the slip without printing it',
+            onTap: () => Navigator.of(context).pop(PrintTarget.preview),
           ),
         ],
       ),
@@ -188,6 +200,14 @@ class _PrinterPickerSheet extends ConsumerWidget {
                           icon: Icons.print_rounded,
                           title: printer.name,
                           subtitle: printer.address,
+                          // A text-only slip, so a blank bill can be told
+                          // apart from a dead connection without guessing.
+                          trailing: IconButton(
+                            tooltip: 'Print test page',
+                            icon: const Icon(Icons.description_outlined),
+                            onPressed: () =>
+                                _printTestPage(context, ref, printer),
+                          ),
                           onTap: () async {
                             final navigator = Navigator.of(context);
                             // Switching printers has to drop the old socket:
@@ -211,6 +231,43 @@ class _PrinterPickerSheet extends ConsumerWidget {
   }
 }
 
+/// Sends the plain-text test slip, leaving the picker open so the user can
+/// try another printer if nothing comes out.
+Future<void> _printTestPage(
+  BuildContext context,
+  WidgetRef ref,
+  ThermalPrinter printer,
+) async {
+  try {
+    final units = await buildTestPrint();
+    await ref.read(thermalPrinterServiceProvider).printReceipt(units, printer);
+
+    if (!context.mounted) return;
+    SnackbarService.showTop(
+      context,
+      'Test page sent to ${printer.name}',
+      icon: Icons.check_circle_outline_rounded,
+      backgroundColor: Colors.green.shade600,
+    );
+  } on ThermalPrinterException catch (e) {
+    if (!context.mounted) return;
+    SnackbarService.showTop(
+      context,
+      e.message,
+      icon: Icons.print_disabled_rounded,
+      backgroundColor: Colors.red.shade600,
+    );
+  } catch (_) {
+    if (!context.mounted) return;
+    SnackbarService.showTop(
+      context,
+      'Could not reach the printer',
+      icon: Icons.error_outline_rounded,
+      backgroundColor: Colors.red.shade600,
+    );
+  }
+}
+
 // ── Pieces ────────────────────────────────────────────────────────────────────
 
 class _GrabHandle extends StatelessWidget {
@@ -223,9 +280,7 @@ class _GrabHandle extends StatelessWidget {
         width: 40,
         height: 4,
         decoration: BoxDecoration(
-          color: Theme.of(
-            context,
-          ).colorScheme.outline.withValues(alpha: 0.3),
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
           borderRadius: BorderRadius.circular(2),
         ),
       ),

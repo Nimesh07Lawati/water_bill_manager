@@ -5,11 +5,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:water_bill_manager/app/app_core/constants/organisation.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_strings.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
+import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
+import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
+import 'package:water_bill_manager/app/app_core/widgets/receipt_preview.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/bill_receipt.dart';
@@ -24,55 +29,55 @@ class WaterBillingPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     final state = ref.watch(waterBillingNotifierProvider);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Water Billing',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
+      body: Column(
+        children: [
+          PageHeading(s.waterBilling),
+          Expanded(
+            child: state.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => _ErrorView(
+                message: _errorMessage(err, s),
+                onRetry: () =>
+                    ref.read(waterBillingNotifierProvider.notifier).refresh(),
+              ),
+              data: (page) => RefreshIndicator(
+                onRefresh: () =>
+                    ref.read(waterBillingNotifierProvider.notifier).refresh(),
+                child: page.items.isEmpty
+                    ? const _EmptyView()
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: page.items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) => _BillTile(
+                          bill: page.items[index],
+                          onPrint: (rate) => _handlePrint(
+                            context,
+                            ref,
+                            page.items[index],
+                            rate,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
           ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-      ),
-      body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => _ErrorView(
-          message: _errorMessage(err),
-          onRetry: () =>
-              ref.read(waterBillingNotifierProvider.notifier).refresh(),
-        ),
-        data: (page) => RefreshIndicator(
-          onRefresh: () =>
-              ref.read(waterBillingNotifierProvider.notifier).refresh(),
-          child: page.items.isEmpty
-              ? const _EmptyView()
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: page.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) => _BillTile(
-                    bill: page.items[index],
-                    onPrint: (rate) =>
-                        _handlePrint(context, ref, page.items[index], rate),
-                  ),
-                ),
-        ),
+        ],
       ),
     );
   }
 
-  String _errorMessage(Object err) {
+  String _errorMessage(Object err, AppStrings s) {
+    // A Failure carries a server message, which arrives in whatever language
+    // the API speaks — only the local fallback can be translated here.
     if (err is Failure) return err.message;
-    return 'Something went wrong. Please try again.';
+    return s.somethingWentWrong;
   }
 
   /// Asks where the bill should go, then sends it.
@@ -104,6 +109,15 @@ class WaterBillingPage extends ConsumerWidget {
           ref.read(savedPrinterProvider).value,
         );
 
+      case PrintTarget.preview:
+        // Renders the same raster the printer is sent, so the slip can be
+        // checked — layout, Devanagari, the lot — with no printer present.
+        await showReceiptPreview(
+          context,
+          buildBillReceiptRows(bill, ratePerUnit: ratePerUnit),
+          title: 'Bill preview',
+        );
+
       case PrintTarget.choosePrinter:
         // The picker saves the choice itself, so the next print skips
         // straight to PrintTarget.thermal.
@@ -132,11 +146,10 @@ class WaterBillingPage extends ConsumerWidget {
     );
 
     try {
-      final bytes = await buildBillReceiptBytes(
-        bill,
-        ratePerUnit: ratePerUnit,
-      );
-      await ref.read(thermalPrinterServiceProvider).printBytes(bytes, printer);
+      final bytes = await buildBillReceiptBytes(bill, ratePerUnit: ratePerUnit);
+      await ref
+          .read(thermalPrinterServiceProvider)
+          .printReceipt(bytes, printer);
 
       if (!context.mounted) return;
       SnackbarService.showTop(
@@ -280,6 +293,7 @@ class _BillTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     final status = bill.billStatus;
 
     // The tariff from the API is the real figure. The rate derived from
@@ -305,19 +319,10 @@ class _BillTile extends ConsumerWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.water_drop_rounded,
-                  color: theme.colorScheme.primary,
-                  size: 20,
-                ),
-              ),
+              // The brand coin rather than a tinted water drop: this row is
+              // the slip's letterhead, and the mark is what the consumer
+              // already sees on the QR sticker glued to their meter.
+              const EliteSpaceLogo(size: 36),
               Expanded(
                 child: Center(
                   child: Text(
@@ -340,7 +345,7 @@ class _BillTile extends ConsumerWidget {
                   iconSize: 20,
                   padding: EdgeInsets.zero,
                   color: theme.colorScheme.primary,
-                  tooltip: 'Print bill',
+                  tooltip: s.printBill,
                 ),
               ),
             ],
@@ -368,35 +373,31 @@ class _BillTile extends ConsumerWidget {
           Table(
             columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(1)},
             children: [
-              _row(theme, 'Consumer Name', bill.consumerName),
-              _row(theme, 'Bill Number', bill.billNumber),
-              _statusRow(theme, status),
+              _row(theme, s.consumerName, bill.consumerName),
+              _row(theme, s.billNumber, bill.billNumber),
+              _statusRow(theme, s, status),
               _row(
                 theme,
-                'Previous Reading',
-                bill.previousReading.toStringAsFixed(0),
+                s.previousReading,
+                s.formatNumber(bill.previousReading),
               ),
               _row(
                 theme,
-                'Current Reading',
-                bill.currentReading.toStringAsFixed(0),
+                s.currentReading,
+                s.formatNumber(bill.currentReading),
               ),
               _row(
                 theme,
-                'Consumption',
-                '${bill.consumption.toStringAsFixed(0)} kL',
+                s.consumption,
+                '${s.formatNumber(bill.consumption)} ${s.unitKiloLitre}',
               ),
               if (rate != null)
-                _row(theme, 'Rate / kL', 'Rs. ${formatRatePerUnit(rate)}'),
+                _row(theme, s.ratePerUnit, s.formatAmount(rate)),
+              _row(theme, s.totalAmount, s.formatAmount(bill.totalAmount)),
               _row(
                 theme,
-                'Total Amount',
-                'Rs. ${bill.totalAmount.toStringAsFixed(0)}',
-              ),
-              _row(
-                theme,
-                'Amount Due',
-                'Rs. ${bill.outstandingAmount.toStringAsFixed(0)}',
+                s.amountDue,
+                s.formatAmount(bill.outstandingAmount),
                 valueColor: bill.outstandingAmount > 0
                     ? status.color
                     : Colors.green,
@@ -455,7 +456,7 @@ class _BillTile extends ConsumerWidget {
     );
   }
 
-  TableRow _statusRow(ThemeData theme, BillStatus status) {
+  TableRow _statusRow(ThemeData theme, AppStrings s, BillStatus status) {
     return TableRow(
       decoration: BoxDecoration(
         border: Border(
@@ -468,7 +469,7 @@ class _BillTile extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
           child: Text(
-            'Status',
+            s.status,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -490,7 +491,7 @@ class _BillTile extends ConsumerWidget {
                   Icon(status.icon, size: 12, color: status.color),
                   const SizedBox(width: 4),
                   Text(
-                    status.label,
+                    status.localized(s),
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: status.color,
                       fontWeight: FontWeight.w600,
@@ -508,12 +509,13 @@ class _BillTile extends ConsumerWidget {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-class _EmptyView extends StatelessWidget {
+class _EmptyView extends ConsumerWidget {
   const _EmptyView();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     return Center(
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -536,14 +538,14 @@ class _EmptyView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'No bills found',
+                s.noBillsFound,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'Bills will appear here once generated',
+                s.billsAppearOnceGenerated,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -558,13 +560,14 @@ class _EmptyView extends StatelessWidget {
 
 // ── Error state ───────────────────────────────────────────────────────────────
 
-class _ErrorView extends StatelessWidget {
+class _ErrorView extends ConsumerWidget {
   const _ErrorView({required this.message, required this.onRetry});
   final String message;
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -579,7 +582,7 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+            OutlinedButton(onPressed: onRetry, child: Text(s.retry)),
           ],
         ),
       ),

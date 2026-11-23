@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/app_core/utility/geo_coordinates.dart';
 import 'package:dio/dio.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -154,9 +155,15 @@ class GeocodingService {
     // centring on the point.
     if (south == north && west == east) return null;
 
-    return PlaceBounds(
-      southWest: LatLng(south, west),
-      northEast: LatLng(north, east),
-    );
+    // Nominatim is well behaved, but the caller feeds this straight into
+    // LatLngBounds, which asserts rather than degrades. A box that cannot be
+    // built is reported as "no box" so the caller centres on the point.
+    final southWest = toLatLng(south, west);
+    final northEast = toLatLng(north, east);
+    if (southWest == null || northEast == null) return null;
+    if (southWest.latitude > northEast.latitude) return null;
+    if (southWest.longitude > northEast.longitude) return null;
+
+    return PlaceBounds(southWest: southWest, northEast: northEast);
   }
 }

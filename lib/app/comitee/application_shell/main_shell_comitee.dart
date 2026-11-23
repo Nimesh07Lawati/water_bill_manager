@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:water_bill_manager/app/app_core/constants/routes/app_routes.dart';
 import 'package:water_bill_manager/app/app_core/constants/theme/app_text_style.dart';
+import 'package:water_bill_manager/app/app_core/widgets/dashboard_widgets.dart';
 
 class MainShellAdmin extends StatelessWidget {
   final Widget child;
@@ -52,7 +53,25 @@ class MainShellAdmin extends StatelessWidget {
         }
       },
       child: Scaffold(
-        body: child,
+        // The branded header is shell chrome, not page chrome. It used to
+        // live inside the home page alone, so the language pill, theme toggle
+        // and logout disappeared the moment you tapped another nav
+        // destination. Hoisting it here gives every destination the same
+        // header, pinned while the page below scrolls.
+        //
+        // SafeArea belongs here rather than in each page: it strips the
+        // status-bar inset from the MediaQuery handed down, so the nested
+        // page Scaffolds — and the AppBars several of them carry — do not pad
+        // for it a second time.
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              const HomeTopBar(),
+              Expanded(child: child),
+            ],
+          ),
+        ),
 
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
         floatingActionButton: FloatingActionButton(
