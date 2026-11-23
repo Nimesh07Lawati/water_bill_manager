@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:water_bill_manager/app/app_core/utility/household_qr.dart';
@@ -95,30 +96,13 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
       backgroundColor: theme.colorScheme.surface,
 
       // ─────────────────────────────────────────────────────────────────────
-      // App Bar
-      // ─────────────────────────────────────────────────────────────────────
-      appBar: AppBar(
-        title: Text(
-          'Consumers',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-      ),
-
-      // ─────────────────────────────────────────────────────────────────────
       // Body
       // ─────────────────────────────────────────────────────────────────────
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const PageHeading('Consumers'),
             // ───────────────────────────────────────────────────────────────
             // Consumer Count
             // ───────────────────────────────────────────────────────────────
@@ -295,7 +279,11 @@ class _ConsumerCard extends StatelessWidget {
                 1: FlexColumnWidth(1.4),
               },
               children: [
-                _row(theme, 'Location', 'Ward ${item.wardNumber}, ${item.tole}'),
+                _row(
+                  theme,
+                  'Location',
+                  'Ward ${item.wardNumber}, ${item.tole}',
+                ),
                 _row(theme, 'Contact', item.contactNumber),
                 _row(theme, 'Meter', item.meterNumber),
                 _row(theme, 'Registered', item.registrationDate, isLast: true),

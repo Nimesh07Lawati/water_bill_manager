@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
@@ -263,186 +264,184 @@ class _AdminReportScreenState extends ConsumerState<AdminReportScreen> {
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          s.reports,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
-          ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            /// ── Report Type Selector ──────────────────────────────────────
-            Text(
-              s.reportType,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            ReportTypeSelector(
-              types: reportTypes,
-              selected: _selectedType,
-              onChanged: (value) {
-                setState(() {
-                  _selectedType = value;
-                  _selectedConsumerId = null;
-                  _selectedConsumerName = null;
-                });
-              },
-            ),
-
-            if (isDrilledIntoDetails) ...[
-              const SizedBox(height: 8),
-              TextButton.icon(
-                onPressed: _backToDueReport,
-                icon: const Icon(Icons.arrow_back_rounded, size: 16),
-                label: const Text('Back to Due Report'),
-              ),
-            ],
-
-            const SizedBox(height: 20),
-
-            /// ── Filters ───────────────────────────────────────────────────
-            if (reportTypeNeedsConsumerFilter(_selectedType)) ...[
-              Text(
-                s.filters,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _ConsumerFilterDropdown(
-                label: s.consumer,
-                activeColor: activeColor,
-                selectedId: _selectedConsumerId,
-                selectedName: _selectedConsumerName,
-                allConsumersLabel: s.allConsumers,
-                onSelected: _onConsumerSelected,
-              ),
-              const SizedBox(height: 24),
-            ],
-
-            /// ── Report Preview ────────────────────────────────────────────
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: activeColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(activeConfig.icon, color: activeColor, size: 18),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    activeConfig.label,
-                    style: theme.textTheme.titleSmall?.copyWith(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          PageHeading(s.reports),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  /// ── Report Type Selector ──────────────────────────────────────
+                  Text(
+                    s.reportType,
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
+                  const SizedBox(height: 8),
+                  ReportTypeSelector(
+                    types: reportTypes,
+                    selected: _selectedType,
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedType = value;
+                        _selectedConsumerId = null;
+                        _selectedConsumerName = null;
+                      });
+                    },
                   ),
-                  decoration: BoxDecoration(
-                    color: activeColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
+
+                  if (isDrilledIntoDetails) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: _backToDueReport,
+                      icon: const Icon(Icons.arrow_back_rounded, size: 16),
+                      label: const Text('Back to Due Report'),
+                    ),
+                  ],
+
+                  const SizedBox(height: 20),
+
+                  /// ── Filters ───────────────────────────────────────────────────
+                  if (reportTypeNeedsConsumerFilter(_selectedType)) ...[
+                    Text(
+                      s.filters,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _ConsumerFilterDropdown(
+                      label: s.consumer,
+                      activeColor: activeColor,
+                      selectedId: _selectedConsumerId,
+                      selectedName: _selectedConsumerName,
+                      allConsumersLabel: s.allConsumers,
+                      onSelected: _onConsumerSelected,
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
+                  /// ── Report Preview ────────────────────────────────────────────
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: activeColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Icon(
+                          activeConfig.icon,
+                          color: activeColor,
+                          size: 18,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          activeConfig.label,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: activeColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          'Preview',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: activeColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    'Preview',
-                    style: theme.textTheme.labelSmall?.copyWith(
+
+                  const SizedBox(height: 12),
+
+                  /// Preview card — animates when report type OR consumer changes
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0, 0.04),
+                          end: Offset.zero,
+                        ).animate(anim),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey('$_selectedType-$_selectedConsumerId'),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: activeColor.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [_buildPreview()],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 28),
+
+                  /// ── Action Buttons ────────────────────────────────────────────
+                  if (_isLoading)
+                    Center(child: CircularProgressIndicator(color: activeColor))
+                  else ...[
+                    AppButton(
+                      label: s.downloadPdf,
+                      icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
                       color: activeColor,
-                      fontWeight: FontWeight.w600,
+                      onPressed: canExport
+                          ? () => _generateReport(isPrint: false)
+                          : null,
                     ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 12),
-
-            /// Preview card — animates when report type OR consumer changes
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              transitionBuilder: (child, anim) => FadeTransition(
-                opacity: anim,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.04),
-                    end: Offset.zero,
-                  ).animate(anim),
-                  child: child,
-                ),
-              ),
-              child: KeyedSubtree(
-                key: ValueKey('$_selectedType-$_selectedConsumerId'),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: activeColor.withValues(alpha: 0.2),
+                    const SizedBox(height: 12),
+                    AppButton.outlined(
+                      label: s.printReport,
+                      icon: const Icon(Icons.print_rounded, size: 20),
+                      color: activeColor,
+                      onPressed: canExport
+                          ? () => _generateReport(isPrint: true)
+                          : null,
                     ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [_buildPreview()],
-                  ),
-                ),
+                    if (!_isExportable) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        'This is Sample Data',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ],
               ),
             ),
-
-            const SizedBox(height: 28),
-
-            /// ── Action Buttons ────────────────────────────────────────────
-            if (_isLoading)
-              Center(child: CircularProgressIndicator(color: activeColor))
-            else ...[
-              AppButton(
-                label: s.downloadPdf,
-                icon: const Icon(Icons.picture_as_pdf_rounded, size: 20),
-                color: activeColor,
-                onPressed: canExport
-                    ? () => _generateReport(isPrint: false)
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              AppButton.outlined(
-                label: s.printReport,
-                icon: const Icon(Icons.print_rounded, size: 20),
-                color: activeColor,
-                onPressed: canExport
-                    ? () => _generateReport(isPrint: true)
-                    : null,
-              ),
-              if (!_isExportable) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'This is Sample Data',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

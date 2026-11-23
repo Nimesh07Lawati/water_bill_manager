@@ -22,17 +22,11 @@ class AdminProfilePage extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        // Reached as a bottom-nav tab, so there is no route beneath it to
-        // pop back to — an implied back arrow would go nowhere.
-        automaticallyImplyLeading: false,
-      ),
+      // No AppBar: it carried no title — the heading is the first thing in
+      // the body below — and existed only to hold space under the status bar,
+      // which the shell's SafeArea now does.
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

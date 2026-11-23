@@ -6,10 +6,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/constants/organisation.dart';
+import 'package:water_bill_manager/app/app_core/constants/theme/app_strings.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
+import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/payment_receipt.dart';
@@ -35,57 +37,53 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     final state = ref.watch(waterPaymentNotifierProvider);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        title: Text(
-          'Water Payments',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: theme.colorScheme.onSurface,
+      body: Column(
+        children: [
+          PageHeading(s.waterPayments),
+          Expanded(
+            child: state.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => _ErrorView(
+                message: _errorMessage(err, s),
+                onRetry: () =>
+                    ref.read(waterPaymentNotifierProvider.notifier).refresh(),
+              ),
+              data: (page) => RefreshIndicator(
+                onRefresh: () =>
+                    ref.read(waterPaymentNotifierProvider.notifier).refresh(),
+                child: page.items.isEmpty
+                    ? const _EmptyView()
+                    : ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        itemCount: page.items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final payment = page.items[index];
+                          return _PaymentTile(
+                            payment: payment,
+                            onPrint: () => _handlePrint(context, payment),
+                          );
+                        },
+                      ),
+              ),
+            ),
           ),
-        ),
-        backgroundColor: theme.colorScheme.surface,
-        foregroundColor: theme.colorScheme.onSurface,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-      ),
-      body: state.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => _ErrorView(
-          message: _errorMessage(err),
-          onRetry: () =>
-              ref.read(waterPaymentNotifierProvider.notifier).refresh(),
-        ),
-        data: (page) => RefreshIndicator(
-          onRefresh: () =>
-              ref.read(waterPaymentNotifierProvider.notifier).refresh(),
-          child: page.items.isEmpty
-              ? const _EmptyView()
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  itemCount: page.items.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final payment = page.items[index];
-                    return _PaymentTile(
-                      payment: payment,
-                      onPrint: () => _handlePrint(context, payment),
-                    );
-                  },
-                ),
-        ),
+        ],
       ),
     );
   }
 
-  String _errorMessage(Object err) {
+  String _errorMessage(Object err, AppStrings s) {
+    // A Failure carries a server message, which arrives in whatever language
+    // the API speaks — only the local fallback can be translated here.
     if (err is Failure) return err.message;
-    return 'Something went wrong. Please try again.';
+    return s.somethingWentWrong;
   }
 
   /// Asks where the receipt should go, then sends it.
@@ -264,15 +262,16 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
 
 // ── Payment tile ──────────────────────────────────────────────────────────────
 
-class _PaymentTile extends StatelessWidget {
+class _PaymentTile extends ConsumerWidget {
   const _PaymentTile({required this.payment, required this.onPrint});
 
   final WaterPaymentModel payment;
   final VoidCallback onPrint;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -324,7 +323,7 @@ class _PaymentTile extends StatelessWidget {
                   iconSize: 20,
                   padding: EdgeInsets.zero,
                   color: theme.colorScheme.primary,
-                  tooltip: 'Print receipt',
+                  tooltip: s.printReceipt,
                 ),
               ),
             ],
@@ -352,12 +351,12 @@ class _PaymentTile extends StatelessWidget {
           Table(
             columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(1)},
             children: [
-              _row(theme, 'Consumer Name', payment.consumerName),
-              _row(theme, 'Payment Number', payment.paymentNumber),
+              _row(theme, s.consumerName, payment.consumerName),
+              _row(theme, s.paymentNumber, payment.paymentNumber),
               _row(
                 theme,
-                'Amount Paid',
-                'Rs. ${payment.paidAmount.toStringAsFixed(0)}',
+                s.amountPaid,
+                s.formatAmount(payment.paidAmount),
                 valueColor: Colors.green.shade700,
                 bold: true,
                 isLast: true,
@@ -417,12 +416,13 @@ class _PaymentTile extends StatelessWidget {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-class _EmptyView extends StatelessWidget {
+class _EmptyView extends ConsumerWidget {
   const _EmptyView();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
     return Center(
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -445,14 +445,14 @@ class _EmptyView extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'No payments found',
+                s.noPaymentsFound,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                'Payments will appear here once recorded',
+                s.paymentsAppearOnceRecorded,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -467,13 +467,14 @@ class _EmptyView extends StatelessWidget {
 
 // ── Error state ───────────────────────────────────────────────────────────────
 
-class _ErrorView extends StatelessWidget {
+class _ErrorView extends ConsumerWidget {
   const _ErrorView({required this.message, required this.onRetry});
   final String message;
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(stringsProvider);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -488,7 +489,7 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
+            OutlinedButton(onPressed: onRetry, child: Text(s.retry)),
           ],
         ),
       ),
