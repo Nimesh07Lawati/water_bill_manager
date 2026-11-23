@@ -94,19 +94,23 @@ class AdminHomeScreen extends ConsumerWidget {
             DashboardStatGrid(
               stats: [
                 DashboardStat(
-                  label: 'Households',
-                  value: households?.totalItems.toString(),
+                  label: s.households,
+                  value: households == null
+                      ? null
+                      : s.formatNumber(households.totalItems),
                   icon: Icons.home_work_rounded,
                   color: const Color(0xFF5B4BE0),
                 ),
                 DashboardStat(
-                  label: 'This Month',
-                  value: newThisMonth?.toString(),
+                  label: s.thisMonth,
+                  value: newThisMonth == null
+                      ? null
+                      : s.formatNumber(newThisMonth),
                   icon: Icons.add_home_rounded,
                   color: const Color(0xFF1E9C86),
                 ),
                 DashboardStat(
-                  label: 'Payment',
+                  label: s.payment,
                   value: totalPayment == null
                       ? null
                       : s.formatAmount(totalPayment),
@@ -114,7 +118,7 @@ class AdminHomeScreen extends ConsumerWidget {
                   color: const Color(0xFF2563EB),
                 ),
                 DashboardStat(
-                  label: 'Income',
+                  label: s.income,
                   value: totalIncome == null
                       ? null
                       : s.formatAmount(totalIncome),
@@ -122,7 +126,7 @@ class AdminHomeScreen extends ConsumerWidget {
                   color: AppColors.success,
                 ),
                 DashboardStat(
-                  label: 'Expenses',
+                  label: s.expense,
                   value: totalExpense == null
                       ? null
                       : s.formatAmount(totalExpense),
@@ -130,7 +134,7 @@ class AdminHomeScreen extends ConsumerWidget {
                   color: const Color(0xFFE11D48),
                 ),
                 DashboardStat(
-                  label: 'Old Dues',
+                  label: s.oldDues,
                   value: oldDues == null ? null : s.formatAmount(oldDues),
                   icon: Icons.history_rounded,
                   color: const Color(0xFFDD7B14),
@@ -146,23 +150,23 @@ class AdminHomeScreen extends ConsumerWidget {
               actions: [
                 DashboardQuickAction(
                   icon: Icons.chat_bubble_outline_rounded,
-                  label: 'Chat',
+                  label: s.actionChat,
                   badgeCount: unreadChats,
                   onTap: () => context.push(AppRoutes.chat),
                 ),
                 DashboardQuickAction(
                   icon: Icons.arrow_circle_up_outlined,
-                  label: 'Add\nIncome',
+                  label: s.actionAddIncome,
                   onTap: () => context.push(AppRoutes.adminAddWaterIncome),
                 ),
                 DashboardQuickAction(
                   icon: Icons.arrow_circle_down_outlined,
-                  label: 'Add\nExpense',
+                  label: s.actionAddExpense,
                   onTap: () => context.push(AppRoutes.adminAddWaterExpense),
                 ),
                 DashboardQuickAction(
                   icon: Icons.receipt_outlined,
-                  label: 'Add\nPayment',
+                  label: s.actionAddPayment,
                   // Shared add-payment screen — the admin shell has
                   // no separate route of its own for it.
                   onTap: () => context.push(AppRoutes.employeeAddWaterPayment),
@@ -174,23 +178,23 @@ class AdminHomeScreen extends ConsumerWidget {
 
             DashboardSectionCard(
               icon: Icons.checklist_rounded,
-              title: 'Consumers',
-              subtitle: 'View and manage all household customers',
+              title: s.consumers,
+              subtitle: s.consumersSubtitle,
               // Shell branch — go() so the bottom nav follows along.
               onTap: () => context.go(AppRoutes.adminConsumer),
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(
               icon: Icons.account_balance_wallet_rounded,
-              title: 'Finance',
-              subtitle: 'Track income, expenses and net balance',
+              title: s.finance,
+              subtitle: s.financeSubtitle,
               onTap: () => context.go(AppRoutes.adminFinance),
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(
               icon: Icons.bar_chart_rounded,
               title: s.reports,
-              subtitle: 'Bills, collections and due reports',
+              subtitle: s.reportsSubtitle,
               onTap: () => context.go(AppRoutes.adminReports),
             ),
             const SizedBox(height: 12),

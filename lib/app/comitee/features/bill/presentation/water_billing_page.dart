@@ -14,6 +14,7 @@ import 'package:water_bill_manager/app/app_core/services/thermal_printer_service
 import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
 import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
+import 'package:water_bill_manager/app/app_core/widgets/receipt_preview.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/bill_receipt.dart';
@@ -108,6 +109,15 @@ class WaterBillingPage extends ConsumerWidget {
           ref.read(savedPrinterProvider).value,
         );
 
+      case PrintTarget.preview:
+        // Renders the same raster the printer is sent, so the slip can be
+        // checked — layout, Devanagari, the lot — with no printer present.
+        await showReceiptPreview(
+          context,
+          buildBillReceiptRows(bill, ratePerUnit: ratePerUnit),
+          title: 'Bill preview',
+        );
+
       case PrintTarget.choosePrinter:
         // The picker saves the choice itself, so the next print skips
         // straight to PrintTarget.thermal.
@@ -137,7 +147,9 @@ class WaterBillingPage extends ConsumerWidget {
 
     try {
       final bytes = await buildBillReceiptBytes(bill, ratePerUnit: ratePerUnit);
-      await ref.read(thermalPrinterServiceProvider).printReceipt(bytes, printer);
+      await ref
+          .read(thermalPrinterServiceProvider)
+          .printReceipt(bytes, printer);
 
       if (!context.mounted) return;
       SnackbarService.showTop(

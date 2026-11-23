@@ -152,6 +152,28 @@ class AppStrings {
   final String statusOverdue;
   final String statusCancelled;
 
+  // ── Dashboards ────────────────────────────────────────────────────────────
+  final String households;
+  final String thisMonth;
+  final String payment;
+  final String payments;
+  final String oldDues;
+  final String overdue;
+  final String receipts;
+  final String actionChat;
+  final String actionAddIncome;
+  final String actionAddExpense;
+  final String actionAddPayment;
+  final String actionAddReading;
+  final String actionAddHousehold;
+  final String consumersSubtitle;
+  final String financeSubtitle;
+  final String reportsSubtitle;
+  final String householdsSubtitle;
+  final String billsSubtitle;
+  final String paymentsSubtitle;
+  final String receiptsSubtitle;
+
   const AppStrings({
     // Meta
     required this.isNepali,
@@ -294,6 +316,27 @@ class AppStrings {
     required this.statusPaid,
     required this.statusOverdue,
     required this.statusCancelled,
+    // Dashboards
+    required this.households,
+    required this.thisMonth,
+    required this.payment,
+    required this.payments,
+    required this.oldDues,
+    required this.overdue,
+    required this.receipts,
+    required this.actionChat,
+    required this.actionAddIncome,
+    required this.actionAddExpense,
+    required this.actionAddPayment,
+    required this.actionAddReading,
+    required this.actionAddHousehold,
+    required this.consumersSubtitle,
+    required this.financeSubtitle,
+    required this.reportsSubtitle,
+    required this.householdsSubtitle,
+    required this.billsSubtitle,
+    required this.paymentsSubtitle,
+    required this.receiptsSubtitle,
   });
 
   // ── Number formatting ─────────────────────────────────────────────────────
@@ -506,6 +549,27 @@ class AppStrings {
     statusPaid: 'Paid',
     statusOverdue: 'Overdue',
     statusCancelled: 'Cancelled',
+    // Dashboards
+    households: 'Households',
+    thisMonth: 'This Month',
+    payment: 'Payment',
+    payments: 'Payments',
+    oldDues: 'Old Dues',
+    overdue: 'Overdue',
+    receipts: 'Receipts',
+    actionChat: 'Chat',
+    actionAddIncome: 'Add\nIncome',
+    actionAddExpense: 'Add\nExpense',
+    actionAddPayment: 'Add\nPayment',
+    actionAddReading: 'Add\nReading',
+    actionAddHousehold: 'Add\nHousehold',
+    consumersSubtitle: 'View and manage all household customers',
+    financeSubtitle: 'Track income, expenses and net balance',
+    reportsSubtitle: 'Bills, collections and due reports',
+    householdsSubtitle: 'View and manage registered households',
+    billsSubtitle: 'Generate and review water bills',
+    paymentsSubtitle: 'Record and track collections',
+    receiptsSubtitle: 'View receipts issued to households',
   );
 
   factory AppStrings.ne() => const AppStrings(
@@ -650,6 +714,27 @@ class AppStrings {
     statusPaid: 'भुक्तानी भयो',
     statusOverdue: 'म्याद नाघेको',
     statusCancelled: 'रद्द',
+    // Dashboards
+    households: 'घरधुरी',
+    thisMonth: 'यो महिना',
+    payment: 'भुक्तानी',
+    payments: 'भुक्तानीहरू',
+    oldDues: 'पुरानो बाँकी',
+    overdue: 'म्याद नाघेको',
+    receipts: 'रसिदहरू',
+    actionChat: 'कुराकानी',
+    actionAddIncome: 'आम्दानी\nथप्नुहोस्',
+    actionAddExpense: 'खर्च\nथप्नुहोस्',
+    actionAddPayment: 'भुक्तानी\nथप्नुहोस्',
+    actionAddReading: 'रिडिङ\nथप्नुहोस्',
+    actionAddHousehold: 'घरधुरी\nथप्नुहोस्',
+    consumersSubtitle: 'सबै घरधुरी उपभोक्ता हेर्नुहोस् र व्यवस्थापन गर्नुहोस्',
+    financeSubtitle: 'आम्दानी, खर्च र बाँकी रकम हेर्नुहोस्',
+    reportsSubtitle: 'बिल, संकलन र बाँकी प्रतिवेदन',
+    householdsSubtitle: 'दर्ता भएका घरधुरी हेर्नुहोस् र व्यवस्थापन गर्नुहोस्',
+    billsSubtitle: 'पानी बिल जारी र समीक्षा गर्नुहोस्',
+    paymentsSubtitle: 'संकलन दर्ता र अनुगमन गर्नुहोस्',
+    receiptsSubtitle: 'घरधुरीलाई जारी रसिद हेर्नुहोस्',
   );
 }
 

@@ -51,6 +51,9 @@ List<ReceiptRow> buildBillReceiptRows(
     const ReceiptDivider(),
     const ReceiptGap(6),
     const ReceiptText('Thank you!', size: 20, align: TextAlign.center),
+    // Bottom margin to match the opening gap — without it the last line sits
+    // flush against the torn edge.
+    const ReceiptGap(16),
   ];
 }
 

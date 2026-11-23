@@ -81,20 +81,24 @@ class EmployeeHomePage extends ConsumerWidget {
             DashboardStatGrid(
               stats: [
                 DashboardStat(
-                  label: 'Households',
-                  value: householdAsync.value?.totalItems.toString(),
+                  label: s.households,
+                  value: householdAsync.value == null
+                      ? null
+                      : s.formatNumber(householdAsync.value!.totalItems),
                   icon: Icons.home_work_rounded,
                   color: const Color(0xFF5B4BE0),
                 ),
                 DashboardStat(
                   label: s.readings,
-                  value: readingTotalAsync.value?.toString(),
+                  value: readingTotalAsync.value == null
+                      ? null
+                      : s.formatNumber(readingTotalAsync.value!),
                   icon: Icons.speed_rounded,
                   color: const Color(0xFF1E9C86),
                 ),
                 DashboardStat(
                   label: s.bills,
-                  value: counts?.total.toString(),
+                  value: counts == null ? null : s.formatNumber(counts.total),
                   icon: Icons.receipt_long_rounded,
                   color: const Color(0xFF2563EB),
                 ),
@@ -105,14 +109,16 @@ class EmployeeHomePage extends ConsumerWidget {
                   color: AppColors.success,
                 ),
                 DashboardStat(
-                  label: 'Overdue',
-                  value: counts?.overdue.toString(),
+                  label: s.overdue,
+                  value: counts == null ? null : s.formatNumber(counts.overdue),
                   icon: Icons.assignment_late_rounded,
                   color: const Color(0xFFE11D48),
                 ),
                 DashboardStat(
                   label: s.pending,
-                  value: counts?.outstanding.toString(),
+                  value: counts == null
+                      ? null
+                      : s.formatNumber(counts.outstanding),
                   icon: Icons.pending_actions_rounded,
                   color: const Color(0xFFDD7B14),
                 ),
@@ -127,25 +133,25 @@ class EmployeeHomePage extends ConsumerWidget {
               actions: [
                 DashboardQuickAction(
                   icon: Icons.chat_bubble_outline_rounded,
-                  label: 'Chat',
+                  label: s.actionChat,
                   badgeCount: unreadChats,
                   onTap: () => context.push(AppRoutes.chat),
                 ),
                 DashboardQuickAction(
                   icon: Icons.speed_outlined,
-                  label: 'Add\nReading',
+                  label: s.actionAddReading,
                   // Prefill is optional — the form opens empty when
                   // it isn't reached via a QR scan.
                   onTap: () => context.push(AppRoutes.employeeAddMeterReading),
                 ),
                 DashboardQuickAction(
                   icon: Icons.receipt_outlined,
-                  label: 'Add\nPayment',
+                  label: s.actionAddPayment,
                   onTap: () => context.push(AppRoutes.employeeAddWaterPayment),
                 ),
                 DashboardQuickAction(
                   icon: Icons.person_add_alt_1_outlined,
-                  label: 'Add\nHousehold',
+                  label: s.actionAddHousehold,
                   onTap: () => context.push(AppRoutes.employeeAddHousehold),
                 ),
               ],
@@ -155,30 +161,30 @@ class EmployeeHomePage extends ConsumerWidget {
 
             DashboardSectionCard(
               icon: Icons.groups_rounded,
-              title: 'Households',
-              subtitle: 'View and manage registered households',
+              title: s.households,
+              subtitle: s.householdsSubtitle,
               onTap: () => context.push(AppRoutes.employeeViewHousehold),
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(
               icon: Icons.receipt_long_rounded,
               title: s.bills,
-              subtitle: 'Generate and review water bills',
+              subtitle: s.billsSubtitle,
               // Shell branch — go() so the bottom nav follows along.
               onTap: () => context.go(AppRoutes.adminWaterBilling),
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(
               icon: Icons.payments_rounded,
-              title: 'Payments',
-              subtitle: 'Record and track collections',
+              title: s.payments,
+              subtitle: s.paymentsSubtitle,
               onTap: () => context.go(AppRoutes.adminWaterPayment),
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(
               icon: Icons.description_rounded,
-              title: 'Receipts',
-              subtitle: 'View receipts issued to households',
+              title: s.receipts,
+              subtitle: s.receiptsSubtitle,
               onTap: () => context.push(AppRoutes.employeeWaterReceipt),
             ),
 

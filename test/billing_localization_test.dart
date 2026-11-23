@@ -38,6 +38,27 @@ void main() {
       'noLocationSaved': (en.noLocationSaved, ne.noLocationSaved),
       'retry': (en.retry, ne.retry),
       'somethingWentWrong': (en.somethingWentWrong, ne.somethingWentWrong),
+      // Dashboard tiles and section cards.
+      'households': (en.households, ne.households),
+      'thisMonth': (en.thisMonth, ne.thisMonth),
+      'payment': (en.payment, ne.payment),
+      'payments': (en.payments, ne.payments),
+      'oldDues': (en.oldDues, ne.oldDues),
+      'overdue': (en.overdue, ne.overdue),
+      'receipts': (en.receipts, ne.receipts),
+      'actionChat': (en.actionChat, ne.actionChat),
+      'actionAddIncome': (en.actionAddIncome, ne.actionAddIncome),
+      'actionAddExpense': (en.actionAddExpense, ne.actionAddExpense),
+      'actionAddPayment': (en.actionAddPayment, ne.actionAddPayment),
+      'actionAddReading': (en.actionAddReading, ne.actionAddReading),
+      'actionAddHousehold': (en.actionAddHousehold, ne.actionAddHousehold),
+      'consumersSubtitle': (en.consumersSubtitle, ne.consumersSubtitle),
+      'financeSubtitle': (en.financeSubtitle, ne.financeSubtitle),
+      'reportsSubtitle': (en.reportsSubtitle, ne.reportsSubtitle),
+      'householdsSubtitle': (en.householdsSubtitle, ne.householdsSubtitle),
+      'billsSubtitle': (en.billsSubtitle, ne.billsSubtitle),
+      'paymentsSubtitle': (en.paymentsSubtitle, ne.paymentsSubtitle),
+      'receiptsSubtitle': (en.receiptsSubtitle, ne.receiptsSubtitle),
     };
 
     for (final entry in pairs.entries) {
@@ -79,5 +100,20 @@ void main() {
     expect(ne.noLocationFor('राजु राई'), contains('राजु राई'));
     expect(en.wardAndTole('1', 'Letang'), 'Ward 1, Letang');
     expect(ne.wardAndTole('१', 'लेटाङ'), contains('१'));
+  });
+
+  test('the two-line action labels keep their line break in both', () {
+    // DashboardQuickAction renders these at maxLines: 2 — a translation that
+    // lost the \n would be ellipsised to a single word on the tile.
+    for (final pair in [
+      (en.actionAddIncome, ne.actionAddIncome),
+      (en.actionAddExpense, ne.actionAddExpense),
+      (en.actionAddPayment, ne.actionAddPayment),
+      (en.actionAddReading, ne.actionAddReading),
+      (en.actionAddHousehold, ne.actionAddHousehold),
+    ]) {
+      expect(pair.$1, contains('\n'));
+      expect(pair.$2, contains('\n'));
+    }
   });
 }

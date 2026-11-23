@@ -18,6 +18,9 @@ enum PrintTarget {
   /// Open the picker first — either nothing is saved yet, or the user wants
   /// a different printer.
   choosePrinter,
+
+  /// Show the slip on screen instead of printing it.
+  preview,
 }
 
 Future<PrintTarget?> showPrintOptionsSheet(BuildContext context) {
@@ -88,6 +91,14 @@ class _PrintOptionsSheet extends ConsumerWidget {
             title: 'PDF',
             subtitle: 'Save, share, or send to a Wi-Fi printer',
             onTap: () => Navigator.of(context).pop(PrintTarget.pdf),
+          ),
+          const SizedBox(height: 10),
+
+          _OptionTile(
+            icon: Icons.visibility_outlined,
+            title: 'Preview',
+            subtitle: 'See the slip without printing it',
+            onTap: () => Navigator.of(context).pop(PrintTarget.preview),
           ),
         ],
       ),

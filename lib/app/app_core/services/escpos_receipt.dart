@@ -18,6 +18,18 @@ import 'package:water_bill_manager/app/app_core/services/receipt_raster.dart';
 /// a single socket write.
 const int kRasterBandHeight = 24;
 
+/// Lines fed after the slip, so the whole thing clears the tear bar.
+///
+/// The print head sits roughly 15-20 mm behind the bar on a PT-210, so
+/// whatever was printed last is still inside the machine when printing stops.
+/// At three lines (~11 mm) the tail never came out: tearing cut it off, and it
+/// reappeared as a blank band at the top of the *next* slip. Six lines is
+/// about 22 mm, comfortably past the bar.
+///
+/// Costs a couple of centimetres of paper per slip. That is the trade for not
+/// losing the last line of every receipt.
+const int kTearOffFeedLines = 6;
+
 /// A receipt as a list of *write units*.
 ///
 /// Each entry is a complete ESC/POS command that must reach the printer in one
@@ -53,10 +65,9 @@ Future<List<List<int>>> buildEscPosReceipt(List<ReceiptRow> rows) async {
     );
   }
 
-  // Feeds the slip past the tear bar. No cut command: the PT-210 has no
-  // cutter, so GS V would just be ignored — or, on some clones, print as
-  // stray characters.
-  units.add(generator.feed(3));
+  // No cut command: the PT-210 has no cutter, so GS V would just be ignored
+  // — or, on some clones, print as stray characters.
+  units.add(generator.feed(kTearOffFeedLines));
 
   return units;
 }

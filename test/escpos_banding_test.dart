@@ -128,6 +128,46 @@ void main() {
     expect(units.last.take(2), [0x1B, 0x64], reason: 'ESC d');
   });
 
+  test('the closing feed clears the tear bar', () async {
+    // Three lines was not enough: the print head sits well behind the bar, so
+    // the last line of every slip stayed inside the printer and was torn off.
+    final units = await buildBillReceiptBytes(_bill, ratePerUnit: 10);
+
+    expect(units.last, [0x1B, 0x64, kTearOffFeedLines]);
+    expect(
+      kTearOffFeedLines,
+      greaterThanOrEqualTo(5),
+      reason: 'below ~18mm the tail does not clear the bar',
+    );
+  });
+
+  test('the slip has a margin under its last line', () async {
+    // Measured, not asserted on the row list: what matters is blank dot rows
+    // at the bottom of the bitmap, whatever produces them.
+    final image = await ReceiptRaster.render(
+      buildBillReceiptRows(_bill, ratePerUnit: 10),
+    );
+
+    var blankRows = 0;
+    for (var y = image.height - 1; y >= 0; y--) {
+      var inked = false;
+      for (var x = 0; x < image.width; x++) {
+        if (image.getPixel(x, y).luminance < 128) {
+          inked = true;
+          break;
+        }
+      }
+      if (inked) break;
+      blankRows++;
+    }
+
+    expect(
+      blankRows,
+      greaterThanOrEqualTo(12),
+      reason: 'the last line was sitting flush against the torn edge',
+    );
+  });
+
   test('the test page is plain text, so it isolates the image path', () async {
     final units = await buildTestPrint();
 

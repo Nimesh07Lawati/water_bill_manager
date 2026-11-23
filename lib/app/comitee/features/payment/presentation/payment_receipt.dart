@@ -33,6 +33,9 @@ List<ReceiptRow> buildPaymentReceiptRows(WaterPaymentModel payment) {
     const ReceiptDivider(),
     const ReceiptGap(6),
     const ReceiptText('Thank you!', size: 20),
+    // Bottom margin to match the opening gap — without it the last line sits
+    // flush against the torn edge.
+    const ReceiptGap(16),
   ];
 }
 
