@@ -37,7 +37,7 @@ class DateNormalizer {
       // Within plausible AD range (past, today, or near-future).
       final adDate = DateTime.tryParse(raw);
       if (adDate == null) return null;
-      return NepaliDateTime.fromDateTime(adDate);
+      return adDate.toNepaliDateTime();
     }
 
     // Far enough past "today, AD" that it's almost certainly BS.
@@ -48,9 +48,12 @@ class DateNormalizer {
     }
   }
 
-  static String normalizeToBsString(String raw) {
+  /// [fallback] is what to show when [raw] cannot be read as a date at all.
+  /// Callers that would rather echo the original value than claim the date is
+  /// unknown can pass [raw] itself.
+  static String normalizeToBsString(String raw, {String? fallback}) {
     final bs = normalizeToBs(raw);
-    if (bs == null) return 'Unknown date';
+    if (bs == null) return fallback ?? 'Unknown date';
     return '${bs.year}-${bs.month.toString().padLeft(2, '0')}-${bs.day.toString().padLeft(2, '0')}';
   }
 }

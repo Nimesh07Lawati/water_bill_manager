@@ -210,7 +210,7 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
               pw.Divider(),
               _pdfRow('Consumer Name', payment.consumerName),
               _pdfRow('Payment Number', payment.paymentNumber),
-              _pdfRow('Payment Date', payment.paymentDate),
+              _pdfRow('Payment Date', payment.paymentDateBs),
               pw.Divider(),
               pw.SizedBox(height: 12),
               pw.Align(
@@ -334,7 +334,7 @@ class _PaymentTile extends ConsumerWidget {
           Align(
             alignment: Alignment.centerRight,
             child: Text(
-              payment.paymentDate,
+              payment.paymentDateBs,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),

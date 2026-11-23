@@ -21,7 +21,7 @@ List<ReceiptRow> buildPaymentReceiptRows(WaterPaymentModel payment) {
     // a payment number is too long to share a line with its label.
     ReceiptText('No. ${payment.paymentNumber}', size: 20),
     const ReceiptDivider(),
-    ReceiptPair('Date', payment.paymentDate),
+    ReceiptPair('Date', payment.paymentDateBs),
     ReceiptPair('Consumer', payment.consumerName),
     const ReceiptDivider(),
     ReceiptPair(

@@ -41,7 +41,7 @@ class ActivityItem {
       type: ActivityType.payment,
       title: payment.consumerName,
       subtitle: 'Payment ${payment.paymentNumber} received',
-      date: payment.paymentDate,
+      date: payment.paymentDateBs,
       amount: payment.paidAmount,
     );
   }

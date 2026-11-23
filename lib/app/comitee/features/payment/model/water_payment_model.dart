@@ -1,5 +1,7 @@
 // lib/app/comitee/features/payment/data/water_payment_model.dart
 
+import 'package:water_bill_manager/app/app_core/utility/date_normalizer.dart';
+
 class WaterPaymentModel {
   const WaterPaymentModel({
     required this.id,
@@ -28,4 +30,15 @@ class WaterPaymentModel {
   final String consumerName;
   final String paymentDate;
   final double paidAmount;
+
+  /// [paymentDate] in BS.
+  ///
+  /// FilterWaterPayment returns a Gregorian date — "2026-09-01" — while the
+  /// billing endpoints return BS. Left unconverted, the payments list reads in
+  /// a different calendar from every other date in the app.
+  ///
+  /// Falls back to the raw string rather than inventing one: this field has
+  /// been seen carrying placeholder text from seed data.
+  String get paymentDateBs =>
+      DateNormalizer.normalizeToBsString(paymentDate, fallback: paymentDate);
 }
