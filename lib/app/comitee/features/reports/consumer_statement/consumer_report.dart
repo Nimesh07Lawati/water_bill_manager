@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/comitee/features/reports/report_record_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/report_preview_helpers.dart';
@@ -78,64 +79,39 @@ class ConsumerReportPreview extends ConsumerWidget {
               ),
             )
           else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                headingRowHeight: 32,
-                dataRowMinHeight: 36,
-                dataRowMaxHeight: 44,
-                columnSpacing: 20,
-                columns: const [
-                  DataColumn(label: Text('Date')),
-                  DataColumn(label: Text('Reference')),
-                  DataColumn(label: Text('Description')),
-                  DataColumn(label: Text('Debit'), numeric: true),
-                  DataColumn(label: Text('Credit'), numeric: true),
-                  DataColumn(label: Text('Balance'), numeric: true),
-                ],
-                rows: statement.transactions.map((t) {
-                  return DataRow(
-                    cells: [
-                      DataCell(Text(t.date, style: theme.textTheme.bodySmall)),
-                      DataCell(
-                        Text(
-                          t.referenceNumber,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                      DataCell(
-                        Text(t.description, style: theme.textTheme.bodySmall),
-                      ),
-                      DataCell(
-                        Text(
-                          t.debit > 0 ? formatAmount(t.debit) : '-',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: t.debit > 0 ? Colors.redAccent : null,
-                            fontWeight: t.debit > 0 ? FontWeight.w600 : null,
+            // Card per transaction rather than a six-column table — the
+            // running balance used to sit off the right edge of a phone.
+            Column(
+              children: [
+                for (final t in statement.transactions)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ReportRecordCard(
+                      title: t.description,
+                      subtitle: t.referenceNumber,
+                      rows: [
+                        ReportField('Date', t.date),
+                        if (t.debit > 0)
+                          ReportField(
+                            'Debit',
+                            formatAmount(t.debit),
+                            color: Colors.redAccent,
                           ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          t.credit > 0 ? formatAmount(t.credit) : '-',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: t.credit > 0 ? Colors.green : null,
-                            fontWeight: t.credit > 0 ? FontWeight.w600 : null,
+                        if (t.credit > 0)
+                          ReportField(
+                            'Credit',
+                            formatAmount(t.credit),
+                            color: Colors.green,
                           ),
-                        ),
-                      ),
-                      DataCell(
-                        Text(
+                        ReportField(
+                          'Balance',
                           formatAmount(t.balance),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          emphasis: true,
                         ),
-                      ),
-                    ],
-                  );
-                }).toList(),
-              ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           const SizedBox(height: 10),
           Align(

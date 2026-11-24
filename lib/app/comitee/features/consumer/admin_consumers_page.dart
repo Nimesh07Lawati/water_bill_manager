@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:water_bill_manager/app/app_core/utility/household_qr.dart';
@@ -102,7 +101,7 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const PageHeading('Consumers'),
+            const SizedBox(height: 12),
             // ───────────────────────────────────────────────────────────────
             // Consumer Count
             // ───────────────────────────────────────────────────────────────

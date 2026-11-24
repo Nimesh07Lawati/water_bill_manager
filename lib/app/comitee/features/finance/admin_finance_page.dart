@@ -1,6 +1,5 @@
 // lib/app/comitee/features/finance/presentation/admin_finance_screen.dart
 
-import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/admin_finance_model.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/presentation/water_expense_mapper.dart';
@@ -97,7 +96,6 @@ class _AdminFinanceScreenState extends ConsumerState<AdminFinanceScreen>
       // sit directly under the heading, which is where they looked anyway.
       body: Column(
         children: [
-          PageHeading(s.finance),
           TabBar(
             controller: _tabController,
             labelColor: theme.colorScheme.primary,

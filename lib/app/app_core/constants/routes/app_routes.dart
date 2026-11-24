@@ -41,6 +41,13 @@ abstract class AppRoutes {
   static const adminAddStaff = '/admin/add-staff';
   static const adminStaffList = '/admin/staff-list';
 
+  // Profile sub-pages. Built out ahead of the endpoints that will back them,
+  // so the navigation is real even where saving is not.
+  static const adminEditProfile = '/admin/profile/edit';
+  static const adminChangePassword = '/admin/profile/password';
+  static const adminNotificationSettings = '/admin/profile/notifications';
+  static const helpAndSupport = '/help-support';
+
   static const adminWaterBilling = '/admin/water-billing';
   static const adminWaterReceipt = '/admin/water-receipt';
   static const adminWaterPayment = '/admin/water-payment';

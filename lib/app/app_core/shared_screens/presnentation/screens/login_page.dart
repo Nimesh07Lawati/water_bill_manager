@@ -84,7 +84,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
 
   // --- Firebase social sign-in, kept for reference / future Firebase
   // --- restore. The REST API only issues JWTs for email/password, so the
-  // --- Google and Facebook buttons below are rendered disabled. ---
+  // --- Google and Facebook buttons below do nothing when tapped. ---
   // Future<void> _continueWithGoogle() async {
   //   setState(() => _isLoading = true);
   //
@@ -334,9 +334,11 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 18),
 
                   // ── Social sign-in ──────────────────────────────────
-                  // Disabled: the REST API authenticates by email/password
-                  // only. Re-enable by passing the handlers back into
-                  // onPressed once Firebase Auth is restored.
+                  // Inert by design. The REST API issues JWTs for
+                  // email/password only, so there is nothing behind these
+                  // yet — but they are drawn at full strength rather than
+                  // greyed out. Swap the empty callbacks for the handlers
+                  // kept above once Firebase Auth is restored.
                   Row(
                     children: [
                       Expanded(
@@ -344,7 +346,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                           theme: theme,
                           label: 'Google',
                           icon: const _GoogleLogo(size: 18),
-                          onPressed: null,
+                          onPressed: () {},
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -357,7 +359,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                             size: 20,
                             color: Color(0xFF1877F2),
                           ),
-                          onPressed: null,
+                          onPressed: () {},
                         ),
                       ),
                     ],
@@ -393,22 +395,20 @@ class _SocialButton extends StatelessWidget {
   final String label;
   final Widget icon;
 
-  /// Null renders the button disabled — used while social sign-in has no
-  /// backend behind it.
-  final VoidCallback? onPressed;
+  /// Always non-null, so the button always renders at full strength. The
+  /// greyed-out variant this used to have is gone: nothing passes null any
+  /// more, and keeping the branch meant carrying a styling path no screen
+  /// could reach.
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final isEnabled = onPressed != null;
-
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 13),
         side: BorderSide(
-          color: theme.colorScheme.outline.withValues(
-            alpha: isEnabled ? 0.18 : 0.1,
-          ),
+          color: theme.colorScheme.outline.withValues(alpha: 0.18),
         ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         backgroundColor: theme.colorScheme.surfaceContainerLow,
@@ -416,15 +416,13 @@ class _SocialButton extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Opacity(opacity: isEnabled ? 1 : 0.4, child: icon),
+          icon,
           const SizedBox(width: 8),
           Text(
             label,
             style: theme.textTheme.bodyMedium?.copyWith(
               fontWeight: FontWeight.w600,
-              color: theme.colorScheme.onSurface.withValues(
-                alpha: isEnabled ? 0.8 : 0.35,
-              ),
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
             ),
           ),
         ],

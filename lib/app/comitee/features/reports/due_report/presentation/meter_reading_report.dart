@@ -1,3 +1,4 @@
+import 'package:water_bill_manager/app/comitee/features/reports/report_record_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/comitee/features/reports/consumer_statement/report_preview_helpers.dart';
@@ -73,69 +74,34 @@ class MeterReadingsReportPreview extends ConsumerWidget {
               ),
             )
           else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: DataTable(
-                headingRowHeight: 32,
-                dataRowMinHeight: 36,
-                dataRowMaxHeight: 44,
-                columnSpacing: 20,
-                columns: const [
-                  DataColumn(label: Text('Bill No.')),
-                  DataColumn(label: Text('Date')),
-                  DataColumn(label: Text('Total'), numeric: true),
-                  DataColumn(label: Text('Paid'), numeric: true),
-                  DataColumn(label: Text('Outstanding'), numeric: true),
-                  DataColumn(label: Text('Due')),
-                ],
-                rows: report.bills.map((bill) {
-                  return DataRow(
-                    cells: [
-                      DataCell(
-                        Text(
-                          bill.billingNumber,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          bill.billingDate,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                      DataCell(
-                        Text(
-                          formatAmount(bill.totalAmount),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                      DataCell(
-                        Text(
+            // Card per bill rather than a six-column table — outstanding
+            // and due used to sit off the right edge of a phone.
+            Column(
+              children: [
+                for (final bill in report.bills)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: ReportRecordCard(
+                      title: bill.billingNumber,
+                      subtitle: bill.billingDate,
+                      rows: [
+                        ReportField('Total', formatAmount(bill.totalAmount)),
+                        ReportField(
+                          'Paid',
                           formatAmount(bill.paidAmount),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.green,
-                          ),
+                          color: Colors.green,
                         ),
-                      ),
-                      DataCell(
-                        Text(
+                        ReportField('Due', '${bill.dueDays} days'),
+                        ReportField(
+                          'Outstanding',
                           formatAmount(bill.outStandingAmount),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.redAccent,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          color: Colors.redAccent,
+                          emphasis: true,
                         ),
-                      ),
-                      DataCell(
-                        Text(
-                          '${bill.dueDays}d',
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ),
-                    ],
-                  );
-                }).toList(),
-              ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
         ],
       ),

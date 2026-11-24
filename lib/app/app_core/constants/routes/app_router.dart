@@ -1,3 +1,7 @@
+import 'package:water_bill_manager/app/comitee/features/admin_profile/screens/notification_settings_page.dart';
+import 'package:water_bill_manager/app/comitee/features/admin_profile/screens/help_support_page.dart';
+import 'package:water_bill_manager/app/comitee/features/admin_profile/screens/admin_edit_profile_page.dart';
+import 'package:water_bill_manager/app/comitee/features/admin_profile/screens/admin_change_password_page.dart';
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_user.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
@@ -140,6 +144,26 @@ class AppRouter {
           path: AppRoutes.adminStaffList,
           parentNavigatorKey: _rootNavigatorKey,
           builder: (_, _) => const StaffListScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.adminEditProfile,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (_, _) => const AdminEditProfilePage(),
+        ),
+        GoRoute(
+          path: AppRoutes.adminChangePassword,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (_, _) => const AdminChangePasswordPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.adminNotificationSettings,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (_, _) => const NotificationSettingsPage(),
+        ),
+        GoRoute(
+          path: AppRoutes.helpAndSupport,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (_, _) => const HelpSupportPage(),
         ),
         GoRoute(
           path: AppRoutes.employeeProfile,

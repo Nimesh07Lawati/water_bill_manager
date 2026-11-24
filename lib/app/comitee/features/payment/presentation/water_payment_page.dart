@@ -12,9 +12,7 @@ import 'package:water_bill_manager/app/app_core/providers/thermal_printer_provid
 import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
 import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
 import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
-import 'package:water_bill_manager/app/app_core/widgets/page_heading.dart';
 import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
-import 'package:water_bill_manager/app/app_core/widgets/receipt_preview.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/payment_receipt.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_notifier.dart';
@@ -44,39 +42,32 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      body: Column(
-        children: [
-          PageHeading(s.waterPayments),
-          Expanded(
-            child: state.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => _ErrorView(
-                message: _errorMessage(err, s),
-                onRetry: () =>
-                    ref.read(waterPaymentNotifierProvider.notifier).refresh(),
-              ),
-              data: (page) => RefreshIndicator(
-                onRefresh: () =>
-                    ref.read(waterPaymentNotifierProvider.notifier).refresh(),
-                child: page.items.isEmpty
-                    ? const _EmptyView()
-                    : ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: page.items.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (context, index) {
-                          final payment = page.items[index];
-                          return _PaymentTile(
-                            payment: payment,
-                            onPrint: () => _handlePrint(context, payment),
-                          );
-                        },
-                      ),
-              ),
-            ),
-          ),
-        ],
+      body: state.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (err, _) => _ErrorView(
+          message: _errorMessage(err, s),
+          onRetry: () =>
+              ref.read(waterPaymentNotifierProvider.notifier).refresh(),
+        ),
+        data: (page) => RefreshIndicator(
+          onRefresh: () =>
+              ref.read(waterPaymentNotifierProvider.notifier).refresh(),
+          child: page.items.isEmpty
+              ? const _EmptyView()
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: page.items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final payment = page.items[index];
+                    return _PaymentTile(
+                      payment: payment,
+                      onPrint: () => _handlePrint(context, payment),
+                    );
+                  },
+                ),
+        ),
       ),
     );
   }
@@ -123,15 +114,6 @@ class _WaterPaymentPageState extends ConsumerState<WaterPaymentPage> {
           context,
           payment,
           ref.read(savedPrinterProvider).value,
-        );
-
-      case PrintTarget.preview:
-        // Renders the same raster the printer is sent, so the slip can be
-        // checked — layout, Devanagari, the lot — with no printer present.
-        await showReceiptPreview(
-          context,
-          buildPaymentReceiptRows(payment),
-          title: 'Receipt preview',
         );
 
       case PrintTarget.choosePrinter:

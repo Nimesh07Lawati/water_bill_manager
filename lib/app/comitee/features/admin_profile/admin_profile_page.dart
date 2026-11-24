@@ -10,8 +10,7 @@ class AdminProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
-    final locale = ref.watch(localeProvider);
-    final isNepali = locale.languageCode == 'ne';
+    final isNepali = ref.watch(localeProvider).languageCode == 'ne';
 
     final themeMode = ref.watch(themeModeProvider);
     final isDarkMode = themeMode == ThemeMode.dark
@@ -19,7 +18,6 @@ class AdminProfilePage extends ConsumerWidget {
         : themeMode == ThemeMode.light
         ? false
         : theme.brightness == Brightness.dark; // fallback for "system"
-
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       // No AppBar: it carried no title — the heading is the first thing in
@@ -65,63 +63,105 @@ class AdminProfilePage extends ConsumerWidget {
               ],
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
 
-            /// ── Settings tiles ──────────────────────────────────────────
-            /// A vertically stacked list, full-width rows, rather than a
-            /// grid — each tile reads as icon → title/subtitle → chevron.
-            Column(
-              children: [
-                _SettingTile(
-                  theme: theme,
-                  icon: Icons.person_outline_rounded,
-                  title: s.editProfile,
-                  subtitle: s.updatePersonalInfo,
-                  onTap: () {
-                    // TODO: Navigate to edit admin profile
-                  },
+            /// ── Sections ────────────────────────────────────────────────
+            /// Grouped rather than one long list. The page had five tiles and
+            /// a screen of dead space below them; the gap was not a spacing
+            /// problem but a missing-content one — Language and Appearance
+            /// lived only in the top bar, which is not where anyone looks for
+            /// them, and Log out was not reachable from the profile at all.
+            _GroupLabel(text: 'Account', theme: theme),
+            const SizedBox(height: 10),
+            _SettingTile(
+              theme: theme,
+              icon: Icons.person_outline_rounded,
+              title: s.editProfile,
+              subtitle: s.updatePersonalInfo,
+              onTap: () => context.push(AppRoutes.adminEditProfile),
+            ),
+            const SizedBox(height: 10),
+            _SettingTile(
+              theme: theme,
+              icon: Icons.security_rounded,
+              title: s.changePassword,
+              subtitle: s.updateSecurityCredentials,
+              onTap: () => context.push(AppRoutes.adminChangePassword),
+            ),
+
+            const SizedBox(height: 22),
+            _GroupLabel(text: 'Committee', theme: theme),
+            const SizedBox(height: 10),
+            _SettingTile(
+              theme: theme,
+              icon: Icons.business_center_rounded,
+              title: s.manageEmployees,
+              subtitle: s.viewAndManageEmployees,
+              onTap: () => context.push(AppRoutes.adminStaffList),
+            ),
+
+            const SizedBox(height: 22),
+            _GroupLabel(text: s.settings, theme: theme),
+            const SizedBox(height: 10),
+            _SettingTile(
+              theme: theme,
+              icon: Icons.translate_rounded,
+              title: s.languagePreference,
+              subtitle: isNepali ? 'नेपाली' : 'English',
+              // Changed in place: a whole screen for one of two values would
+              // be more taps than the top-bar pill it duplicates.
+              onTap: () => ref.read(localeProvider.notifier).state = isNepali
+                  ? const Locale('en')
+                  : const Locale('ne'),
+              trailing: Text(
+                isNepali ? 'ने' : 'EN',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: theme.colorScheme.primary,
                 ),
-                const SizedBox(height: 12),
-                _SettingTile(
-                  theme: theme,
-                  icon: Icons.security_rounded,
-                  title: s.changePassword,
-                  subtitle: s.updateSecurityCredentials,
-                  onTap: () {
-                    // TODO: Navigate to change password
-                  },
-                ),
-                const SizedBox(height: 12),
-                _SettingTile(
-                  theme: theme,
-                  icon: Icons.business_center_rounded,
-                  title: s.manageEmployees,
-                  subtitle: s.viewAndManageEmployees,
-                  onTap: () {
-                    context.push(AppRoutes.adminStaffList);
-                  },
-                ),
-                const SizedBox(height: 12),
-                _SettingTile(
-                  theme: theme,
-                  icon: Icons.notifications_outlined,
-                  title: s.notifications,
-                  subtitle: s.manageNotificationPreferences,
-                  onTap: () {
-                    // TODO: Navigate to notification settings
-                  },
-                ),
-                const SizedBox(height: 12),
-                _SettingTile(
-                  theme: theme,
-                  icon: Icons.help_outline_rounded,
-                  title: s.helpAndSupport,
-                  subtitle: s.getAssistanceOrContactSupport,
-                  onTap: () {
-                    // TODO: Navigate to help & support
-                  },
-                ),
-              ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            _SettingTile(
+              theme: theme,
+              icon: isDarkMode
+                  ? Icons.dark_mode_rounded
+                  : Icons.light_mode_rounded,
+              title: 'Appearance',
+              subtitle: isDarkMode ? 'Dark mode' : 'Light mode',
+              onTap: () => ref.read(themeModeProvider.notifier).toggle(),
+              trailing: Switch(
+                value: isDarkMode,
+                onChanged: (_) => ref.read(themeModeProvider.notifier).toggle(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _SettingTile(
+              theme: theme,
+              icon: Icons.notifications_outlined,
+              title: s.notifications,
+              subtitle: s.manageNotificationPreferences,
+              onTap: () => context.push(AppRoutes.adminNotificationSettings),
+            ),
+
+            const SizedBox(height: 22),
+            _GroupLabel(text: s.helpAndSupport, theme: theme),
+            const SizedBox(height: 10),
+            _SettingTile(
+              theme: theme,
+              icon: Icons.help_outline_rounded,
+              title: s.helpAndSupport,
+              subtitle: s.getAssistanceOrContactSupport,
+              onTap: () => context.push(AppRoutes.helpAndSupport),
+            ),
+            const SizedBox(height: 10),
+            _SettingTile(
+              theme: theme,
+              icon: Icons.logout_rounded,
+              title: s.logout,
+              subtitle: s.signOutFromYourAccount,
+              isDestructive: true,
+              onTap: () => _handleLogout(context, ref),
             ),
           ],
         ),
@@ -147,6 +187,37 @@ class AdminProfilePage extends ConsumerWidget {
 //   if (context.mounted) context.go(AppRoutes.login);
 // }
 
+/// Signing out clears the stored JWT, which is what the router watches to
+/// send the app back to /login.
+Future<void> _handleLogout(BuildContext context, WidgetRef ref) async {
+  final confirmed = await AppLogoutDialog.show(context);
+  if (!confirmed) return;
+
+  await ref.read(authNotifierProvider.notifier).logout();
+  if (context.mounted) context.go(AppRoutes.login);
+}
+
+// ── Group label ──────────────────────────────────────────────────────────────
+
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel({required this.text, required this.theme});
+
+  final String text;
+  final ThemeData theme;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: theme.textTheme.labelMedium?.copyWith(
+        fontWeight: FontWeight.w700,
+        color: theme.colorScheme.onSurfaceVariant,
+        letterSpacing: 0.3,
+      ),
+    );
+  }
+}
+
 // ── Setting tile ─────────────────────────────────────────────────────────────
 // Full-width row tile: icon circle, title/subtitle, trailing chevron —
 // vertically stacked in the list above instead of a 2-column grid.
@@ -157,16 +228,22 @@ class _SettingTile extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.isDestructive = false,
     this.onTap,
+    this.trailing,
+    this.isDestructive = false,
   });
 
   final ThemeData theme;
   final IconData icon;
   final String title;
   final String subtitle;
-  final bool isDestructive;
   final VoidCallback? onTap;
+
+  /// Shown instead of the chevron — a value, or a switch for the rows that
+  /// can be changed without leaving the page.
+  final Widget? trailing;
+
+  final bool isDestructive;
 
   @override
   Widget build(BuildContext context) {
@@ -221,11 +298,12 @@ class _SettingTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-              size: 20,
-            ),
+            trailing ??
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
+                  size: 20,
+                ),
           ],
         ),
       ),
