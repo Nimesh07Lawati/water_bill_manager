@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     id("com.android.application")
     id("com.google.gms.google-services")
-    id("kotlin-android")
     id("dev.flutter.flutter-gradle-plugin")
 }
 
@@ -38,9 +37,9 @@ dependencies {
     
 }
 
-// Kotlin 2.3 removed the `kotlinOptions` block that used to live inside
-// `android { }`; the jvmTarget moves to the compilerOptions DSL here. Kept at
-// 17 to match compileOptions above — Java and Kotlin have to agree.
+// With built-in Kotlin the jvmTarget is set through the compilerOptions DSL
+// rather than the old `android { kotlinOptions { } }` block. Kept at 17 to
+// match compileOptions above — Java and Kotlin have to agree.
 kotlin {
     compilerOptions {
         jvmTarget = JvmTarget.JVM_17

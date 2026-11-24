@@ -6,6 +6,7 @@ import 'package:water_bill_manager/app/app_core/shared_screens/data/model/login_
 import 'package:water_bill_manager/app/app_core/extension/page_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
+import 'package:water_bill_manager/app/app_core/utility/app_log.dart';
 
 class AuthNotifier extends Notifier<AuthState> {
   @override
@@ -26,14 +27,20 @@ class AuthNotifier extends Notifier<AuthState> {
             refreshToken: response.refreshToken,
           );
 
+      AppLog.auth('signed in · role=${response.claims.role}');
       state = AuthAuthenticated(response);
     } on DioException catch (e) {
+      final rejected = e.response?.statusCode == 401;
+      AppLog.warn(
+        rejected ? 'sign-in rejected (401)' : 'sign-in failed · ${e.type.name}',
+      );
       state = AuthError(
-        e.response?.statusCode == 401
+        rejected
             ? 'Invalid email or password'
             : 'Something went wrong. Please try again.',
       );
-    } catch (_) {
+    } catch (error, stack) {
+      AppLog.error('sign-in threw', error, stack);
       state = const AuthError('Something went wrong. Please try again.');
     }
   }
@@ -51,11 +58,13 @@ class AuthNotifier extends Notifier<AuthState> {
       }
 
       if (JwtDecoder.isExpired(token)) {
+        AppLog.auth('stored token expired · signed out');
         await local.clear();
         state = const AuthInitial();
         return;
       }
 
+      AppLog.auth('session restored');
       state = AuthAuthenticated(
         LoginResponse(
           token: token,
@@ -86,6 +95,7 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    AppLog.auth('signed out');
     await ref.read(authLocalDataSourceProvider).clear();
     state = const AuthInitial();
   }

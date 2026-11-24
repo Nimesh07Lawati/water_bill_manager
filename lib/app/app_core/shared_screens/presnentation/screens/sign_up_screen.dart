@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 import 'package:water_bill_manager/app/app_core/utility/app_validators.dart';

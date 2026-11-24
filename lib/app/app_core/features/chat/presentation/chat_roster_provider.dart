@@ -1,6 +1,7 @@
 // lib/app/app_core/features/chat/presentation/chat_roster_provider.dart
 
 import 'package:flutter/foundation.dart';
+import 'package:water_bill_manager/app/app_core/utility/app_log.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_list_entry.dart';
 import 'package:water_bill_manager/app/app_core/features/chat/data/chat_thread.dart';
@@ -207,8 +208,8 @@ void _logIdSpaceVerdict({
         'treat the ids as unreliable';
   }
 
-  debugPrint(
-    '[chat] roster $rosterSize · matched by id $matchedById · '
+  AppLog.info(
+    'chat roster $rosterSize · matched by id $matchedById · '
     'by email $matchedByEmail · pending $pending → $verdict',
   );
 }

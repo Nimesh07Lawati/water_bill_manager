@@ -1,14 +1,14 @@
 import 'dart:convert';
+import 'package:water_bill_manager/app/app_core/utility/app_log.dart';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Must be top-level. Runs in its own isolate when the app is in the
 /// background or terminated.
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  debugPrint('BG message: ${message.messageId}');
+  AppLog.info('background message ${message.messageId}');
 }
 
 class NotificationService {

@@ -1,6 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/providers/theme_mode_providers.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 
 class EmployeeProfilePage extends ConsumerWidget {
   const EmployeeProfilePage({super.key});
@@ -9,7 +10,14 @@ class EmployeeProfilePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
-    final user = ref.read(authNotifierProvider);
+    // Pattern-matched the way profile_photo_provider.dart reads the session,
+    // so there is one idiom for "the signed-in user's claims".
+    final claims = switch (ref.watch(authNotifierProvider)) {
+      AuthAuthenticated(:final session) => session.claims,
+      _ => null,
+    };
+    final displayName = (claims?.name ?? '').trim();
+    final employeeId = (claims?.userId ?? '').trim();
     final locale = ref.watch(localeProvider);
     final isNepali = locale.languageCode == 'ne';
     final themeMode = ref.watch(themeModeProvider);
@@ -64,7 +72,7 @@ class EmployeeProfilePage extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Raman Upanya',
+                      displayName.isEmpty ? '—' : displayName,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -78,14 +86,18 @@ class EmployeeProfilePage extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Employee ID: EMP-001',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w600,
+                    // Hidden rather than shown blank when the JWT carries no
+                    // subject — a labelled empty value reads as a bug.
+                    if (employeeId.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Employee ID: $employeeId',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ],

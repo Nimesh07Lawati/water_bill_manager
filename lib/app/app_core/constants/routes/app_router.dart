@@ -7,6 +7,8 @@ import 'package:water_bill_manager/app/app_core/features/chat/data/chat_user.dar
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_provider.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/providers/auth_state.dart';
 import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/screens/sign_up_screen.dart';
+import 'package:water_bill_manager/app/app_core/shared_screens/presnentation/screens/forgot_password_screen.dart';
+import 'package:water_bill_manager/app/app_core/utility/app_log.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_expense.dart';
 import 'package:water_bill_manager/app/comitee/features/finance/data/add_water_income_and_expense/presentation/admin_add_water_income.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/presentation/water_payment_page.dart';
@@ -33,7 +35,11 @@ class AppRouter {
     return GoRouter(
       navigatorKey: _rootNavigatorKey,
       initialLocation: AppRoutes.splash,
-      debugLogDiagnostics: true,
+      // Off deliberately: this flag reprints the entire forty-route tree
+      // on every boot and then logs bare `going to /x` lines. _NavLogger
+      // below reports the same navigations one readable line at a time.
+      debugLogDiagnostics: false,
+      observers: [_NavLogger()],
       refreshListenable: authListenable,
       redirect: (context, state) {
         final authState = ref.read(authNotifierProvider);
@@ -43,19 +49,31 @@ class AppRouter {
         final goingToLogin = location == AppRoutes.login;
         final goingToSplash = location == AppRoutes.splash;
         final goingToSignUp = location == AppRoutes.signUp;
+        final goingToForgotPassword = location == AppRoutes.forgotPassword;
 
         // Not authenticated and trying to reach a protected route → login.
-        if (!isAuthed && !goingToLogin && !goingToSplash && !goingToSignUp) {
+        if (!isAuthed &&
+            !goingToLogin &&
+            !goingToSplash &&
+            !goingToSignUp &&
+            !goingToForgotPassword) {
+          AppLog.nav(
+            AppRoutes.login,
+            detail: 'redirect: not signed in · wanted $location',
+          );
           return AppRoutes.login;
         }
 
-        // Already authenticated but sitting on login/sign-up → send
-        // them to the right home based on role.
-        if (isAuthed && (goingToLogin || goingToSignUp)) {
+        // Already authenticated but sitting on one of the pre-login
+        // screens → send them to the right home based on role.
+        if (isAuthed &&
+            (goingToLogin || goingToSignUp || goingToForgotPassword)) {
           final role = authState.session.claims.role;
-          return role == 'khaneypaniadmin'
+          final home = role == 'khaneypaniadmin'
               ? AppRoutes.adminHome
               : AppRoutes.employeeHome;
+          AppLog.nav(home, detail: 'redirect: signed in as $role');
+          return home;
         }
 
         return null;
@@ -71,6 +89,10 @@ class AppRouter {
           path: AppRoutes.signUp,
 
           builder: (_, _) => const SignUpScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.forgotPassword,
+          builder: (_, _) => const ForgotPasswordScreen(),
         ),
 
         // ── Chat (both roles) ──────────────────────────────────
@@ -200,6 +222,7 @@ class AppRouter {
         // ── Employee Shell ─────────────────────────────────────
         ShellRoute(
           navigatorKey: _shellNavigatorKey,
+          observers: [_NavLogger()],
           builder: (context, state, child) => MainShellEmployee(child: child),
           routes: [
             GoRoute(
@@ -239,6 +262,7 @@ class AppRouter {
         // ── Admin Shell ────────────────────────────────────────
         ShellRoute(
           navigatorKey: _adminShellNavigatorKey,
+          observers: [_NavLogger()],
           builder: (context, state, child) => MainShellAdmin(child: child),
           routes: [
             GoRoute(
@@ -282,4 +306,65 @@ class _AuthChangeNotifier extends ChangeNotifier {
     _ref.listen(authNotifierProvider, (_, _) => notifyListeners());
   }
   final Ref _ref;
+}
+
+/// Reports navigation to the console, one line per transition.
+///
+/// go_router names each page after its path (`state.name ?? state.path`), so
+/// `settings.name` is the route the reader is looking for.
+///
+/// A separate instance is attached to each Navigator: the root one and the
+/// two shells. An observer tracks a single navigator, so sharing one instance
+/// across all three would leave two of them reporting against the wrong one.
+/// Observing three navigators does mean the same transition can surface more
+/// than once, which is what [_log] filters.
+class _NavLogger extends NavigatorObserver {
+  /// Last entry printed, shared across all three instances — which is the
+  /// point, since the duplicates come from different navigators.
+  static String? _lastEntry;
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    _log(
+      route,
+      previousRoute == null ? null : 'from ${_nameOf(previousRoute)}',
+    );
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    // previousRoute is the one being revealed, which is where the user now
+    // actually is — so that, not the popped route, is the destination.
+    _log(previousRoute, 'popped ${_nameOf(route)}');
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    _log(newRoute, 'replaced ${_nameOf(oldRoute)}');
+  }
+
+  /// Two kinds of entry are dropped, both of which are artifacts of watching
+  /// three navigators rather than things that happened:
+  ///
+  /// Unnamed routes are the shell wrappers go_router builds around a
+  /// ShellRoute's children. They are structure, not destinations, and the
+  /// child route that follows names the real one.
+  ///
+  /// An entry identical to the one just printed — same destination *and* same
+  /// detail — is the root and shell navigators both reporting one transition.
+  /// Comparing the detail too is what makes this safe: arriving at a route a
+  /// second time always does so from somewhere, and a pop in between logs its
+  /// own entry, so a genuine return trip never collapses into one of these.
+  void _log(Route<dynamic>? route, String? detail) {
+    final name = route?.settings.name;
+    if (name == null) return;
+
+    final entry = '$name|$detail';
+    if (entry == _lastEntry) return;
+
+    _lastEntry = entry;
+    AppLog.nav(name, detail: detail);
+  }
+
+  static String _nameOf(Route<dynamic>? route) => route?.settings.name ?? '—';
 }

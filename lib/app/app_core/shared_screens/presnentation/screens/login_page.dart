@@ -84,7 +84,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
 
   // --- Firebase social sign-in, kept for reference / future Firebase
   // --- restore. The REST API only issues JWTs for email/password, so the
-  // --- Google and Facebook buttons below do nothing when tapped. ---
+  // --- Google, Facebook and Apple buttons below do nothing when tapped. ---
   // Future<void> _continueWithGoogle() async {
   //   setState(() => _isLoading = true);
   //
@@ -116,6 +116,13 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
   // Future<void> _continueWithFacebook() async {
   //   // Not implemented — Firebase Auth supports Facebook via
   //   // flutter_facebook_auth + FacebookAuthProvider.credential().
+  // }
+  //
+  // Future<void> _continueWithApple() async {
+  //   // Not implemented — Firebase Auth supports Apple via
+  //   // sign_in_with_apple + AppleAuthProvider.credential(). Note this one
+  //   // also needs the Sign In with Apple capability on the iOS target and
+  //   // an Apple Developer service ID before it will work on Android.
   // }
 
   @override
@@ -270,9 +277,8 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () {
-                          // TODO: navigate to forgot password
-                        },
+                        onPressed: () =>
+                            context.push(AppRoutes.forgotPassword),
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           minimumSize: Size.zero,
@@ -339,28 +345,45 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                   // yet — but they are drawn at full strength rather than
                   // greyed out. Swap the empty callbacks for the handlers
                   // kept above once Firebase Auth is restored.
-                  Row(
+                  //
+                  // Stacked rather than sat side by side: three providers
+                  // split across one row leaves each too narrow for a
+                  // "Continue with …" label, and full-width rows give the
+                  // provider names room while keeping every target the same
+                  // size as the Sign in button above.
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: _SocialButton(
-                          theme: theme,
-                          label: 'Google',
-                          icon: const _GoogleLogo(size: 18),
-                          onPressed: () {},
-                        ),
+                      _SocialButton(
+                        theme: theme,
+                        label: 'Continue with Google',
+                        icon: const _GoogleLogo(size: 18),
+                        onPressed: () {},
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _SocialButton(
-                          theme: theme,
-                          label: 'Facebook',
-                          icon: const Icon(
-                            Icons.facebook_rounded,
-                            size: 20,
-                            color: Color(0xFF1877F2),
-                          ),
-                          onPressed: () {},
+                      const SizedBox(height: 12),
+                      _SocialButton(
+                        theme: theme,
+                        label: 'Continue with Facebook',
+                        icon: const Icon(
+                          Icons.facebook_rounded,
+                          size: 20,
+                          color: Color(0xFF1877F2),
                         ),
+                        onPressed: () {},
+                      ),
+                      const SizedBox(height: 12),
+                      // The Apple mark has to invert with the theme — black on
+                      // light, white on dark — so it takes onSurface rather
+                      // than a fixed brand color like the two above.
+                      _SocialButton(
+                        theme: theme,
+                        label: 'Continue with Apple',
+                        icon: Icon(
+                          Icons.apple,
+                          size: 22,
+                          color: theme.colorScheme.onSurface,
+                        ),
+                        onPressed: () {},
                       ),
                     ],
                   ),
