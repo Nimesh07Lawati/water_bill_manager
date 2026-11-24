@@ -44,6 +44,9 @@ class _ViewHouseholdsPageState extends ConsumerState<ViewHouseholdsPage> {
     }
   }
 
+  // Half-built search: _searchCtrl is created and disposed, and the provider
+  // already accepts a search term, but no field in build() calls this yet.
+  // ignore: unused_element
   Future<void> _onSearchChanged(String value) async {
     await ref
         .read(householdListProvider.notifier)

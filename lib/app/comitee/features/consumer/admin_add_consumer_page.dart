@@ -12,8 +12,6 @@ class AdminAddConsumerPage extends ConsumerStatefulWidget {
 }
 
 class _AddConsumerScreenState extends ConsumerState<AdminAddConsumerPage> {
-  final _formKey = GlobalKey<FormState>();
-
   final _nameCtrl = TextEditingController();
   final _idCtrl = TextEditingController();
   final _meterCtrl = TextEditingController();

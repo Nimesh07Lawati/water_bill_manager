@@ -1,6 +1,7 @@
 // lib/app/employee/features/home/presentation/employee_activity_list_page.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/utility/app_log.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/data/recent_activity.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/widgets/recent_activities.dart';
@@ -30,8 +31,7 @@ class EmployeeActivityListPage extends ConsumerWidget {
         child: activityAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, stack) {
-            debugPrint('Activity list error: $err');
-            debugPrint('$stack');
+            AppLog.error('Activity list failed to load', err, stack);
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),

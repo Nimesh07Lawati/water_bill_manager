@@ -4,6 +4,7 @@ abstract class AppRoutes {
   static const login = '/login';
   static const home = '/home';
   static const signUp = '/sign-up';
+  static const forgotPassword = '/forgot-password';
 
   // Chat — shared by both shells; the contact list decides who shows up
   // based on the signed-in role.

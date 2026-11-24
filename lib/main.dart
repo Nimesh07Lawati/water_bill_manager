@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:water_bill_manager/app/app_core/utility/app_log.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/providers/notification_services.dart';
@@ -32,7 +33,7 @@ void main() async {
   };
 
   await NotificationService.instance.init();
-  debugPrint('FCM TOKEN: ${await NotificationService.instance.getToken()}');
+  AppLog.info('FCM token ${await NotificationService.instance.getToken()}');
 
   runApp(UncontrolledProviderScope(container: container, child: const MyApp()));
 }

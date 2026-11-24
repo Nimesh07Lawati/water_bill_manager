@@ -135,6 +135,11 @@ class _EmployeeBillingPageState extends State<EmployeeBillingPage> {
         BillStatus.overdue => ('Overdue', AppColors.error, Icons.error_rounded),
       };
 
+  // Nothing calls this: the control that opened the sheet is no longer on
+  // the page. Kept rather than deleted because _GenerateBillSheet below is
+  // complete, working UI that would go with it. Wire it to a button, or
+  // delete both together once bill generation has a permanent home.
+  // ignore: unused_element
   void _openGenerateSheet() {
     showModalBottomSheet(
       context: context,

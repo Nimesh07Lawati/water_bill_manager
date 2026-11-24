@@ -1,6 +1,7 @@
 // lib/app/comitee/features/activity/presentation/recent_activity_section.dart
 
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/utility/app_log.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/data/recent_activity.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 
@@ -51,8 +52,7 @@ class RecentActivitySection extends ConsumerWidget {
             ),
           ),
           error: (err, stack) {
-            debugPrint('Activity feed error: $err');
-            debugPrint('$stack');
+            AppLog.error('Activity feed failed to load', err, stack);
             return Card(
               child: Padding(
                 padding: const EdgeInsets.all(20),

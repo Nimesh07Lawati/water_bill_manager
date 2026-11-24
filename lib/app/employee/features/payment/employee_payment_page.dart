@@ -124,6 +124,11 @@ class _EmployeePaymentPageState extends State<EmployeePaymentPage> {
   String _fmtDate(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
+  // Nothing calls this: the control that opened the sheet is no longer on
+  // the page. Kept rather than deleted because _RecordPaymentSheet below is
+  // complete, working UI that would go with it. Wire it to a button, or
+  // delete both together once recording a payment has a permanent home.
+  // ignore: unused_element
   void _openRecordSheet() {
     showModalBottomSheet(
       context: context,
