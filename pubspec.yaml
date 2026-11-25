@@ -32,7 +32,6 @@ dependencies:
   printing: ^5.14.3
   cloud_firestore: ^6.8.0
   firebase_auth: ^6.5.7
-  google_sign_in: ^7.2.0
   firebase_messaging: ^16.5.0
   flutter_local_notifications: ^22.3.0
   image_picker: ^1.2.3

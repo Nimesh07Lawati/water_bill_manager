@@ -34,7 +34,12 @@ android {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
-    
+
+    // For MainActivity's GoogleApiAvailability check. Already present in the
+    // APK transitively via the Firebase plugins, but a plugin's own
+    // `implementation` dependencies are not on this module's compile
+    // classpath, so the app has to ask for it by name.
+    implementation("com.google.android.gms:play-services-base:18.5.0")
 }
 
 // With built-in Kotlin the jvmTarget is set through the compilerOptions DSL
