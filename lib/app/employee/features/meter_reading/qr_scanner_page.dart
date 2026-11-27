@@ -17,7 +17,25 @@ class QrScannerPage extends ConsumerStatefulWidget {
 
 class _ScanBillPageState extends ConsumerState<QrScannerPage>
     with WidgetsBindingObserver {
-  final MobileScannerController _controller = MobileScannerController();
+  /// Tuned for the hard case this scanner actually faces: a dense printed
+  /// sticker, read at arm's length, on a cheap Android phone.
+  ///
+  /// * [cameraResolution] — Android analyses frames at 640x480 by default.
+  ///   A high-version QR photographed from 30cm away lands on that frame
+  ///   with modules barely a pixel wide, and the decoder never locks on.
+  ///   This is the single biggest cause of a code that "won't scan".
+  /// * [formats] — household codes are always QR, so MLKit should not spend
+  ///   each frame probing the dozen barcode symbologies we never issue.
+  /// * [autoZoom] — pulls in a code held too far from the lens (Android).
+  /// * [detectionTimeoutMs] — the 250ms default throttles to ~4 attempts a
+  ///   second; 100ms gives the decoder far more chances per second to catch
+  ///   a steady frame, at a cost only older devices would notice.
+  final MobileScannerController _controller = MobileScannerController(
+    formats: const <BarcodeFormat>[BarcodeFormat.qrCode],
+    cameraResolution: const Size(1920, 1080),
+    autoZoom: true,
+    detectionTimeoutMs: 100,
+  );
   final _permissionService = const PermissionService();
   final ImagePicker _picker = ImagePicker();
 
@@ -59,15 +77,24 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
     setState(() => _permissionResult = result);
   }
 
+  /// A frame can carry more than one code — the sticker plus whatever else
+  /// is on the meter board — and a barcode whose [Barcode.rawValue] is null
+  /// (binary payload) is useless to us. Take the first code that actually
+  /// carries text instead of giving up on the frame when the first one does
+  /// not.
   void _onDetect(BarcodeCapture capture) {
-    if (_hasScanned) return;
-    final barcode = capture.barcodes.firstOrNull;
-    if (barcode?.rawValue == null) return;
+    if (_hasScanned || _busyMessage != null) return;
+
+    final rawValue = capture.barcodes
+        .map((barcode) => barcode.rawValue)
+        .where((value) => value != null && value.isNotEmpty)
+        .firstOrNull;
+    if (rawValue == null) return;
 
     setState(() => _hasScanned = true);
     _controller.stop();
 
-    _openMeterReading(barcode!.rawValue!);
+    _openMeterReading(rawValue);
   }
 
   void _resetScanner() {
@@ -279,42 +306,75 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
             null => const Center(
               child: CircularProgressIndicator(color: Colors.white),
             ),
-            PermissionResult.granted => Stack(
-              children: [
-                MobileScanner(controller: _controller, onDetect: _onDetect),
-                CustomPaint(
-                  size: MediaQuery.of(context).size,
-                  painter: _ScannerOverlayPainter(
-                    borderColor: theme.colorScheme.primary,
-                  ),
-                ),
-                Positioned(
-                  bottom: 48,
-                  left: 24,
-                  right: 24,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Text(
-                          'Align the QR code within the frame',
-                          style: TextStyle(color: Colors.white, fontSize: 13),
-                        ),
+            PermissionResult.granted => LayoutBuilder(
+              builder: (context, constraints) {
+                // A small window makes people step back to fit the sticker
+                // inside it — exactly the wrong move, since every centimetre
+                // of extra distance shrinks each QR module on the sensor.
+                // A window covering most of the width invites them to fill
+                // it instead, which is what the decoder actually wants.
+                final double cutoutSize = (constraints.maxWidth * 0.78).clamp(
+                  220.0,
+                  340.0,
+                );
+
+                return Stack(
+                  children: [
+                    MobileScanner(
+                      controller: _controller,
+                      onDetect: _onDetect,
+                      // Printed stickers sit flat on a meter board, where
+                      // continuous autofocus often hunts; a tap lets the
+                      // reader pin focus on the code itself.
+                      tapToFocus: true,
+                      // Without this, a camera that fails to start leaves a
+                      // black screen that is indistinguishable from "the QR
+                      // won't scan".
+                      errorBuilder: (context, error) => _CameraErrorView(
+                        error: error,
+                        onRetry: _startCamera,
+                        onPickFromGallery: _pickFromGallery,
                       ),
-                      const SizedBox(height: 16),
-                      _GalleryButton(onPressed: _pickFromGallery),
-                    ],
-                  ),
-                ),
-              ],
+                    ),
+                    CustomPaint(
+                      size: constraints.biggest,
+                      painter: _ScannerOverlayPainter(
+                        borderColor: theme.colorScheme.primary,
+                        cutoutSize: cutoutSize,
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 48,
+                      left: 24,
+                      right: 24,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black54,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: const Text(
+                              'Fill the frame with the QR code — tap to focus',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          _GalleryButton(onPressed: _pickFromGallery),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
             PermissionResult.denied => _deniedView(
               theme,
@@ -383,11 +443,14 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
 /// Draws the darkened overlay with a clear scan window
 class _ScannerOverlayPainter extends CustomPainter {
   final Color borderColor;
-  const _ScannerOverlayPainter({required this.borderColor});
+  final double cutoutSize;
+  const _ScannerOverlayPainter({
+    required this.borderColor,
+    required this.cutoutSize,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
-    const double cutoutSize = 260;
     final Rect cutout = Rect.fromCenter(
       center: Offset(size.width / 2, size.height / 2 - 40),
       width: cutoutSize,
@@ -491,7 +554,9 @@ class _ScannerOverlayPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ScannerOverlayPainter oldDelegate) =>
+      oldDelegate.cutoutSize != cutoutSize ||
+      oldDelegate.borderColor != borderColor;
 }
 
 /// Pill-shaped "pick an image" action that sits over the live preview,
@@ -512,6 +577,75 @@ class _GalleryButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown in place of the preview when the camera itself fails to start —
+/// in use by another app, unavailable on an emulator, or a platform error.
+/// Without it the preview is just black, which a meter reader can only read
+/// as "the scanner is broken", so the gallery route is offered right here.
+class _CameraErrorView extends StatelessWidget {
+  const _CameraErrorView({
+    required this.error,
+    required this.onRetry,
+    required this.onPickFromGallery,
+  });
+
+  final MobileScannerException error;
+  final VoidCallback onRetry;
+  final VoidCallback onPickFromGallery;
+
+  @override
+  Widget build(BuildContext context) {
+    final details = error.errorDetails?.message;
+
+    return ColoredBox(
+      color: Colors.black,
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.videocam_off_outlined,
+                color: Colors.white70,
+                size: 44,
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'The camera could not be started.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white, fontSize: 15),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                details?.isNotEmpty == true ? details! : error.errorCode.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white54, fontSize: 12),
+              ),
+              const SizedBox(height: 20),
+              Wrap(
+                spacing: 12,
+                alignment: WrapAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: const Text('Try again'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white38),
+                    ),
+                  ),
+                  _GalleryButton(onPressed: onPickFromGallery),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

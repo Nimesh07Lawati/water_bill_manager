@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:fpdart/fpdart.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/app_core/network/api_client.dart';
@@ -25,6 +27,12 @@ abstract class HouseholdRepository {
 
   /// Fetches the list of available water tariff plans for the household form.
   Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans();
+
+  /// Downloads the server-generated QR image for a household.
+  ///
+  /// [qrCodePath] is the `qrCode` field off [HouseholdItem] — a path
+  /// relative to the API host, e.g. `/khaneypani/<uuid>.png`.
+  Future<Either<Failure, Uint8List>> getQrImage(String qrCodePath);
 }
 
 final householdRepositoryProvider = Provider<HouseholdRepository>((ref) {
@@ -40,6 +48,18 @@ final householdByIdProvider = FutureProvider.family<HouseholdItem?, String>((
   final repo = ref.watch(householdRepositoryProvider);
   final result = await repo.getHouseholdById(householdId);
   return result.fold((_) => null, (item) => item);
+});
+
+/// Loads a household's server-generated QR image, keyed by its `qrCode`
+/// path. Not auto-disposed: the bytes are a few KB and the detail sheet
+/// gets reopened often, so the second look is instant.
+final householdQrImageProvider = FutureProvider.family<Uint8List, String>((
+  ref,
+  qrCodePath,
+) async {
+  final repo = ref.watch(householdRepositoryProvider);
+  final result = await repo.getQrImage(qrCodePath);
+  return result.fold((failure) => throw failure, (bytes) => bytes);
 });
 
 /// Fetches the water tariff plan options for the Add Household form.
@@ -110,6 +130,17 @@ class HouseholdRepositoryImpl implements HouseholdRepository {
       data: request.toJson(),
       parser: (data) => true,
     );
+  }
+
+  @override
+  Future<Either<Failure, Uint8List>> getQrImage(String qrCodePath) {
+    final url = ApiConstants.fileUrl(qrCodePath);
+    if (url.isEmpty) {
+      return Future.value(
+        const Left(UnknownFailure('This household has no QR code yet.')),
+      );
+    }
+    return _apiClient.getBytes(url);
   }
 
   @override

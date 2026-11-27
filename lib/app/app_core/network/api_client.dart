@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +26,34 @@ class ApiClient {
     try {
       final response = await _dio.get(path, queryParameters: queryParameters);
       return Right(parser(response.data));
+    } on DioException catch (e) {
+      return Left(mapDioExceptionToFailure(e));
+    } catch (e) {
+      return Left(UnknownFailure(e.toString()));
+    }
+  }
+
+  /// GET request for binary content (images, PDFs).
+  ///
+  /// Kept separate from [get] so callers never have to reach for Dio's
+  /// [ResponseType] themselves. Accepts an absolute URL as well as a path
+  /// relative to the API base, which is what server-hosted files need —
+  /// they live outside `/api/`.
+  Future<Either<Failure, Uint8List>> getBytes(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        queryParameters: queryParameters,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = response.data;
+      if (bytes == null || bytes.isEmpty) {
+        return const Left(UnknownFailure('Empty response.'));
+      }
+      return Right(Uint8List.fromList(bytes));
     } on DioException catch (e) {
       return Left(mapDioExceptionToFailure(e));
     } catch (e) {
