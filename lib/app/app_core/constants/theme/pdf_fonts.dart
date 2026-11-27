@@ -21,8 +21,15 @@ class PdfFonts {
   static pw.ThemeData? get theme => _theme;
 
   /// Idempotent — safe to call from `main()` and again before each export.
+  ///
+  /// A failed load is not cached. Holding on to the rejected future would mean
+  /// one bad read at startup permanently broke PDF export for the rest of the
+  /// session, even though the next call would have succeeded.
   static Future<void> ensureLoaded() {
-    return _loading ??= _load();
+    return _loading ??= _load().onError((error, stack) {
+      _loading = null;
+      Error.throwWithStackTrace(error!, stack);
+    });
   }
 
   static Future<void> _load() async {

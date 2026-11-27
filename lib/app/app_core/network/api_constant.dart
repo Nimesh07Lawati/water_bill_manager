@@ -3,6 +3,27 @@ class ApiConstants {
 
   static const baseUrl = "https://elitespacenepal.premiumasp.net/api/";
 
+  /// Host root that server-generated files (household QR images, uploads)
+  /// are served from.
+  ///
+  /// Those paths come back relative to the host — `/khaneypani/<id>.png` —
+  /// not relative to [baseUrl]'s `/api/` segment, so the suffix is stripped
+  /// once here instead of at every call site.
+  static final fileBaseUrl = baseUrl.replaceFirst(RegExp(r'/?api/?$'), '');
+
+  /// Resolves a server-relative file [path] into an absolute URL.
+  ///
+  /// Returns an already-absolute [path] untouched, so a backend that starts
+  /// returning full URLs needs no change here.
+  static String fileUrl(String path) {
+    final trimmed = path.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    return '$fileBaseUrl/${trimmed.replaceFirst(RegExp(r'^/+'), '')}';
+  }
+
   static const login = "Authentication/login";
 
   //admin api
