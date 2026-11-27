@@ -570,7 +570,11 @@ class _HouseholdPickerSheetState extends ConsumerState<_HouseholdPickerSheet> {
       builder: (context, scrollController) {
         return Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
+            // padding.bottom clears the system navigation bar; viewInsets
+            // alone only accounts for the keyboard.
+            bottom:
+                MediaQuery.viewInsetsOf(context).bottom +
+                MediaQuery.paddingOf(context).bottom,
           ),
           child: Column(
             children: [
@@ -703,7 +707,11 @@ class _StaffPickerSheetState extends ConsumerState<_StaffPickerSheet> {
       builder: (context, scrollController) {
         return Padding(
           padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
+            // padding.bottom clears the system navigation bar; viewInsets
+            // alone only accounts for the keyboard.
+            bottom:
+                MediaQuery.viewInsetsOf(context).bottom +
+                MediaQuery.paddingOf(context).bottom,
           ),
           child: Column(
             children: [

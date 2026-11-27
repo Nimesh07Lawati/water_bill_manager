@@ -260,7 +260,14 @@ class WaterBillingPage extends ConsumerWidget {
 
 // ── Bill tile ─────────────────────────────────────────────────────────────────
 
-class _BillTile extends ConsumerWidget {
+/// One bill in the list, letterheaded like the payment slip next door.
+///
+/// Collapsed it is the same height as a payment card — header, date, three
+/// rows — so the two tabs read as one app. Tapping unfolds the readings,
+/// rate and totals in place. Those belong to the printed slip rather than
+/// to a list, and rendering them in every row is what made three bills fill
+/// a screen.
+class _BillTile extends ConsumerStatefulWidget {
   const _BillTile({required this.bill, required this.onPrint});
   final WaterBillingModel bill;
 
@@ -269,9 +276,17 @@ class _BillTile extends ConsumerWidget {
   final ValueChanged<double?> onPrint;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BillTile> createState() => _BillTileState();
+}
+
+class _BillTileState extends ConsumerState<_BillTile> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
+    final bill = widget.bill;
     final status = bill.billStatus;
 
     // The tariff from the API is the real figure. The rate derived from
@@ -283,7 +298,6 @@ class _BillTile extends ConsumerWidget {
         bill.effectiveRatePerUnit;
 
     return Container(
-      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
@@ -291,100 +305,141 @@ class _BillTile extends ConsumerWidget {
           color: theme.colorScheme.outline.withValues(alpha: 0.15),
         ),
       ),
-      child: Column(
-        children: [
-          // ── Header: logo | centered title | print icon ─────────────────
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // The brand coin rather than a tinted water drop: this row is
-              // the slip's letterhead, and the mark is what the consumer
-              // already sees on the QR sticker glued to their meter.
-              const EliteSpaceLogo(size: 36),
-              Expanded(
-                child: Center(
+      // Keeps the tap ripple and the unfolding rows inside the corners.
+      clipBehavior: Clip.antiAlias,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: InkWell(
+          onTap: () => setState(() => _isExpanded = !_isExpanded),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                // ── Header: logo | centered title | print icon ───────────
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    // The brand coin rather than a tinted water drop: this
+                    // row is the slip's letterhead, and the mark is what the
+                    // consumer already sees on the QR sticker glued to their
+                    // meter.
+                    const EliteSpaceLogo(size: 36),
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          kOrganisationName,
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: IconButton(
+                        onPressed: () => widget.onPrint(rate),
+                        icon: const Icon(Icons.print_outlined),
+                        iconSize: 20,
+                        padding: EdgeInsets.zero,
+                        color: theme.colorScheme.primary,
+                        tooltip: s.printBill,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+
+                // ── Bill date — moved below the header ───────────────────
+                Align(
+                  alignment: Alignment.centerRight,
                   child: Text(
-                    kOrganisationName,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    bill.billDate,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-              ),
-              SizedBox(
-                width: 36,
-                height: 36,
-                child: IconButton(
-                  onPressed: () => onPrint(rate),
-                  icon: const Icon(Icons.print_outlined),
-                  iconSize: 20,
-                  padding: EdgeInsets.zero,
-                  color: theme.colorScheme.primary,
-                  tooltip: s.printBill,
+                const SizedBox(height: 8),
+                Divider(
+                  height: 1,
+                  color: theme.colorScheme.outline.withValues(alpha: 0.1),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
+                const SizedBox(height: 12),
 
-          // ── Bill date — moved below the header ─────────────────────────
-          Align(
-            alignment: Alignment.center,
-            child: Text(
-              bill.billDate,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
+                // ── Fields — table format ────────────────────────────────
+                // Collapsed, this is the payment card's three rows: who,
+                // which slip, what is owed. The rest unfolds between them.
+                Table(
+                  columnWidths: const {
+                    0: FlexColumnWidth(1),
+                    1: FlexColumnWidth(1),
+                  },
+                  children: [
+                    _row(theme, s.consumerName, bill.consumerName),
+                    _row(theme, s.billNumber, bill.billNumber),
+                    if (_isExpanded) ...[
+                      _statusRow(theme, s, status),
+                      _row(
+                        theme,
+                        s.previousReading,
+                        s.formatNumber(bill.previousReading),
+                      ),
+                      _row(
+                        theme,
+                        s.currentReading,
+                        s.formatNumber(bill.currentReading),
+                      ),
+                      _row(
+                        theme,
+                        s.consumption,
+                        '${s.formatNumber(bill.consumption)} ${s.unitKiloLitre}',
+                      ),
+                      if (rate != null)
+                        _row(theme, s.ratePerUnit, s.formatAmount(rate)),
+                      _row(
+                        theme,
+                        s.totalAmount,
+                        s.formatAmount(bill.totalAmount),
+                      ),
+                    ],
+                    _row(
+                      theme,
+                      s.amountDue,
+                      s.formatAmount(bill.outstandingAmount),
+                      valueColor: bill.outstandingAmount > 0
+                          ? status.color
+                          : Colors.green,
+                      bold: true,
+                      isLast: true,
+                    ),
+                  ],
+                ),
+
+                // ── Expand affordance ────────────────────────────────────
+                // A chevron rather than a labelled button: the card is the
+                // control, and the payment card beside it has no such
+                // furniture to match.
+                AnimatedRotation(
+                  turns: _isExpanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.7,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 8),
-          Divider(
-            height: 1,
-            color: theme.colorScheme.outline.withValues(alpha: 0.1),
-          ),
-          const SizedBox(height: 12),
-
-          // ── Fields — table format ────────────────────────────────────
-          Table(
-            columnWidths: const {0: FlexColumnWidth(1), 1: FlexColumnWidth(1)},
-            children: [
-              _row(theme, s.consumerName, bill.consumerName),
-              _row(theme, s.billNumber, bill.billNumber),
-              _statusRow(theme, s, status),
-              _row(
-                theme,
-                s.previousReading,
-                s.formatNumber(bill.previousReading),
-              ),
-              _row(
-                theme,
-                s.currentReading,
-                s.formatNumber(bill.currentReading),
-              ),
-              _row(
-                theme,
-                s.consumption,
-                '${s.formatNumber(bill.consumption)} ${s.unitKiloLitre}',
-              ),
-              if (rate != null)
-                _row(theme, s.ratePerUnit, s.formatAmount(rate)),
-              _row(theme, s.totalAmount, s.formatAmount(bill.totalAmount)),
-              _row(
-                theme,
-                s.amountDue,
-                s.formatAmount(bill.outstandingAmount),
-                valueColor: bill.outstandingAmount > 0
-                    ? status.color
-                    : Colors.green,
-                bold: true,
-                isLast: true,
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }

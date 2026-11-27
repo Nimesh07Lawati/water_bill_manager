@@ -160,8 +160,14 @@ class _AppInputState extends State<AppInput> {
               ),
               decoration: InputDecoration(
                 label: widget.floatingLabel ? Text(widget.label) : null,
+                // At rest a floating label sits inside the field, reading as
+                // the hint — so it takes the prefix icon's colour rather than
+                // the heavier `outline` the labels drawn above a field use.
+                // Both then move together: muted, primary on focus, error on
+                // error.
                 labelStyle: widget.floatingLabel
-                    ? (widget.labelStyle ?? defaultLabelStyle)
+                    ? (widget.labelStyle ??
+                          defaultLabelStyle?.copyWith(color: iconColor))
                     : null,
                 floatingLabelStyle: widget.floatingLabel
                     ? (widget.labelStyle ?? defaultLabelStyle)?.copyWith(

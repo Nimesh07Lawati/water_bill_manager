@@ -477,7 +477,12 @@ class _RecordPaymentSheetState extends State<_RecordPaymentSheet> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+        // padding.bottom clears the system navigation bar; viewInsets
+        // alone only accounts for the keyboard.
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            24,
         top: 16,
         left: 16,
         right: 16,

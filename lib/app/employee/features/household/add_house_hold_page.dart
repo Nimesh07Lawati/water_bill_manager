@@ -1,9 +1,11 @@
+import 'package:water_bill_manager/app/app_core/widgets/app_dropdown.dart';
 import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart'; // update path to wherever you place household_repo.dart
 import 'package:water_bill_manager/app/employee/features/household/data/nepal_locations_model.dart';
+import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/pick_location_page.dart'; // update path to wherever you place it
 
@@ -29,8 +31,9 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
   NepalDistrict? _selectedDistrict;
   NepalMunicipality? _selectedMunicipality;
 
-  // ── Tariff plan + map-picked coordinates ─────────────────────────────────
+  // ── Tariff plan, rate slab + map-picked coordinates ─────────────────────
   WaterTariffPlan? _selectedTariffPlan;
+  WaterRateSlab? _selectedRateSlab;
   LatLng? _pickedLocation;
 
   String? _nameError;
@@ -42,6 +45,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
   String? _toleError;
   String? _registrationDateError;
   String? _tariffPlanError;
+  String? _rateSlabError;
   String? _locationError;
 
   bool _isLoading = false;
@@ -78,6 +82,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
           ? s.fieldRequired
           : null;
       _tariffPlanError = _selectedTariffPlan == null ? s.fieldRequired : null;
+      _rateSlabError = _selectedRateSlab == null ? s.fieldRequired : null;
       _locationError = _pickedLocation == null ? s.fieldRequired : null;
     });
     return [
@@ -90,6 +95,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
       _toleError,
       _registrationDateError,
       _tariffPlanError,
+      _rateSlabError,
       _locationError,
     ].every((e) => e == null);
   }
@@ -112,6 +118,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
       tole: _toleCtrl.text.trim(),
       registrationDate: _registrationDateCtrl.text.trim(),
       waterTariffPlanId: _selectedTariffPlan?.id ?? '',
+      waterRateSlabId: _selectedRateSlab?.id ?? '',
       latitude: _pickedLocation?.latitude ?? 0,
       longitude: _pickedLocation?.longitude ?? 0,
     );
@@ -165,6 +172,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
     final bottomPadding = MediaQuery.paddingOf(context).bottom;
     final provincesAsync = ref.watch(nepalProvincesProvider);
     final tariffAsync = ref.watch(waterTariffPlansProvider);
+    final rateSlabAsync = ref.watch(waterRateSlabsProvider);
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
@@ -185,11 +193,9 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: s.fullName,
-              hintText: 'Enter full name',
               controller: _nameCtrl,
               errorText: _nameError,
               textCapitalization: TextCapitalization.words,
-              prefixIcon: const Icon(Icons.badge_outlined),
               onChanged: (_) {
                 if (_nameError != null) setState(() => _nameError = null);
               },
@@ -198,20 +204,16 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Family Members',
-              hintText: 'Enter family count',
               controller: _familyMemberCtrl,
               keyboardType: TextInputType.number,
-              prefixIcon: const Icon(Icons.groups_outlined),
             ),
             const SizedBox(height: 14),
 
             AppInput(
               label: 'Phone Number',
-              hintText: 'Enter phone number',
               controller: _contactCtrl,
               errorText: _contactError,
               keyboardType: TextInputType.phone,
-              prefixIcon: const Icon(Icons.call_outlined),
               onChanged: (_) {
                 if (_contactError != null) setState(() => _contactError = null);
               },
@@ -220,10 +222,8 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Email',
-              hintText: 'Enter email address',
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
-              prefixIcon: const Icon(Icons.mail_outline_rounded),
             ),
 
             const SizedBox(height: 28),
@@ -259,17 +259,13 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _StyledDropdown<NepalProvince>(
-                      theme: theme,
+                    AppDropdown<NepalProvince>(
                       label: 'Province',
+                      hintText: 'Select province',
                       errorText: _provinceError,
                       value: _selectedProvince,
-                      items: provinces
-                          .map(
-                            (p) =>
-                                DropdownMenuItem(value: p, child: Text(p.name)),
-                          )
-                          .toList(),
+                      items: provinces,
+                      itemLabel: (province) => province.name,
                       onChanged: (value) {
                         setState(() {
                           _selectedProvince = value;
@@ -281,17 +277,15 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                     ),
                     const SizedBox(height: 14),
 
-                    _StyledDropdown<NepalDistrict>(
-                      theme: theme,
+                    AppDropdown<NepalDistrict>(
                       label: 'District',
+                      hintText: _selectedProvince == null
+                          ? 'Select a province first'
+                          : 'Select district',
                       errorText: _districtError,
                       value: _selectedDistrict,
-                      items: districts
-                          .map(
-                            (d) =>
-                                DropdownMenuItem(value: d, child: Text(d.name)),
-                          )
-                          .toList(),
+                      items: districts,
+                      itemLabel: (district) => district.name,
                       onChanged: _selectedProvince == null
                           ? null
                           : (value) {
@@ -304,22 +298,15 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                     ),
                     const SizedBox(height: 14),
 
-                    _StyledDropdown<NepalMunicipality>(
-                      theme: theme,
+                    AppDropdown<NepalMunicipality>(
                       label: 'Municipality',
+                      hintText: _selectedDistrict == null
+                          ? 'Select a district first'
+                          : 'Select municipality',
                       errorText: _municipalityError,
                       value: _selectedMunicipality,
-                      items: municipalities
-                          .map(
-                            (m) => DropdownMenuItem(
-                              value: m,
-                              child: Text(
-                                '${m.name} (${m.type})',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
+                      items: municipalities,
+                      itemLabel: (m) => '${m.name} (${m.type})',
                       onChanged: _selectedDistrict == null
                           ? null
                           : (value) {
@@ -337,11 +324,9 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Ward Number',
-              hintText: 'Enter ward number',
               controller: _wardCtrl,
               errorText: _wardError,
               keyboardType: TextInputType.number,
-              prefixIcon: const Icon(Icons.pin_drop_outlined),
               onChanged: (_) {
                 if (_wardError != null) setState(() => _wardError = null);
               },
@@ -350,11 +335,9 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Tole',
-              hintText: 'Enter tole name',
               controller: _toleCtrl,
               errorText: _toleError,
               textCapitalization: TextCapitalization.words,
-              prefixIcon: const Icon(Icons.signpost_outlined),
               onChanged: (_) {
                 if (_toleError != null) setState(() => _toleError = null);
               },
@@ -384,7 +367,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
             _SectionHeader(
               icon: Icons.receipt_long_outlined,
               title: 'Billing Details',
-              subtitle: 'Assign a water tariff plan',
+              subtitle: 'Assign a water tariff plan and rate slab',
               theme: theme,
             ),
             const SizedBox(height: 12),
@@ -401,17 +384,43 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                   style: TextStyle(color: theme.colorScheme.error),
                 ),
               ),
-              data: (plans) => _StyledDropdown<WaterTariffPlan>(
-                theme: theme,
+              data: (plans) => AppDropdown<WaterTariffPlan>(
                 label: 'Water Tariff Plan',
+                hintText: 'Select tariff plan',
                 errorText: _tariffPlanError,
                 value: _selectedTariffPlan,
-                items: plans
-                    .map((p) => DropdownMenuItem(value: p, child: Text(p.name)))
-                    .toList(),
+                items: plans,
+                itemLabel: (plan) => plan.name,
                 onChanged: (value) => setState(() {
                   _selectedTariffPlan = value;
                   _tariffPlanError = null;
+                }),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            rateSlabAsync.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (error, _) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'Failed to load rate slabs: $error',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+              data: (slabs) => AppDropdown<WaterRateSlab>(
+                label: 'Water Rate Slab',
+                hintText: 'Select rate slab',
+                errorText: _rateSlabError,
+                value: _selectedRateSlab,
+                items: slabs,
+                itemLabel: (slab) => slab.name,
+                onChanged: (value) => setState(() {
+                  _selectedRateSlab = value;
+                  _rateSlabError = null;
                 }),
               ),
             ),
@@ -429,11 +438,13 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Registration Date',
-              hintText: 'Enter registration date',
+              // The only hint on this form that is not an echo of its label:
+              // the field takes a free-typed Bikram Sambat date, and the
+              // expected shape is not guessable.
+              hintText: 'e.g. 2083.07.08',
               controller: _registrationDateCtrl,
               errorText: _registrationDateError,
               keyboardType: TextInputType.number,
-              prefixIcon: const Icon(Icons.calendar_today_rounded),
               onChanged: (_) {
                 if (_registrationDateError != null) {
                   setState(() => _registrationDateError = null);
@@ -494,99 +505,9 @@ class _SectionHeader extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            if (subtitle != null)
-              Text(
-                subtitle!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                ),
-              ),
           ],
         ),
       ],
-    );
-  }
-}
-
-// ── Styled dropdown ───────────────────────────────────────────────────────────
-// Wraps DropdownButtonFormField with the same border/radius language as
-// AppInput and the other picker fields on this screen — visible outline
-// instead of a borderless filled box.
-
-class _StyledDropdown<T> extends StatelessWidget {
-  const _StyledDropdown({
-    required this.theme,
-    required this.label,
-    required this.items,
-    required this.onChanged,
-    this.value,
-    this.errorText,
-  });
-
-  final ThemeData theme;
-  final String label;
-  final T? value;
-  final String? errorText;
-  final List<DropdownMenuItem<T>> items;
-  final ValueChanged<T?>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasError = errorText != null && errorText!.isNotEmpty;
-    final fieldColor = hasError
-        ? theme.colorScheme.error
-        : theme.colorScheme.outline;
-
-    return DropdownButtonFormField<T>(
-      initialValue: value,
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: theme.textTheme.labelMedium?.copyWith(
-          fontWeight: FontWeight.w500,
-          color: fieldColor,
-        ),
-        errorText: errorText,
-        filled: true,
-        fillColor: theme.colorScheme.surfaceContainerLow,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: theme.colorScheme.outline.withValues(alpha: 0.4),
-          ),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: hasError
-                ? theme.colorScheme.error
-                : theme.colorScheme.outline.withValues(alpha: 0.4),
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: hasError
-                ? theme.colorScheme.error
-                : theme.colorScheme.primary,
-            width: 1.5,
-          ),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: theme.colorScheme.error),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: theme.colorScheme.error, width: 1.5),
-        ),
-      ),
-      items: items,
-      onChanged: onChanged,
     );
   }
 }

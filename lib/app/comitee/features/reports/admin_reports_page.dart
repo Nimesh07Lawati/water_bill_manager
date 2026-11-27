@@ -1,3 +1,4 @@
+import 'package:dropdown_button2/dropdown_button2.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
@@ -533,11 +534,13 @@ class _ExportBar extends StatelessWidget {
 
 // ── Consumer Filter Dropdown ─────────────────────────────────────────────────
 
-/// Searchable dropdown for picking a household — replaces the old
-/// bottom-sheet picker with a `DropdownMenu`, which behaves like the
-/// [ReportTypeSelector] dropdown but lets you type to filter the list
-/// (households can run into the thousands, so a plain dropdown without
-/// filtering wouldn't be usable).
+/// Searchable dropdown for picking a household.
+///
+/// Built on `DropdownButtonFormField2` so it opens the same rounded menu as
+/// [AppDropdown] elsewhere in the app, rather than Material's flat
+/// full-width sheet. Filtering is not optional furniture here — households
+/// run into the thousands, so the menu carries a search bar and matches on
+/// consumer name.
 class _ConsumerFilterDropdown extends ConsumerStatefulWidget {
   const _ConsumerFilterDropdown({
     required this.label,
@@ -564,6 +567,14 @@ class _ConsumerFilterDropdownState
     extends ConsumerState<_ConsumerFilterDropdown> {
   static const _allConsumersValue = '';
 
+  final _searchCtrl = TextEditingController();
+
+  /// The package drives selection through a [ValueListenable]; the parent
+  /// still owns the choice, so this only mirrors it.
+  late final ValueNotifier<String?> _selected = ValueNotifier<String?>(
+    widget.selectedId ?? _allConsumersValue,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -575,10 +586,33 @@ class _ConsumerFilterDropdownState
   }
 
   @override
+  void didUpdateWidget(covariant _ConsumerFilterDropdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedId != oldWidget.selectedId) {
+      _selected.value = widget.selectedId ?? _allConsumersValue;
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    _selected.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final state = ref.watch(householdListProvider);
     final isSet = widget.selectedId != null;
+    final accent = widget.activeColor;
+
+    OutlineInputBorder border(Color color, [double width = 1]) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -591,8 +625,7 @@ class _ConsumerFilterDropdownState
         ),
         const SizedBox(height: 6),
         state.when(
-          loading: () =>
-              LinearProgressIndicator(minHeight: 2, color: widget.activeColor),
+          loading: () => LinearProgressIndicator(minHeight: 2, color: accent),
           error: (error, _) => Text(
             'Failed to load consumers: $error',
             style: theme.textTheme.bodySmall?.copyWith(
@@ -600,70 +633,144 @@ class _ConsumerFilterDropdownState
             ),
           ),
           data: (data) {
-            final entries = <DropdownMenuEntry<String>>[
-              DropdownMenuEntry(
-                value: _allConsumersValue,
-                label: widget.allConsumersLabel,
-                leadingIcon: const Icon(Icons.people_rounded, size: 18),
-              ),
-              ...data.items.map(
-                (HouseholdItem item) => DropdownMenuEntry<String>(
-                  value: item.id,
-                  label: item.consumerName,
-                  leadingIcon: const Icon(Icons.person_rounded, size: 18),
-                ),
-              ),
-            ];
+            // Search matches on what the row shows, not on the id the item
+            // carries — the package's default match function compares
+            // values, which here are opaque household uuids.
+            final labels = <String, String>{
+              _allConsumersValue: widget.allConsumersLabel,
+              for (final item in data.items) item.id: item.consumerName,
+            };
 
-            return DropdownMenu<String>(
-              key: ValueKey('consumer-dropdown-${data.items.length}'),
-              width: MediaQuery.sizeOf(context).width - 32,
-              initialSelection: widget.selectedId ?? _allConsumersValue,
-              enableFilter: true,
-              enableSearch: true,
-              requestFocusOnTap: true,
-              trailingIcon: Icon(
-                Icons.expand_more_rounded,
-                color: widget.activeColor,
-              ),
-              selectedTrailingIcon: Icon(
-                Icons.expand_less_rounded,
-                color: widget.activeColor,
-              ),
-              textStyle: theme.textTheme.bodyMedium?.copyWith(
-                color: isSet ? widget.activeColor : null,
+            return DropdownButtonFormField2<String>(
+              valueListenable: _selected,
+              isExpanded: true,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: isSet ? accent : theme.colorScheme.onSurface,
                 fontWeight: isSet ? FontWeight.w600 : FontWeight.normal,
               ),
-              inputDecorationTheme: InputDecorationTheme(
+              decoration: InputDecoration(
                 filled: true,
                 fillColor: isSet
-                    ? widget.activeColor.withValues(alpha: 0.06)
+                    ? accent.withValues(alpha: 0.06)
                     : theme.colorScheme.surfaceContainerLow,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 4,
+                // The field draws its own padding through buttonStyleData.
+                contentPadding: EdgeInsets.zero,
+                border: border(
+                  theme.colorScheme.outline.withValues(alpha: 0.15),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: theme.colorScheme.outline.withValues(alpha: 0.15),
-                  ),
+                enabledBorder: border(
+                  isSet
+                      ? accent.withValues(alpha: 0.4)
+                      : theme.colorScheme.outline.withValues(alpha: 0.15),
                 ),
-                enabledBorder: OutlineInputBorder(
+                focusedBorder: border(accent, 1.5),
+              ),
+              buttonStyleData: const FormFieldButtonStyleData(
+                height: 52,
+                padding: EdgeInsets.only(left: 14, right: 10),
+              ),
+              iconStyleData: IconStyleData(
+                icon: Icon(Icons.expand_more_rounded, color: accent),
+                openMenuIcon: Icon(Icons.expand_less_rounded, color: accent),
+                iconSize: 24,
+              ),
+              dropdownStyleData: DropdownStyleData(
+                maxHeight: 320,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                offset: const Offset(0, -6),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surface,
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(
-                    color: isSet
-                        ? widget.activeColor.withValues(alpha: 0.4)
-                        : theme.colorScheme.outline.withValues(alpha: 0.15),
-                  ),
+                  border: Border.all(color: accent.withValues(alpha: 0.2)),
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                  borderSide: BorderSide(color: widget.activeColor, width: 1.5),
+                elevation: 3,
+                scrollbarTheme: ScrollbarThemeData(
+                  radius: const Radius.circular(20),
+                  thickness: WidgetStateProperty.all(4),
+                  thumbVisibility: WidgetStateProperty.all(true),
                 ),
               ),
-              dropdownMenuEntries: entries,
-              onSelected: (value) {
+              menuItemStyleData: MenuItemStyleData(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                overlayColor: WidgetStateProperty.all(
+                  accent.withValues(alpha: 0.08),
+                ),
+                selectedMenuItemBuilder: (context, child) => Container(
+                  color: accent.withValues(alpha: 0.1),
+                  child: child,
+                ),
+              ),
+              dropdownSearchData: DropdownSearchData<String>(
+                searchController: _searchCtrl,
+                searchBarWidgetHeight: 54,
+                searchBarWidget: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+                  child: TextField(
+                    controller: _searchCtrl,
+                    style: theme.textTheme.bodyMedium,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: 'Search consumer…',
+                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                      prefixIconConstraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                      filled: true,
+                      fillColor: theme.colorScheme.surfaceContainerLow,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                noResultsWidget: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
+                  child: Text(
+                    'No consumers match that search',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                searchMatchFn: (item, searchValue) {
+                  final query = searchValue.trim().toLowerCase();
+                  if (query.isEmpty) return true;
+                  final label = labels[item.value] ?? '';
+                  return label.toLowerCase().contains(query);
+                },
+              ),
+              // A search term left behind would silently filter the list the
+              // next time the menu opens.
+              onMenuStateChange: (isOpen) {
+                if (!isOpen) _searchCtrl.clear();
+              },
+              items: [
+                DropdownItem<String>(
+                  value: _allConsumersValue,
+                  height: 48,
+                  child: _ConsumerMenuRow(
+                    icon: Icons.people_rounded,
+                    label: widget.allConsumersLabel,
+                  ),
+                ),
+                ...data.items.map(
+                  (HouseholdItem item) => DropdownItem<String>(
+                    value: item.id,
+                    height: 48,
+                    child: _ConsumerMenuRow(
+                      icon: Icons.person_rounded,
+                      label: item.consumerName,
+                    ),
+                  ),
+                ),
+              ],
+              onChanged: (value) {
                 if (value == null || value == _allConsumersValue) {
                   widget.onSelected(null, null);
                   return;
@@ -678,6 +785,33 @@ class _ConsumerFilterDropdownState
               },
             );
           },
+        ),
+      ],
+    );
+  }
+}
+
+/// One row of the consumer menu — icon plus name, ellipsised.
+class _ConsumerMenuRow extends StatelessWidget {
+  const _ConsumerMenuRow({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium,
+          ),
         ),
       ],
     );

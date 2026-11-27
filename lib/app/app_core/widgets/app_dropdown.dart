@@ -23,6 +23,7 @@ class AppDropdown<T> extends StatefulWidget {
     required this.itemLabel,
     required this.onChanged,
     required this.hintText,
+    this.label,
     this.errorText,
     this.prefixIcon,
   });
@@ -38,6 +39,12 @@ class AppDropdown<T> extends StatefulWidget {
   final ValueChanged<T?>? onChanged;
 
   final String hintText;
+
+  /// Drawn above the field, the way [AppInput] draws its own non-floating
+  /// label — so a form that mixes inputs and selects reads as one column.
+  /// Omit it where the hint alone is enough.
+  final String? label;
+
   final String? errorText;
   final Widget? prefixIcon;
 
@@ -76,7 +83,7 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
 
     final idle = theme.colorScheme.outline.withValues(alpha: 0.12);
 
-    return DropdownButtonFormField2<T>(
+    final field = DropdownButtonFormField2<T>(
       valueListenable: _selected,
       isExpanded: true,
       onChanged: widget.onChanged,
@@ -161,6 +168,25 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
               style: theme.textTheme.bodyMedium,
             ),
           ),
+      ],
+    );
+
+    if (widget.label == null) return field;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.label!,
+          style: theme.textTheme.labelMedium?.copyWith(
+            fontWeight: FontWeight.w500,
+            color: hasError
+                ? theme.colorScheme.error
+                : theme.colorScheme.outline,
+          ),
+        ),
+        const SizedBox(height: 8),
+        field,
       ],
     );
   }

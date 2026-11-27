@@ -37,6 +37,7 @@ class ApiConstants {
   static const filterWaterPayment = "KhaneyPaniFinance/FilterWaterPayment";
   //employee api
   static const filterWaterTariffPlan = "KhaneyPaniSetUp/FilterWaterTariffPlan";
+  static const filterWaterRateSlab = "KhaneyPaniSetUp/FilterWaterRateSlab";
   static const addConsumer = "KhaneyPaniConsumer/AddConsumer";
   static const filterConsumer = "KhaneyPaniConsumer/FilterConsumer";
   static const addHousehold = "KhaneyPaniHouseHolds/AddHouseHolds";
