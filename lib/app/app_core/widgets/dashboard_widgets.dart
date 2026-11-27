@@ -380,16 +380,27 @@ class DashboardStat {
   const DashboardStat({
     required this.label,
     required this.value,
-    required this.icon,
     required this.color,
-  });
+    this.icon,
+    this.asset,
+  }) : assert(
+         icon != null || asset != null,
+         'A stat needs either an icon or an asset',
+       );
 
   final String label;
 
   /// Null while the backing request is loading or has failed — rendered as
   /// an em dash rather than a misleading zero.
   final String? value;
-  final IconData icon;
+
+  /// Material glyph, when the stat has no asset of its own.
+  final IconData? icon;
+
+  /// Path to a line-art asset, tinted with [color] at render time. Takes
+  /// precedence over [icon].
+  final String? asset;
+
   final Color color;
 }
 
@@ -498,25 +509,30 @@ class _StatCard extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
+            // The glyph sits straight on the card. It used to wear a tinted
+            // rounded square, which turned a 3×2 grid into six colour
+            // patches competing with the figures they label.
+            //
+            // The slot keeps [_statIconSize] so the measured tile height
+            // still holds, and Center is what makes the sizes below take
+            // effect — a sized box hands its child tight constraints, under
+            // which Image.asset ignores width/height and stretches to fill.
+            SizedBox(
               width: _statIconSize,
               height: _statIconSize,
-              decoration: BoxDecoration(
-                // Tinted rather than a solid block of accent. Six saturated
-                // squares in a 3×2 grid shout over the figures they are
-                // labelling, and every other card in the app — section
-                // shortcuts, bill tiles, the print sheet — already uses this
-                // treatment.
-                //
-                // The raw accent tints the background while the *adapted* one
-                // draws the glyph, which keeps the pair legible in both
-                // themes: the worst of the twelve accent/surface combinations
-                // lands at 3.8:1, clear of the 3:1 WCAG bar for graphical
-                // objects.
-                color: stat.color.withValues(alpha: 0.13),
-                borderRadius: BorderRadius.circular(11),
+              child: Center(
+                // Assets run a touch smaller than the Material glyphs: these
+                // are drawn edge to edge, while a Material icon reserves
+                // padding inside its own box.
+                child: stat.asset != null
+                    ? Image.asset(
+                        stat.asset!,
+                        width: 24,
+                        height: 24,
+                        color: accent,
+                      )
+                    : Icon(stat.icon, size: 26, color: accent),
               ),
-              child: Icon(stat.icon, size: 20, color: accent),
             ),
             const SizedBox(height: _statIconGap),
             Text(

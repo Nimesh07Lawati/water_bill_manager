@@ -111,7 +111,7 @@ class EmployeeHomePage extends ConsumerWidget {
                 DashboardStat(
                   label: s.overdue,
                   value: counts == null ? null : s.formatNumber(counts.overdue),
-                  icon: Icons.assignment_late_rounded,
+                  asset: 'assets/app_icons/overdue.png',
                   color: const Color(0xFFE11D48),
                 ),
                 DashboardStat(
@@ -119,7 +119,7 @@ class EmployeeHomePage extends ConsumerWidget {
                   value: counts == null
                       ? null
                       : s.formatNumber(counts.outstanding),
-                  icon: Icons.pending_actions_rounded,
+                  asset: 'assets/app_icons/pending.png',
                   color: const Color(0xFFDD7B14),
                 ),
               ],
