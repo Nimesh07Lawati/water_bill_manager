@@ -11,26 +11,22 @@ class MainShellEmployee extends StatelessWidget {
 
   static const List<_NavItem> _navItems = [
     _NavItem(
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
+      asset: 'assets/app_icons/home_icon.png',
       label: 'Home',
       path: AppRoutes.employeeHome,
     ),
     _NavItem(
-      icon: Icons.receipt_long_outlined,
-      activeIcon: Icons.receipt_long_rounded,
+      asset: 'assets/app_icons/invoice.png',
       label: 'Billing',
       path: AppRoutes.adminWaterBilling,
     ),
     _NavItem(
-      icon: Icons.payments_outlined,
-      activeIcon: Icons.payments_rounded,
+      asset: 'assets/app_icons/credit-card.png',
       label: 'Payments',
       path: AppRoutes.adminWaterPayment,
     ),
     _NavItem(
-      icon: Icons.person_outline_rounded,
-      activeIcon: Icons.person_rounded,
+      asset: 'assets/app_icons/profile_icon.png',
       label: 'Consumers',
       path: AppRoutes.employeeConsumer,
     ),
@@ -77,7 +73,15 @@ class MainShellEmployee extends StatelessWidget {
           foregroundColor: theme.colorScheme.onPrimary,
           elevation: 4,
           shape: const CircleBorder(),
-          child: const Icon(Icons.qr_code_scanner_rounded, size: 28),
+          // Sized under the Material icon it replaces: this asset is drawn
+          // edge to edge, while a Material glyph carries its own padding
+          // inside the box, so matching 28 would render visibly larger.
+          child: Image.asset(
+            'assets/app_icons/qr.png',
+            width: 24,
+            height: 24,
+            color: theme.colorScheme.onPrimary,
+          ),
         ),
 
         bottomNavigationBar: BottomAppBar(
@@ -137,10 +141,16 @@ class MainShellEmployee extends StatelessWidget {
                   scale: animation,
                   child: FadeTransition(opacity: animation, child: childWidget),
                 ),
-                child: Icon(
-                  isSelected ? item.activeIcon : item.icon,
+                // One glyph per destination rather than an
+                // outlined/filled pair: these are line assets with no filled
+                // variant, so selection reads through the tint and the frame
+                // behind it. The switcher still cross-fades, which turns the
+                // colour change into a fade instead of a snap.
+                child: Image.asset(
+                  item.asset,
                   key: ValueKey(isSelected),
-                  size: 22,
+                  width: 22,
+                  height: 22,
                   color: isSelected
                       ? theme.colorScheme.primary
                       : theme.colorScheme.onSurface.withValues(alpha: 0.45),
@@ -169,14 +179,13 @@ class MainShellEmployee extends StatelessWidget {
 }
 
 class _NavItem {
-  final IconData icon;
-  final IconData activeIcon;
+  /// Asset path of the destination's line glyph, tinted at render time.
+  final String asset;
   final String label;
   final String path;
 
   const _NavItem({
-    required this.icon,
-    required this.activeIcon,
+    required this.asset,
     required this.label,
     required this.path,
   });
