@@ -548,7 +548,12 @@ class _HouseholdPickerSheetState extends ConsumerState<_HouseholdPickerSheet> {
             left: 16,
             right: 16,
             top: 16,
-            bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
+            // padding.bottom clears the system navigation bar; viewInsets
+            // alone only accounts for the keyboard.
+            bottom:
+                MediaQuery.viewInsetsOf(context).bottom +
+                MediaQuery.paddingOf(context).bottom +
+                16,
           ),
           child: Column(
             children: [

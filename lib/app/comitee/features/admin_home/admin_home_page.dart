@@ -148,18 +148,18 @@ class AdminHomeScreen extends ConsumerWidget {
             DashboardQuickActions(
               actions: [
                 DashboardQuickAction(
-                  icon: Icons.chat_bubble_outline_rounded,
+                  asset: 'assets/app_icons/chat.png',
                   label: s.actionChat,
                   badgeCount: unreadChats,
                   onTap: () => context.push(AppRoutes.chat),
                 ),
                 DashboardQuickAction(
-                  icon: Icons.arrow_circle_up_outlined,
+                  asset: 'assets/app_icons/income.png',
                   label: s.actionAddIncome,
                   onTap: () => context.push(AppRoutes.adminAddWaterIncome),
                 ),
                 DashboardQuickAction(
-                  icon: Icons.arrow_circle_down_outlined,
+                  asset: 'assets/app_icons/expense.png',
                   label: s.actionAddExpense,
                   onTap: () => context.push(AppRoutes.adminAddWaterExpense),
                 ),
@@ -179,8 +179,9 @@ class AdminHomeScreen extends ConsumerWidget {
               icon: Icons.checklist_rounded,
               title: s.consumers,
               subtitle: s.consumersSubtitle,
-              // Shell branch — go() so the bottom nav follows along.
-              onTap: () => context.go(AppRoutes.adminConsumer),
+              // Full-screen push, not a shell branch: Consumers has no
+              // bottom-nav slot of its own to highlight.
+              onTap: () => context.push(AppRoutes.adminConsumer),
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(

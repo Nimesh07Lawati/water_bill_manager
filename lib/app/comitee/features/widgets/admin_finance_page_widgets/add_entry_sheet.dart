@@ -107,7 +107,12 @@ class _AddEntrySheetState extends State<AddEntrySheet> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+        // padding.bottom clears the system navigation bar; viewInsets
+        // alone only accounts for the keyboard.
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            24,
         left: 20,
         right: 20,
       ),

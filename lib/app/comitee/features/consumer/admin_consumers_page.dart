@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/employee/core/services/share_services.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
@@ -93,6 +94,9 @@ class _AdminConsumersScreenState extends ConsumerState<AdminConsumersScreen> {
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
+      // Pushed full-screen rather than reached from the nav bar, so it
+      // carries its own name and back arrow.
+      appBar: const FormAppBar('Consumers'),
 
       // ─────────────────────────────────────────────────────────────────────
       // Body
@@ -449,8 +453,15 @@ class _ConsumerDetailSheetState extends State<_ConsumerDetailSheet> {
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
+      // viewInsets alone is the keyboard; the system navigation bar lives in
+      // padding.bottom, and without it the Share button sat underneath the
+      // device's own bar. padding.bottom is already viewPadding minus
+      // viewInsets, so the two never double up.
       padding: EdgeInsets.only(
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 24,
+        bottom:
+            MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            28,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -657,14 +668,6 @@ class _HouseholdQrPanel extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Print and attach to the meter. Employees scan this to record a '
-          'reading.',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 12),
 
         Center(
           child: RepaintBoundary(

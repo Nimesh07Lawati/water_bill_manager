@@ -219,6 +219,16 @@ class AppRouter {
           builder: (_, _) => const AddHouseholdPage(),
         ),
 
+        // Root level rather than inside the admin shell: Consumers has no
+        // bottom-nav slot, so showing it under the shell left the nav bar on
+        // screen with nothing selected and no way back. Pushed full-screen,
+        // it gets a back arrow instead.
+        GoRoute(
+          path: AppRoutes.adminConsumer,
+          parentNavigatorKey: _rootNavigatorKey,
+          builder: (_, _) => const AdminConsumersScreen(),
+        ),
+
         // ── Employee Shell ─────────────────────────────────────
         ShellRoute(
           navigatorKey: _shellNavigatorKey,
@@ -268,10 +278,6 @@ class AppRouter {
             GoRoute(
               path: AppRoutes.adminHome,
               builder: (_, _) => const AdminHomeScreen(),
-            ),
-            GoRoute(
-              path: AppRoutes.adminConsumer,
-              builder: (_, _) => const AdminConsumersScreen(),
             ),
             GoRoute(
               path: AppRoutes.adminFinance,

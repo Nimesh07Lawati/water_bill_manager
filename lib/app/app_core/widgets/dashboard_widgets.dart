@@ -547,13 +547,22 @@ class _StatCard extends StatelessWidget {
 
 class DashboardQuickAction {
   const DashboardQuickAction({
-    required this.icon,
+    this.icon,
+    this.asset,
     required this.label,
     required this.onTap,
     this.badgeCount = 0,
-  });
+  }) : assert(
+         icon != null || asset != null,
+         'A quick action needs either an icon or an asset',
+       );
 
-  final IconData icon;
+  /// Material glyph, when the action has no asset of its own.
+  final IconData? icon;
+
+  /// Path to a line-art asset, tinted primary at render time. Takes
+  /// precedence over [icon].
+  final String? asset;
 
   /// Two short words split with a newline, e.g. 'Add\nStaff'.
   final String label;
@@ -633,7 +642,14 @@ class _QuickActionIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final icon = Icon(action.icon, size: 26, color: theme.colorScheme.primary);
+    final icon = action.asset != null
+        ? Image.asset(
+            action.asset!,
+            width: 26,
+            height: 26,
+            color: theme.colorScheme.primary,
+          )
+        : Icon(action.icon, size: 26, color: theme.colorScheme.primary);
 
     if (action.badgeCount <= 0) return icon;
 

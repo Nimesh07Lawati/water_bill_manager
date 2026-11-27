@@ -132,7 +132,7 @@ class EmployeeHomePage extends ConsumerWidget {
             DashboardQuickActions(
               actions: [
                 DashboardQuickAction(
-                  icon: Icons.chat_bubble_outline_rounded,
+                  asset: 'assets/app_icons/chat.png',
                   label: s.actionChat,
                   badgeCount: unreadChats,
                   onTap: () => context.push(AppRoutes.chat),
