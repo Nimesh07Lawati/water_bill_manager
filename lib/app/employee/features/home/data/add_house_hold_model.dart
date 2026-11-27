@@ -13,6 +13,7 @@ class AddHouseholdRequest {
     required this.tole,
     required this.registrationDate,
     required this.waterTariffPlanId,
+    required this.waterRateSlabId,
     required this.latitude,
     required this.longitude,
   });
@@ -29,6 +30,7 @@ class AddHouseholdRequest {
   final String tole;
   final String registrationDate; // BS date, e.g. "2083.07.08"
   final String waterTariffPlanId;
+  final String waterRateSlabId;
   final double latitude;
   final double longitude;
 
@@ -44,8 +46,8 @@ class AddHouseholdRequest {
     'wardnumber': wardNumber,
     'tole': tole,
     'registrationDate': registrationDate,
-    'waterTrrifPlanId':
-        waterTariffPlanId, // API's spelling — kept as-is on the wire
+    'waterTariffPlanId': waterTariffPlanId,
+    'waterRateSlabId': waterRateSlabId,
     'latitude': latitude,
     'longitude': longitude,
   };
@@ -65,7 +67,8 @@ class AddHouseholdRequest {
       wardNumber: json['wardnumber'] as int? ?? 0,
       tole: json['tole'] as String? ?? '',
       registrationDate: json['registrationDate'] as String? ?? '',
-      waterTariffPlanId: json['waterTrrifPlanId'] as String? ?? '',
+      waterTariffPlanId: json['waterTariffPlanId'] as String? ?? '',
+      waterRateSlabId: json['waterRateSlabId'] as String? ?? '',
       latitude: (json['latitude'] as num?)?.toDouble() ?? 0,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 0,
     );
@@ -86,6 +89,7 @@ class AddHouseholdRequest {
     String? tole,
     String? registrationDate,
     String? waterTariffPlanId,
+    String? waterRateSlabId,
     double? latitude,
     double? longitude,
   }) {
@@ -102,6 +106,7 @@ class AddHouseholdRequest {
       tole: tole ?? this.tole,
       registrationDate: registrationDate ?? this.registrationDate,
       waterTariffPlanId: waterTariffPlanId ?? this.waterTariffPlanId,
+      waterRateSlabId: waterRateSlabId ?? this.waterRateSlabId,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
     );

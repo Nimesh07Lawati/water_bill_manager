@@ -742,9 +742,8 @@ class _HouseholdQrPanel extends ConsumerWidget {
           width: double.infinity,
           child: qrAsync.hasError
               ? OutlinedButton.icon(
-                  onPressed: () => ref.invalidate(
-                    householdQrImageProvider(consumer.qrCode),
-                  ),
+                  onPressed: () =>
+                      ref.invalidate(householdQrImageProvider(consumer.qrCode)),
                   icon: const Icon(Icons.refresh_rounded, size: 18),
                   label: const Text('Retry'),
                 )
@@ -796,11 +795,7 @@ class _QrPlaceholder extends StatelessWidget {
           : const Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.qr_code_2_rounded,
-                  size: 40,
-                  color: Colors.black26,
-                ),
+                Icon(Icons.qr_code_2_rounded, size: 40, color: Colors.black26),
                 SizedBox(height: 6),
                 Text(
                   'QR unavailable',

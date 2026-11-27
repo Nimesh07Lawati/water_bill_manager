@@ -6,6 +6,7 @@ import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
 
 abstract class HouseholdRepository {
@@ -27,6 +28,9 @@ abstract class HouseholdRepository {
 
   /// Fetches the list of available water tariff plans for the household form.
   Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans();
+
+  /// Fetches the list of available water rate slabs for the household form.
+  Future<Either<Failure, List<WaterRateSlab>>> filterWaterRateSlabs();
 
   /// Downloads the server-generated QR image for a household.
   ///
@@ -73,6 +77,13 @@ final waterTariffPlansProvider = FutureProvider<List<WaterTariffPlan>>((
         throw failure, // FutureProvider surfaces this as AsyncError automatically
     (plans) => plans,
   );
+});
+
+/// Fetches the water rate slab options for the Add Household form.
+final waterRateSlabsProvider = FutureProvider<List<WaterRateSlab>>((ref) async {
+  final repo = ref.watch(householdRepositoryProvider);
+  final result = await repo.filterWaterRateSlabs();
+  return result.fold((failure) => throw failure, (slabs) => slabs);
 });
 
 class HouseholdRepositoryImpl implements HouseholdRepository {
@@ -149,6 +160,16 @@ class HouseholdRepositoryImpl implements HouseholdRepository {
       ApiConstants.filterWaterTariffPlan,
       parser: (data) => (data['Data']['Items'] as List)
           .map((e) => WaterTariffPlan.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  @override
+  Future<Either<Failure, List<WaterRateSlab>>> filterWaterRateSlabs() {
+    return _apiClient.get<List<WaterRateSlab>>(
+      ApiConstants.filterWaterRateSlab,
+      parser: (data) => (data['Data']['Items'] as List)
+          .map((e) => WaterRateSlab.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
   }
