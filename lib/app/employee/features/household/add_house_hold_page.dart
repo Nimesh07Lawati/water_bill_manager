@@ -193,11 +193,9 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: s.fullName,
-              hintText: 'Enter full name',
               controller: _nameCtrl,
               errorText: _nameError,
               textCapitalization: TextCapitalization.words,
-              prefixIcon: const Icon(Icons.badge_outlined),
               onChanged: (_) {
                 if (_nameError != null) setState(() => _nameError = null);
               },
@@ -206,20 +204,16 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Family Members',
-              hintText: 'Enter family count',
               controller: _familyMemberCtrl,
               keyboardType: TextInputType.number,
-              prefixIcon: const Icon(Icons.groups_outlined),
             ),
             const SizedBox(height: 14),
 
             AppInput(
               label: 'Phone Number',
-              hintText: 'Enter phone number',
               controller: _contactCtrl,
               errorText: _contactError,
               keyboardType: TextInputType.phone,
-              prefixIcon: const Icon(Icons.call_outlined),
               onChanged: (_) {
                 if (_contactError != null) setState(() => _contactError = null);
               },
@@ -228,10 +222,8 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Email',
-              hintText: 'Enter email address',
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
-              prefixIcon: const Icon(Icons.mail_outline_rounded),
             ),
 
             const SizedBox(height: 28),
@@ -332,11 +324,9 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Ward Number',
-              hintText: 'Enter ward number',
               controller: _wardCtrl,
               errorText: _wardError,
               keyboardType: TextInputType.number,
-              prefixIcon: const Icon(Icons.pin_drop_outlined),
               onChanged: (_) {
                 if (_wardError != null) setState(() => _wardError = null);
               },
@@ -345,11 +335,9 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Tole',
-              hintText: 'Enter tole name',
               controller: _toleCtrl,
               errorText: _toleError,
               textCapitalization: TextCapitalization.words,
-              prefixIcon: const Icon(Icons.signpost_outlined),
               onChanged: (_) {
                 if (_toleError != null) setState(() => _toleError = null);
               },
@@ -450,11 +438,13 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             AppInput(
               label: 'Registration Date',
-              hintText: 'Enter registration date',
+              // The only hint on this form that is not an echo of its label:
+              // the field takes a free-typed Bikram Sambat date, and the
+              // expected shape is not guessable.
+              hintText: 'e.g. 2083.07.08',
               controller: _registrationDateCtrl,
               errorText: _registrationDateError,
               keyboardType: TextInputType.number,
-              prefixIcon: const Icon(Icons.calendar_today_rounded),
               onChanged: (_) {
                 if (_registrationDateError != null) {
                   setState(() => _registrationDateError = null);
@@ -515,13 +505,6 @@ class _SectionHeader extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            if (subtitle != null)
-              Text(
-                subtitle!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                ),
-              ),
           ],
         ),
       ],

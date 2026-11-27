@@ -103,6 +103,9 @@ class AppStrings {
   final String consumerDetails;
   final String consumerId;
   final String meterNumber;
+  final String email;
+  final String familyMembers;
+  final String registered;
   final String address;
   final String initialMeterReading;
   final String accountStatus;
@@ -270,6 +273,9 @@ class AppStrings {
     required this.consumerDetails,
     required this.consumerId,
     required this.meterNumber,
+    required this.email,
+    required this.familyMembers,
+    required this.registered,
     required this.address,
     required this.initialMeterReading,
     required this.accountStatus,
@@ -503,6 +509,9 @@ class AppStrings {
     consumerDetails: 'Consumer Details',
     consumerId: 'Consumer ID',
     meterNumber: 'Meter Number',
+    email: 'Email',
+    familyMembers: 'Family Members',
+    registered: 'Registered',
     address: 'Address',
     initialMeterReading: 'Initial Meter Reading',
     accountStatus: 'Account Status',
@@ -668,6 +677,9 @@ class AppStrings {
     consumerDetails: 'उपभोक्ता विवरण',
     consumerId: 'उपभोक्ता ID',
     meterNumber: 'मिटर नम्बर',
+    email: 'इमेल',
+    familyMembers: 'परिवार सदस्य',
+    registered: 'दर्ता मिति',
     address: 'ठेगाना',
     initialMeterReading: 'प्रारम्भिक मिटर रिडिङ',
     accountStatus: 'खाता स्थिति',

@@ -251,13 +251,6 @@ class _SectionHeader extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            if (subtitle != null)
-              Text(
-                subtitle!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
-                ),
-              ),
           ],
         ),
       ],

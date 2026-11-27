@@ -257,6 +257,17 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                                 onChanged: (val) =>
                                     setState(() => _rememberMe = val ?? false),
                                 activeColor: theme.colorScheme.primary,
+                                // Material's default unselected border is
+                                // heavier and darker than anything else on
+                                // this page. Take the same tone as the field
+                                // icons and their resting labels, at the
+                                // width the fields use when focused.
+                                side: BorderSide(
+                                  color: theme.colorScheme.onSurface.withValues(
+                                    alpha: 0.45,
+                                  ),
+                                  width: 1.5,
+                                ),
                                 visualDensity: VisualDensity.compact,
                                 materialTapTargetSize:
                                     MaterialTapTargetSize.shrinkWrap,
@@ -277,8 +288,7 @@ class _LoginPageState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       TextButton(
-                        onPressed: () =>
-                            context.push(AppRoutes.forgotPassword),
+                        onPressed: () => context.push(AppRoutes.forgotPassword),
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           minimumSize: Size.zero,

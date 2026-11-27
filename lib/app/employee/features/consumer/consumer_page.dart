@@ -115,13 +115,6 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
 
                         return _ConsumerCard(
                           item: item,
-                          onTap: () {
-                            // TODO:
-                            // context.push(
-                            //   AppRoutes.consumerDetail,
-                            //   extra: item,
-                            // );
-                          },
                           onShowOnMap: () => _showOnMap(item),
                         );
                       },
@@ -138,112 +131,166 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
 }
 
 // ── Consumer card ────────────────────────────────────────────────────────────
-// Styled to match the water bill tile: circular icon header, centered-ish
-// title row, divider, then a clean label/value table below.
+// Sized to the bill and payment tiles: same padding, radius and border, and
+// three table rows collapsed. Tapping unfolds the rest of the record in
+// place rather than pushing a detail page.
 
-class _ConsumerCard extends ConsumerWidget {
-  const _ConsumerCard({
-    required this.item,
-    required this.onTap,
-    required this.onShowOnMap,
-  });
+class _ConsumerCard extends ConsumerStatefulWidget {
+  const _ConsumerCard({required this.item, required this.onShowOnMap});
 
   final HouseholdItem item;
-  final VoidCallback onTap;
   final VoidCallback onShowOnMap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ConsumerCard> createState() => _ConsumerCardState();
+}
+
+class _ConsumerCardState extends ConsumerState<_ConsumerCard> {
+  bool _isExpanded = false;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final s = ref.watch(stringsProvider);
+    final item = widget.item;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerLow,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: 0.15),
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.15),
         ),
-        child: Column(
-          children: [
-            // ── Header: avatar | name + consumer id | chevron ──────────
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+      ),
+      // Keeps the tap ripple and the unfolding rows inside the corners.
+      clipBehavior: Clip.antiAlias,
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 180),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.topCenter,
+        child: InkWell(
+          onTap: () => setState(() => _isExpanded = !_isExpanded),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: Text(
-                      item.consumerName.isNotEmpty
-                          ? item.consumerName.substring(0, 1).toUpperCase()
-                          : '?',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        color: theme.colorScheme.primary,
-                        fontWeight: FontWeight.w700,
+                // ── Header: avatar | name + consumer id | map ───────────
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
                       ),
+                      child: Center(
+                        child: Text(
+                          item.consumerName.isNotEmpty
+                              ? item.consumerName.substring(0, 1).toUpperCase()
+                              : '?',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.consumerName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            item.consumerId,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _MapButton(
+                      hasLocation: item.hasLocation,
+                      onTap: widget.onShowOnMap,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Divider(
+                  height: 1,
+                  color: theme.colorScheme.outline.withValues(alpha: 0.1),
+                ),
+                const SizedBox(height: 8),
+
+                // ── Fields — table format, matches bill tile ────────────
+                // Collapsed: meter, where, who to call. The rest of the
+                // record unfolds below it.
+                Table(
+                  columnWidths: const {
+                    0: FlexColumnWidth(1),
+                    1: FlexColumnWidth(1),
+                  },
+                  children: [
+                    _row(theme, s.meterNumber, item.meterNumber),
+                    _row(
+                      theme,
+                      s.location,
+                      s.wardAndTole(s.formatNumber(item.wardNumber), item.tole),
+                    ),
+                    _row(
+                      theme,
+                      s.contact,
+                      item.contactNumber,
+                      isLast: !_isExpanded,
+                    ),
+                    if (_isExpanded) ...[
+                      _row(
+                        theme,
+                        s.email,
+                        item.email.isEmpty ? '—' : item.email,
+                      ),
+                      _row(
+                        theme,
+                        s.familyMembers,
+                        s.formatNumber(item.familyMember),
+                      ),
+                      _row(
+                        theme,
+                        s.registered,
+                        item.registrationDate,
+                        isLast: true,
+                      ),
+                    ],
+                  ],
+                ),
+
+                // ── Expand affordance ───────────────────────────────────
+                AnimatedRotation(
+                  turns: _isExpanded ? 0.5 : 0,
+                  duration: const Duration(milliseconds: 180),
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant.withValues(
+                      alpha: 0.7,
                     ),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.consumerName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        item.consumerId,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _MapButton(hasLocation: item.hasLocation, onTap: onShowOnMap),
               ],
             ),
-            const SizedBox(height: 12),
-            Divider(
-              height: 1,
-              color: theme.colorScheme.outline.withValues(alpha: 0.1),
-            ),
-            const SizedBox(height: 8),
-
-            // ── Fields — table format, matches bill tile ───────────────
-            Table(
-              columnWidths: const {
-                0: FlexColumnWidth(1),
-                1: FlexColumnWidth(1),
-              },
-              children: [
-                _row(
-                  theme,
-                  s.location,
-                  s.wardAndTole(s.formatNumber(item.wardNumber), item.tole),
-                ),
-                _row(theme, s.contact, item.contactNumber, isLast: true),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
