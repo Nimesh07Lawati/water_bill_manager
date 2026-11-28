@@ -153,7 +153,11 @@ class EmployeeHomePage extends ConsumerWidget {
                   onTap: () => context.push(AppRoutes.employeeAddWaterPayment),
                 ),
                 DashboardQuickAction(
-                  icon: Icons.person_add_alt_1_outlined,
+                  // The nav bar's house glyph with a "+" badge: there is no
+                  // add-a-household drawing to be had, and a person-plus icon
+                  // names a different thing than the action does.
+                  asset: 'assets/app_icons/home_icon.webp',
+                  showAddBadge: true,
                   label: s.actionAddHousehold,
                   onTap: () => context.push(AppRoutes.employeeAddHousehold),
                 ),
@@ -163,14 +167,15 @@ class EmployeeHomePage extends ConsumerWidget {
             const SizedBox(height: 26),
 
             DashboardSectionCard(
-              icon: Icons.groups_rounded,
+              asset: 'assets/app_icons/home_icon.webp',
               title: s.households,
               subtitle: s.householdsSubtitle,
               onTap: () => context.push(AppRoutes.employeeViewHousehold),
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(
-              icon: Icons.receipt_long_rounded,
+              // Same glyph as the Bills stat above — one word, one drawing.
+              asset: 'assets/app_icons/water_bill.webp',
               title: s.bills,
               subtitle: s.billsSubtitle,
               // Shell branch — go() so the bottom nav follows along.
@@ -178,14 +183,16 @@ class EmployeeHomePage extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(
-              icon: Icons.payments_rounded,
+              // Matches the Payments tab in the nav bar, which this card
+              // navigates to.
+              asset: 'assets/app_icons/credit-card.webp',
               title: s.payments,
               subtitle: s.paymentsSubtitle,
               onTap: () => context.go(AppRoutes.adminWaterPayment),
             ),
             const SizedBox(height: 12),
             DashboardSectionCard(
-              icon: Icons.description_rounded,
+              asset: 'assets/app_icons/invoice.webp',
               title: s.receipts,
               subtitle: s.receiptsSubtitle,
               onTap: () => context.push(AppRoutes.employeeWaterReceipt),
