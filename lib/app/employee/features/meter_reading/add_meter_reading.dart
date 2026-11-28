@@ -76,9 +76,12 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
   }
 
   /// The household's base rate, from the QR prefill or fetched when a
-  /// household is picked by hand. It prices the units below the slab's
-  /// first band — no slab starts at unit 1, and those units still cost
-  /// something.
+  /// household is picked by hand.
+  ///
+  /// A well-formed slab prices every unit from 1 upward, so this is only a
+  /// fallback: it covers units beneath a slab whose first band starts above
+  /// 1 — older slabs on the server begin at 11 or 51 — and prices the whole
+  /// reading when no slab is picked at all.
   double? _amountPerUnit;
 
   @override
@@ -100,8 +103,10 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
   ///
   /// The ladder is progressive: each band charges only the units that fall
   /// inside it, and the rate steps up at each threshold rather than being
-  /// applied to the whole reading. Units below the first band — slabs start
-  /// at 11 or 51, never 1 — are charged at the household's base rate.
+  /// applied to the whole reading. A slab that starts at unit 1 therefore
+  /// prices the reading on its own; where one starts higher, the units
+  /// beneath it fall back to the household's base rate rather than going
+  /// unpriced.
   ///
   /// With no slab picked this falls back to the old behaviour: base rate
   /// times every unit.
@@ -130,7 +135,9 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
     if (baseUnits > 0 && baseRate != null) {
       lines.add(
         _ChargeLine(
-          label: 'Up to ${firstFrom - 1} units × ${_rateText(baseRate)}',
+          label:
+              'Units 1–${firstFrom - 1} (outside slab) × '
+              '${_rateText(baseRate)}',
           units: baseUnits,
           rate: baseRate,
         ),

@@ -2,52 +2,22 @@
 
 import 'package:flutter/material.dart';
 import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
-import 'package:water_bill_manager/app/employee/core/services/share_services.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/widgets/household_qr_panel.dart';
 
 /// Everything known about one consumer, plus the household QR to print.
-class ConsumerDetailSheet extends StatefulWidget {
+///
+/// Stateless: the QR panel owns its own capture key and share flow, so
+/// there is nothing left for this sheet to hold.
+class ConsumerDetailSheet extends StatelessWidget {
   const ConsumerDetailSheet({super.key, required this.consumer});
 
   final HouseholdItem consumer;
 
   @override
-  State<ConsumerDetailSheet> createState() => ConsumerDetailSheetState();
-}
-
-class ConsumerDetailSheetState extends State<ConsumerDetailSheet> {
-  /// Anchors the RepaintBoundary that ShareService captures to a PNG.
-  final GlobalKey _qrCardKey = GlobalKey();
-
-  bool _isSharing = false;
-
-  Future<void> _shareQr() async {
-    if (_isSharing) return;
-    setState(() => _isSharing = true);
-
-    final c = widget.consumer;
-    try {
-      await ShareService.shareQrImage(
-        qrCardKey: _qrCardKey,
-        caption:
-            '${c.consumerName} — Meter ${c.meterNumber}\n'
-            'Scan this code in the Khaneypani app to record a meter reading.',
-      );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not share the QR code.')),
-      );
-    } finally {
-      if (mounted) setState(() => _isSharing = false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final c = widget.consumer;
+    final c = consumer;
 
     return Container(
       decoration: BoxDecoration(
@@ -191,12 +161,7 @@ class ConsumerDetailSheetState extends State<ConsumerDetailSheet> {
                   // and hands back its path as `qrCode`; this just
                   // downloads and displays that image, so the sticker on
                   // the meter always matches what the backend issued.
-                  HouseholdQrPanel(
-                    consumer: c,
-                    cardKey: _qrCardKey,
-                    isSharing: _isSharing,
-                    onShare: _shareQr,
-                  ),
+                  HouseholdQrPanel(consumer: c),
 
                   const SizedBox(height: 8),
                 ],

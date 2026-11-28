@@ -93,19 +93,19 @@ class EmployeeHomePage extends ConsumerWidget {
                   value: readingTotalAsync.value == null
                       ? null
                       : s.formatNumber(readingTotalAsync.value!),
-                  icon: Icons.speed_rounded,
+                  asset: 'assets/app_icons/meter.webp',
                   color: const Color(0xFF1E9C86),
                 ),
                 DashboardStat(
                   label: s.bills,
                   value: counts == null ? null : s.formatNumber(counts.total),
-                  icon: Icons.receipt_long_rounded,
+                  asset: 'assets/app_icons/water_bill.webp',
                   color: const Color(0xFF2563EB),
                 ),
                 DashboardStat(
                   label: s.collection,
                   value: collected == null ? null : s.formatAmount(collected),
-                  icon: Icons.payments_rounded,
+                  asset: 'assets/app_icons/collection.webp',
                   color: AppColors.success,
                 ),
                 DashboardStat(
@@ -138,14 +138,17 @@ class EmployeeHomePage extends ConsumerWidget {
                   onTap: () => context.push(AppRoutes.chat),
                 ),
                 DashboardQuickAction(
-                  icon: Icons.speed_outlined,
+                  // Same glyph as the Readings stat above: both are about the
+                  // meter, and two different drawings of it on one screen
+                  // read as two different things.
+                  asset: 'assets/app_icons/meter.webp',
                   label: s.actionAddReading,
                   // Prefill is optional — the form opens empty when
                   // it isn't reached via a QR scan.
                   onTap: () => context.push(AppRoutes.employeeAddMeterReading),
                 ),
                 DashboardQuickAction(
-                  icon: Icons.receipt_outlined,
+                  asset: 'assets/app_icons/add_payment.webp',
                   label: s.actionAddPayment,
                   onTap: () => context.push(AppRoutes.employeeAddWaterPayment),
                 ),
