@@ -568,6 +568,7 @@ class DashboardQuickAction {
     required this.label,
     required this.onTap,
     this.badgeCount = 0,
+    this.showAddBadge = false,
   }) : assert(
          icon != null || asset != null,
          'A quick action needs either an icon or an asset',
@@ -587,6 +588,15 @@ class DashboardQuickAction {
   /// Unread counter drawn over the icon. Zero hides it — only the chat
   /// action uses this today.
   final int badgeCount;
+
+  /// Draws a small "+" badge on the icon's lower-right, turning a noun
+  /// glyph into an "add this" action. Lets one house or meter asset serve
+  /// both the thing and the act of creating it, instead of needing a
+  /// separate drawing for each.
+  ///
+  /// Ignored while [badgeCount] is showing — two badges on one 26px glyph
+  /// is a muddle, and an unread count is the more urgent of the two.
+  final bool showAddBadge;
 }
 
 /// Four-across row of outlined-icon action cards.
@@ -667,7 +677,39 @@ class _QuickActionIcon extends StatelessWidget {
           )
         : Icon(action.icon, size: 26, color: theme.colorScheme.primary);
 
-    if (action.badgeCount <= 0) return icon;
+    if (action.badgeCount <= 0) {
+      if (!action.showAddBadge) return icon;
+
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          icon,
+          Positioned(
+            right: -5,
+            bottom: -3,
+            child: Container(
+              width: 14,
+              height: 14,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                shape: BoxShape.circle,
+                // Ringed in the card's own colour so the badge reads as a
+                // separate mark instead of merging into the glyph beneath.
+                border: Border.all(
+                  color: theme.colorScheme.surface,
+                  width: 1.5,
+                ),
+              ),
+              child: Icon(
+                Icons.add_rounded,
+                size: 10,
+                color: theme.colorScheme.onPrimary,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Stack(
       clipBehavior: Clip.none,
@@ -706,13 +748,23 @@ class _QuickActionIcon extends StatelessWidget {
 class DashboardSectionCard extends StatelessWidget {
   const DashboardSectionCard({
     super.key,
-    required this.icon,
+    this.icon,
+    this.asset,
     required this.title,
     required this.subtitle,
     required this.onTap,
-  });
+  }) : assert(
+         icon != null || asset != null,
+         'A section card needs either an icon or an asset',
+       );
 
-  final IconData icon;
+  /// Material glyph, when the card has no asset of its own.
+  final IconData? icon;
+
+  /// Path to a line-art asset, tinted primary at render time. Takes
+  /// precedence over [icon].
+  final String? asset;
+
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -737,7 +789,19 @@ class DashboardSectionCard extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: theme.colorScheme.primary.withValues(alpha: 0.1),
                 ),
-                child: Icon(icon, size: 22, color: theme.colorScheme.primary),
+                // Center, not a bare child: a fixed-size Container hands
+                // its child tight constraints, under which Image.asset
+                // ignores width/height and stretches to fill the circle.
+                child: Center(
+                  child: asset != null
+                      ? Image.asset(
+                          asset!,
+                          width: 20,
+                          height: 20,
+                          color: theme.colorScheme.primary,
+                        )
+                      : Icon(icon, size: 22, color: theme.colorScheme.primary),
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(

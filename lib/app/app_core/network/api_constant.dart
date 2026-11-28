@@ -48,6 +48,13 @@ class ApiConstants {
   static const filterHousehold = "KhaneyPaniHouseHolds/FilterHouseHolds";
   static const addMeterReading = "KhaneyPaniHouseHolds/AddMeterReading";
   static const filterMeterReading = "KhaneyPaniHouseHolds/MeterReading";
+
+  /// Both take the record id as a trailing path segment, not a query param:
+  /// `.../DeleteHousehold/{id}`, `.../UpdateHousehold/{id}`.
+  static const deleteHousehold = "KhaneyPaniHouseHolds/DeleteHousehold";
+  static const updateHousehold = "KhaneyPaniHouseHolds/UpdateHousehold";
+  static const deleteMeterReading = "KhaneyPaniHouseHolds/DeleteMeterReading";
+  static const updateMeterReading = "KhaneyPaniHouseHolds/UpdateMeterReading";
   static const transactionDetailsByHousehold =
       "KhaneyPaniFinance/TransactionDetailsByHouseHolds";
   static const filterWaterIncome = "KhaneyPaniFinance/FilterWaterIncome";

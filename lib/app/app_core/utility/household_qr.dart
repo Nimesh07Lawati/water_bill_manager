@@ -64,10 +64,7 @@ class HouseholdQr {
     return Uri(
       scheme: scheme,
       host: host,
-      queryParameters: <String, String>{
-        _idKey: id,
-        _versionKey: '$version',
-      },
+      queryParameters: <String, String>{_idKey: id, _versionKey: '$version'},
     ).toString();
   }
 

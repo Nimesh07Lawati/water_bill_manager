@@ -21,6 +21,17 @@ abstract class MeterReadingRepository {
 
   Future<Either<Failure, bool>> addMeterReading(AddMeterReadingRequest request);
 
+  /// Removes a meter reading. The id is a trailing path segment.
+  Future<Either<Failure, Unit>> deleteMeterReading(String id);
+
+  /// Replaces a meter reading. The update schema is identical to the add
+  /// one, so [AddMeterReadingRequest] serves both — every field is sent,
+  /// which makes this a full replacement rather than a partial patch.
+  Future<Either<Failure, Unit>> updateMeterReading(
+    String id,
+    AddMeterReadingRequest request,
+  );
+
   Future<Either<Failure, MeterReadingListData>> getRecentMeterReadings({
     int pageSize = 5,
   });
@@ -109,6 +120,26 @@ class MeterReadingRepositoryImpl implements MeterReadingRepository {
       ApiConstants.addMeterReading,
       data: request.toJson(),
       parser: (data) => true,
+    );
+  }
+
+  @override
+  Future<Either<Failure, Unit>> deleteMeterReading(String id) {
+    return _apiClient.delete<Unit>(
+      '${ApiConstants.deleteMeterReading}/$id',
+      parser: (_) => unit,
+    );
+  }
+
+  @override
+  Future<Either<Failure, Unit>> updateMeterReading(
+    String id,
+    AddMeterReadingRequest request,
+  ) {
+    return _apiClient.patch<Unit>(
+      '${ApiConstants.updateMeterReading}/$id',
+      data: request.toJson(),
+      parser: (_) => unit,
     );
   }
 

@@ -1,9 +1,17 @@
 // lib/app/employee/features/household/widgets/household_qr_panel.dart
 
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:printing/printing.dart';
+import 'package:water_bill_manager/app/app_core/providers/thermal_printer_providers.dart';
+import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart';
+import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
+import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
 import 'package:water_bill_manager/app/employee/core/services/share_services.dart';
+import 'package:water_bill_manager/app/employee/features/household/widgets/household_qr_sticker.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
 
@@ -59,6 +67,87 @@ class _HouseholdQrPanelState extends ConsumerState<HouseholdQrPanel> {
       );
     } finally {
       if (mounted) setState(() => _isSharing = false);
+    }
+  }
+
+  bool _isPrinting = false;
+
+  /// Asks where the sticker should go, then sends it — the same two
+  /// destinations a bill offers, for the same reason: the committee's 58 mm
+  /// Bluetooth unit never appears in Android's print dialog, so it has to be
+  /// addressed directly.
+  Future<void> _print(Uint8List qrBytes) async {
+    if (_isPrinting) return;
+
+    final target = await showPrintOptionsSheet(context);
+    if (target == null || !mounted) return;
+
+    setState(() => _isPrinting = true);
+    try {
+      switch (target) {
+        case PrintTarget.pdf:
+          final doc = await buildQrStickerPdf(widget.consumer, qrBytes);
+          final bytes = await doc.save();
+          await Printing.layoutPdf(
+            onLayout: (_) async => bytes,
+            name: 'qr_${widget.consumer.meterNumber}.pdf',
+          );
+
+        case PrintTarget.thermal:
+          await _printThermal(qrBytes, ref.read(savedPrinterProvider).value);
+
+        case PrintTarget.choosePrinter:
+          if (!mounted) return;
+          final chosen = await showPrinterPickerSheet(context);
+          if (chosen == null) return;
+          await _printThermal(qrBytes, chosen);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      SnackbarService.showTop(
+        context,
+        'Could not print the QR code.',
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    } finally {
+      if (mounted) setState(() => _isPrinting = false);
+    }
+  }
+
+  Future<void> _printThermal(Uint8List qrBytes, ThermalPrinter? printer) async {
+    if (printer == null || !mounted) return;
+
+    SnackbarService.showTop(
+      context,
+      'Sending to ${printer.name}…',
+      icon: Icons.print_rounded,
+    );
+
+    final qr = await decodeQrImage(qrBytes);
+    try {
+      final bytes = await buildQrStickerBytes(widget.consumer, qr);
+      await ref
+          .read(thermalPrinterServiceProvider)
+          .printReceipt(bytes, printer);
+
+      if (!mounted) return;
+      SnackbarService.showTop(
+        context,
+        'QR sent to ${printer.name}',
+        icon: Icons.check_circle_outline_rounded,
+        backgroundColor: Colors.green.shade600,
+      );
+    } on ThermalPrinterException catch (e) {
+      if (!mounted) return;
+      SnackbarService.showTop(
+        context,
+        e.message,
+        icon: Icons.print_disabled_rounded,
+        backgroundColor: Colors.red.shade600,
+      );
+    } finally {
+      qr.dispose();
     }
   }
 
@@ -158,16 +247,21 @@ class _HouseholdQrPanelState extends ConsumerState<HouseholdQrPanel> {
 
         const SizedBox(height: 12),
 
-        SizedBox(
-          width: double.infinity,
-          child: qrAsync.hasError
-              ? OutlinedButton.icon(
-                  onPressed: () =>
-                      ref.invalidate(householdQrImageProvider(consumer.qrCode)),
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('Retry'),
-                )
-              : OutlinedButton.icon(
+        if (qrAsync.hasError)
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () =>
+                  ref.invalidate(householdQrImageProvider(consumer.qrCode)),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text('Retry'),
+            ),
+          )
+        else
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
                   // Sharing captures the card as it is painted, so it stays
                   // disabled until the image is actually on screen —
                   // otherwise the PNG would carry a spinner.
@@ -179,9 +273,30 @@ class _HouseholdQrPanelState extends ConsumerState<HouseholdQrPanel> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.share_rounded, size: 18),
-                  label: Text(_isSharing ? 'Preparing…' : 'Share QR'),
+                  label: Text(_isSharing ? 'Preparing…' : 'Share'),
                 ),
-        ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                // Prints the server's own image rather than the captured
+                // card, so the sticker carries the code at full resolution
+                // instead of a screenshot of it.
+                child: FilledButton.icon(
+                  onPressed: (_isPrinting || !qrAsync.hasValue)
+                      ? null
+                      : () => _print(qrAsync.value!),
+                  icon: _isPrinting
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.print_outlined, size: 18),
+                  label: Text(_isPrinting ? 'Printing…' : 'Print'),
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }

@@ -26,8 +26,7 @@ class EmployeeActivityListPage extends ConsumerWidget {
         ),
       ),
       body: RefreshIndicator(
-        onRefresh: () =>
-            ref.read(activityNotifierProvider.notifier).refresh(),
+        onRefresh: () => ref.read(activityNotifierProvider.notifier).refresh(),
         child: activityAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, stack) {
@@ -72,8 +71,9 @@ class EmployeeActivityListPage extends ConsumerWidget {
                       Icon(
                         Icons.inbox_rounded,
                         size: 48,
-                        color: theme.colorScheme.onSurfaceVariant
-                            .withValues(alpha: 0.4),
+                        color: theme.colorScheme.onSurfaceVariant.withValues(
+                          alpha: 0.4,
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Text(

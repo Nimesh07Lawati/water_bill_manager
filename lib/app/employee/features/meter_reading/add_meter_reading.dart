@@ -96,7 +96,46 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
       _previousReadingCtrl.text = prefill.previousReading.toStringAsFixed(0);
       _amountPerUnit = prefill.amountPerUnit;
       _selectedStaff = prefill.staff;
+      // Not awaited: the form is usable while the slab list resolves, and
+      // the slab only affects the amount, which reprices once it lands.
+      _applyRateSlabId(prefill.waterRateSlabId);
     }
+  }
+
+  /// Selects the slab the server says this household is on, then loads its
+  /// bands so the amount prices itself without anyone opening the dropdown.
+  ///
+  /// The id has to be resolved against the slab list because the dropdown
+  /// holds [WaterRateSlab] objects, not ids. An id matching nothing — a slab
+  /// retired since the household was registered — leaves the field empty for
+  /// the reader to set, rather than failing the form.
+  Future<void> _applyRateSlabId(String slabId) async {
+    if (slabId.isEmpty) return;
+
+    final List<WaterRateSlab> slabs;
+    try {
+      slabs = await ref.read(waterRateSlabsProvider.future);
+    } catch (_) {
+      // The dropdown renders its own load error; nothing to add here.
+      return;
+    }
+    if (!mounted) return;
+
+    // The reader may have picked a slab by hand while the list was in
+    // flight. Their choice outranks the server's.
+    if (_selectedRateSlab != null) return;
+
+    WaterRateSlab? match;
+    for (final slab in slabs) {
+      if (slab.id == slabId) {
+        match = slab;
+        break;
+      }
+    }
+    if (match == null) return;
+
+    setState(() => _selectedRateSlab = match);
+    await _loadBands(match);
   }
 
   /// Prices [_consumption] against the selected slab.
@@ -232,6 +271,9 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
           );
         }
       });
+      // The same lookup reports the household's slab, so a household picked
+      // by hand pre-fills it exactly as a scanned one does.
+      await _applyRateSlabId(details.waterRateSlabId);
     } catch (_) {
       // A household with no prior transaction is normal — leave the rate
       // unset and let the amount be entered by hand.
@@ -272,37 +314,21 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
     }
   }
 
-  Future<void> _pickHousehold() async {
-    if (_householdLocked) return;
+  Future<void> _onHouseholdSelected(HouseholdItem? result) async {
+    if (result == null || result == _selectedHousehold) return;
 
-    final result = await showModalBottomSheet<HouseholdItem>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const _HouseholdPickerSheet(),
-    );
-    if (result != null) {
-      setState(() {
-        _selectedHousehold = result;
-        _householdError = null;
-      });
-      await _loadHouseholdRate(result.id);
-    }
-  }
-
-  Future<void> _pickStaff() async {
-    if (_staffLocked) return;
-
-    final result = await showModalBottomSheet<StaffModel>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const _StaffPickerSheet(),
-    );
-    if (result != null) {
-      setState(() {
-        _selectedStaff = result;
-        _staffError = null;
-      });
-    }
+    setState(() {
+      _selectedHousehold = result;
+      _householdError = null;
+      // A slab belongs to the household it was filled in for. Clearing it
+      // lets the new household's own slab apply — without this, switching
+      // households keeps the previous one's ladder and prices the reading
+      // against rates that were never theirs.
+      _selectedRateSlab = null;
+      _bands = const [];
+      _bandsError = null;
+    });
+    await _loadHouseholdRate(result.id);
   }
 
   bool _validate() {
@@ -419,65 +445,30 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
                 ],
               ),
               const SizedBox(height: 8),
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: _householdLocked ? null : _pickHousehold,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: _householdError != null
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.outline.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _householdLocked
-                            ? Icons.qr_code_rounded
-                            : Icons.home_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _selectedHousehold != null
-                              ? '${_selectedHousehold!.consumerName} • Meter ${_selectedHousehold!.meterNumber}'
-                              : 'Tap to select a household',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: _selectedHousehold != null
-                                ? theme.colorScheme.onSurface
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.5,
-                                  ),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (!_householdLocked)
-                        const Icon(Icons.chevron_right_rounded),
-                    ],
-                  ),
+              // Locked (QR) shows only the scanned household, so the field
+              // still renders its name without waiting on — or depending on
+              // it appearing in — the options fetch.
+              AppOptionsDropdown<HouseholdItem>(
+                locked: _householdLocked,
+                lockedItem: _selectedHousehold,
+                optionsProvider: householdOptionsProvider,
+                value: _selectedHousehold,
+                hintText: 'Select a household',
+                errorText: _householdError,
+                prefixIcon: Icon(
+                  _householdLocked ? Icons.qr_code_rounded : Icons.home_rounded,
+                  color: theme.colorScheme.primary,
+                  size: 20,
                 ),
+                itemLabel: (h) => '${h.consumerName} • Meter ${h.meterNumber}',
+                searchHintText: 'Search name or meter no.',
+                searchMatch: (h, query) =>
+                    h.consumerName.toLowerCase().contains(query) ||
+                    h.meterNumber.toLowerCase().contains(query) ||
+                    h.consumerId.toLowerCase().contains(query),
+                onChanged: _onHouseholdSelected,
+                failureText: 'Could not load households',
               ),
-              if (_householdError != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  _householdError!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
               const SizedBox(height: 16),
 
               /// ── Staff picker ─────────────────────────────────────────
@@ -500,65 +491,29 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
                 ],
               ),
               const SizedBox(height: 8),
-              InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: _staffLocked ? null : _pickStaff,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: _staffError != null
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.outline.withValues(alpha: 0.3),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        _staffLocked
-                            ? Icons.qr_code_rounded
-                            : Icons.badge_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 20,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          _selectedStaff != null
-                              ? '${_selectedStaff!.fullName} • ${_selectedStaff!.employeeCode}'
-                              : 'Tap to select staff',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: _selectedStaff != null
-                                ? theme.colorScheme.onSurface
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.5,
-                                  ),
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (!_staffLocked)
-                        const Icon(Icons.chevron_right_rounded),
-                    ],
-                  ),
+              AppOptionsDropdown<StaffModel>(
+                locked: _staffLocked,
+                lockedItem: _selectedStaff,
+                optionsProvider: staffOptionsProvider,
+                value: _selectedStaff,
+                hintText: 'Select staff',
+                errorText: _staffError,
+                prefixIcon: Icon(
+                  _staffLocked ? Icons.qr_code_rounded : Icons.badge_rounded,
+                  color: theme.colorScheme.primary,
+                  size: 20,
                 ),
+                itemLabel: (st) => '${st.fullName} • ${st.employeeCode}',
+                searchHintText: 'Search name or code',
+                searchMatch: (st, query) =>
+                    st.fullName.toLowerCase().contains(query) ||
+                    st.employeeCode.toLowerCase().contains(query),
+                onChanged: (staff) => setState(() {
+                  _selectedStaff = staff;
+                  _staffError = null;
+                }),
+                failureText: 'Could not load staff',
               ),
-              if (_staffError != null) ...[
-                const SizedBox(height: 6),
-                Text(
-                  _staffError!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
-                  ),
-                ),
-              ],
               const SizedBox(height: 16),
 
               AppInput(
@@ -854,279 +809,4 @@ class _ChargeLine {
   final double rate;
 
   double get amount => units * rate;
-}
-
-// ── Household picker bottom sheet ───────────────────────────────────────
-
-class _HouseholdPickerSheet extends ConsumerStatefulWidget {
-  const _HouseholdPickerSheet();
-
-  @override
-  ConsumerState<_HouseholdPickerSheet> createState() =>
-      _HouseholdPickerSheetState();
-}
-
-class _HouseholdPickerSheetState extends ConsumerState<_HouseholdPickerSheet> {
-  final _searchCtrl = TextEditingController();
-  List<HouseholdItem> _results = [];
-  bool _isLoading = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _search('');
-  }
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _search(String query) async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-
-    final result = await ref
-        .read(householdRepositoryProvider)
-        .getHouseholdList(
-          pageIndex: 1,
-          pageSize: 20,
-          search: query.trim().isEmpty ? null : query.trim(),
-        );
-
-    if (!mounted) return;
-
-    result.fold(
-      (failure) {
-        setState(() {
-          _isLoading = false;
-          _error = failure.message;
-        });
-      },
-      (data) {
-        setState(() {
-          _isLoading = false;
-          _results = data.items;
-        });
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DraggableScrollableSheet(
-      initialChildSize: 0.75,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Padding(
-          padding: EdgeInsets.only(
-            // padding.bottom clears the system navigation bar; viewInsets
-            // alone only accounts for the keyboard.
-            bottom:
-                MediaQuery.viewInsetsOf(context).bottom +
-                MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  controller: _searchCtrl,
-                  autofocus: true,
-                  onChanged: _search,
-                  decoration: InputDecoration(
-                    hintText: 'Search household...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceContainerLow,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _error != null
-                    ? Center(child: Text(_error!))
-                    : _results.isEmpty
-                    ? const Center(child: Text('No households found'))
-                    : ListView.builder(
-                        controller: scrollController,
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        itemCount: _results.length,
-                        itemBuilder: (context, index) {
-                          final item = _results[index];
-                          return ListTile(
-                            leading: const Icon(Icons.home_rounded),
-                            title: Text(item.consumerName),
-                            subtitle: Text('Meter ${item.meterNumber}'),
-                            onTap: () => Navigator.of(context).pop(item),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-// ── Staff picker bottom sheet ───────────────────────────────────────────
-
-class _StaffPickerSheet extends ConsumerStatefulWidget {
-  const _StaffPickerSheet();
-
-  @override
-  ConsumerState<_StaffPickerSheet> createState() => _StaffPickerSheetState();
-}
-
-class _StaffPickerSheetState extends ConsumerState<_StaffPickerSheet> {
-  final _searchCtrl = TextEditingController();
-  List<StaffModel> _results = [];
-  bool _isLoading = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _search('');
-  }
-
-  @override
-  void dispose() {
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _search(String query) async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-
-    final result = await ref
-        .read(staffRepositoryProvider)
-        .getStaffList(
-          pageIndex: 1,
-          pageSize: 20,
-          search: query.trim().isEmpty ? null : query.trim(),
-        );
-
-    if (!mounted) return;
-
-    result.fold(
-      (failure) {
-        setState(() {
-          _isLoading = false;
-          _error = failure.message;
-        });
-      },
-      (data) {
-        setState(() {
-          _isLoading = false;
-          _results = data.items;
-        });
-      },
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return DraggableScrollableSheet(
-      initialChildSize: 0.75,
-      minChildSize: 0.5,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, scrollController) {
-        return Padding(
-          padding: EdgeInsets.only(
-            // padding.bottom clears the system navigation bar; viewInsets
-            // alone only accounts for the keyboard.
-            bottom:
-                MediaQuery.viewInsetsOf(context).bottom +
-                MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  controller: _searchCtrl,
-                  autofocus: true,
-                  onChanged: _search,
-                  decoration: InputDecoration(
-                    hintText: 'Search staff...',
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceContainerLow,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _error != null
-                    ? Center(child: Text(_error!))
-                    : _results.isEmpty
-                    ? const Center(child: Text('No staff found'))
-                    : ListView.builder(
-                        controller: scrollController,
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        itemCount: _results.length,
-                        itemBuilder: (context, index) {
-                          final item = _results[index];
-                          return ListTile(
-                            leading: const Icon(Icons.badge_rounded),
-                            title: Text(item.fullName),
-                            subtitle: Text(item.employeeCode),
-                            onTap: () => Navigator.of(context).pop(item),
-                          );
-                        },
-                      ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
 }

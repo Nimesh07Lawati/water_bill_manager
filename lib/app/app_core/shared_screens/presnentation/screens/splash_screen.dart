@@ -112,9 +112,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   // The brand mark rather than a generic water drop, on the
                   // same round badge the login hero uses so the two screens
                   // hand off to each other without the logo changing shape.
+                  //
+                  // The mark carries its own navy coin, so the container
+                  // around it reads as a rim, not a backdrop: it is sized to
+                  // leave an even 8px of the translucent ring showing. The
+                  // earlier 84-in-110 pairing left a 13px gap wide enough to
+                  // look like the logo had been dropped in loose.
                   Container(
-                    width: 110,
-                    height: 110,
+                    width: 124,
+                    height: 124,
+                    padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
@@ -123,9 +130,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                         width: 1,
                       ),
                     ),
-                    child: const Center(
-                      child: EliteSpaceLogo(size: 84),
-                    ),
+                    child: const Center(child: EliteSpaceLogo(size: 108)),
                   ),
                   const SizedBox(height: 28),
                   Text(
@@ -142,6 +147,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                     'Manage your water bills easily',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: Colors.white.withValues(alpha: 0.7),
+                      letterSpacing: 0.3,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  // Attribution, dimmer than the tagline above it so the
+                  // stack still reads title - tagline - credit. Wording
+                  // matches the same line on the help & support page.
+                  Text(
+                    'Developed by EliteSpace',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.5),
                       letterSpacing: 0.3,
                     ),
                     textAlign: TextAlign.center,

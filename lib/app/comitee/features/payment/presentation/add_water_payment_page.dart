@@ -6,8 +6,9 @@ import 'package:water_bill_manager/app/app_core/extension/core_route_extension.d
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/add_water_payment_model.dart';
 import 'package:water_bill_manager/app/comitee/features/payment/model/water_payment_repo.dart';
+import 'package:water_bill_manager/app/app_core/widgets/app_dropdown.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
-import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
 
 import '../../../../app_core/constants/enums/payment_methods.dart';
 
@@ -35,20 +36,6 @@ class _EmployeeAddWaterPayemtnState
   void dispose() {
     _amountCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _openHouseholdPicker() async {
-    final picked = await showModalBottomSheet<HouseholdItem>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => const _HouseholdPickerSheet(),
-    );
-    if (picked != null) {
-      setState(() {
-        _selectedHousehold = picked;
-        _consumerError = null;
-      });
-    }
   }
 
   bool _validate(AppStrings s) {
@@ -144,11 +131,27 @@ class _EmployeeAddWaterPayemtnState
               theme: theme,
             ),
             const SizedBox(height: 12),
-            _ConsumerPickerField(
-              household: _selectedHousehold,
+            AppOptionsDropdown<HouseholdItem>(
+              optionsProvider: householdOptionsProvider,
+              value: _selectedHousehold,
+              hintText: 'Select consumer / meter no.',
               errorText: _consumerError,
-              onTap: _openHouseholdPicker,
-              theme: theme,
+              failureText: 'Could not load consumers',
+              prefixIcon: Icon(
+                Icons.person_search_rounded,
+                color: theme.colorScheme.primary,
+                size: 20,
+              ),
+              itemLabel: (h) => '${h.consumerName} • ${h.meterNumber}',
+              searchHintText: 'Search by name, meter no...',
+              searchMatch: (h, query) =>
+                  h.consumerName.toLowerCase().contains(query) ||
+                  h.meterNumber.toLowerCase().contains(query) ||
+                  h.consumerId.toLowerCase().contains(query),
+              onChanged: (picked) => setState(() {
+                _selectedHousehold = picked;
+                _consumerError = null;
+              }),
             ),
 
             const SizedBox(height: 28),
@@ -253,127 +256,6 @@ class _SectionHeader extends StatelessWidget {
             ),
           ],
         ),
-      ],
-    );
-  }
-}
-
-// ── Consumer picker field ────────────────────────────────────────────────────
-
-class _ConsumerPickerField extends StatelessWidget {
-  const _ConsumerPickerField({
-    required this.household,
-    required this.onTap,
-    required this.theme,
-    this.errorText,
-  });
-
-  final HouseholdItem? household;
-  final String? errorText;
-  final VoidCallback onTap;
-  final ThemeData theme;
-
-  @override
-  Widget build(BuildContext context) {
-    final hasError = errorText != null && errorText!.isNotEmpty;
-    final isSelected = household != null;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: hasError
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.outline.withValues(alpha: 0.15),
-              ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: isSelected
-                        ? Text(
-                            household!.consumerName.isNotEmpty
-                                ? household!.consumerName
-                                      .substring(0, 1)
-                                      .toUpperCase()
-                                : '?',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          )
-                        : Icon(
-                            Icons.person_search_rounded,
-                            size: 18,
-                            color: theme.colorScheme.primary,
-                          ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: isSelected
-                      ? Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              household!.consumerName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              household!.meterNumber,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.55,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : Text(
-                          'Select consumer / meter no.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurface.withValues(
-                              alpha: 0.5,
-                            ),
-                          ),
-                        ),
-                ),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (hasError) ...[
-          const SizedBox(height: 6),
-          Text(
-            errorText!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -487,212 +369,6 @@ class _PaymentMethodSelector extends StatelessWidget {
           ),
         );
       }).toList(),
-    );
-  }
-}
-
-// ── Household picker sheet ─────────────────────────────────────────────────
-
-class _HouseholdPickerSheet extends ConsumerStatefulWidget {
-  const _HouseholdPickerSheet();
-
-  @override
-  ConsumerState<_HouseholdPickerSheet> createState() =>
-      _HouseholdPickerSheetState();
-}
-
-class _HouseholdPickerSheetState extends ConsumerState<_HouseholdPickerSheet> {
-  final _searchCtrl = TextEditingController();
-  final _scrollCtrl = ScrollController();
-
-  @override
-  void initState() {
-    super.initState();
-    _scrollCtrl.addListener(_onScroll);
-  }
-
-  @override
-  void dispose() {
-    _scrollCtrl.removeListener(_onScroll);
-    _scrollCtrl.dispose();
-    _searchCtrl.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (_scrollCtrl.position.pixels >=
-        _scrollCtrl.position.maxScrollExtent - 200) {
-      ref.read(householdListProvider.notifier).loadMore();
-    }
-  }
-
-  Future<void> _onSearchChanged(String value) async {
-    await ref
-        .read(householdListProvider.notifier)
-        .refresh(search: value.trim().isEmpty ? null : value.trim());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final state = ref.watch(householdListProvider);
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.75,
-      minChildSize: 0.4,
-      maxChildSize: 0.95,
-      expand: false,
-      builder: (context, controller) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            top: 16,
-            // padding.bottom clears the system navigation bar; viewInsets
-            // alone only accounts for the keyboard.
-            bottom:
-                MediaQuery.viewInsetsOf(context).bottom +
-                MediaQuery.paddingOf(context).bottom +
-                16,
-          ),
-          child: Column(
-            children: [
-              Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.3),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              Text(
-                'Select Consumer',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _searchCtrl,
-                autofocus: true,
-                onChanged: _onSearchChanged,
-                decoration: InputDecoration(
-                  hintText: 'Search by name, meter no...',
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  filled: true,
-                  fillColor: theme.colorScheme.surfaceContainerLow,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Expanded(
-                child: state.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (error, _) => Center(
-                    child: Text(
-                      error is Failure
-                          ? error.displayMessage
-                          : 'Something went wrong',
-                    ),
-                  ),
-                  data: (data) {
-                    if (data.items.isEmpty) {
-                      return const Center(child: Text('No households found'));
-                    }
-                    return ListView.separated(
-                      controller: _scrollCtrl,
-                      itemCount:
-                          data.items.length + (data.isLoadingMore ? 1 : 0),
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
-                      itemBuilder: (context, index) {
-                        if (index >= data.items.length) {
-                          return const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            child: Center(
-                              child: SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            ),
-                          );
-                        }
-                        final item = data.items[index];
-                        return InkWell(
-                          onTap: () => Navigator.of(context).pop(item),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary.withValues(
-                                      alpha: 0.1,
-                                    ),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Center(
-                                    child: Text(
-                                      item.consumerName.isNotEmpty
-                                          ? item.consumerName
-                                                .substring(0, 1)
-                                                .toUpperCase()
-                                          : '?',
-                                      style: theme.textTheme.titleSmall
-                                          ?.copyWith(
-                                            color: theme.colorScheme.primary,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        item.consumerName,
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                      ),
-                                      Text(
-                                        '${item.meterNumber} • Ward ${item.wardNumber}',
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                              color: theme.colorScheme.onSurface
-                                                  .withValues(alpha: 0.55),
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

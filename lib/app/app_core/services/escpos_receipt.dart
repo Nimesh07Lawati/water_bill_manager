@@ -54,13 +54,7 @@ Future<List<List<int>>> buildEscPosReceipt(List<ReceiptRow> rows) async {
     final height = math.min(kRasterBandHeight, image.height - top);
     units.add(
       generator.imageRaster(
-        img.copyCrop(
-          image,
-          x: 0,
-          y: top,
-          width: image.width,
-          height: height,
-        ),
+        img.copyCrop(image, x: 0, y: top, width: image.width, height: height),
       ),
     );
   }

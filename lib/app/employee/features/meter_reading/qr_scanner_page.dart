@@ -189,7 +189,8 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
   /// resolve the household (for name/meter number), the last recorded
   /// reading (its currentReading becomes the new previousReading, and
   /// its staffId resolves the staff who took it), and the current
-  /// per-unit rate, all through the app's own Firestore repositories.
+  /// per-unit rate plus the household's assigned rate slab, all through
+  /// the app's own Firestore repositories.
   /// We land directly on the add reading form pre-filled, skipping the
   /// separate list screen.
   Future<void> _openMeterReading(String rawValue) async {
@@ -225,15 +226,18 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
     // household) — falls back to 0 rather than failing the flow.
     double previousReading = 0;
     double amountPerUnit = 0;
+    String waterRateSlabId = '';
     try {
       final transactionDetails = await ref.read(
         transactionDetailsByHouseholdProvider(householdId).future,
       );
       previousReading = transactionDetails.previousReading;
       amountPerUnit = transactionDetails.amountPerUnit;
+      waterRateSlabId = transactionDetails.waterRateSlabId;
     } catch (_) {
       previousReading = 0;
       amountPerUnit = 0;
+      waterRateSlabId = '';
     }
 
     // Resolve the staff who took the last reading, so the staff field
@@ -264,6 +268,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
         household: household,
         previousReading: previousReading,
         amountPerUnit: amountPerUnit,
+        waterRateSlabId: waterRateSlabId,
         staff: staff,
       ),
     );
@@ -376,10 +381,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
                 );
               },
             ),
-            PermissionResult.denied => _deniedView(
-              theme,
-              isPermanent: false,
-            ),
+            PermissionResult.denied => _deniedView(theme, isPermanent: false),
             PermissionResult.permanentlyDenied => _deniedView(
               theme,
               isPermanent: true,
@@ -396,10 +398,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
                     const SizedBox(height: 12),
                     Text(
                       _busyMessage!,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ],
                 ),
@@ -422,7 +421,9 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
             isPermanent: isPermanent,
             permissionLabel: 'Camera',
             onRetry: _requestPermission,
-            onOpenSettings: isPermanent ? _permissionService.openSettings : null,
+            onOpenSettings: isPermanent
+                ? _permissionService.openSettings
+                : null,
           ),
           Positioned(
             bottom: 32,
@@ -575,9 +576,7 @@ class _GalleryButton extends StatelessWidget {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
     );
   }

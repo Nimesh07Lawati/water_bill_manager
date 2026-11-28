@@ -168,6 +168,21 @@ class ReceiptDivider extends ReceiptRow {
   const ReceiptDivider();
 }
 
+/// A bitmap printed at its own size, centred — a household QR, say.
+///
+/// Takes a decoded [ui.Image] rather than bytes because layout is
+/// synchronous: the caller decodes once, before building the rows.
+///
+/// [widthDots] is clamped to the printable width. A QR wants to land on a
+/// whole number of printer dots per module, so prefer a size that divides
+/// evenly — a scaled, resampled QR is what makes a sticker refuse to scan.
+class ReceiptImage extends ReceiptRow {
+  const ReceiptImage(this.image, {this.widthDots = 240});
+
+  final ui.Image image;
+  final double widthDots;
+}
+
 /// Blank vertical space, in dots.
 class ReceiptGap extends ReceiptRow {
   const ReceiptGap([this.height = 10]);
@@ -213,6 +228,12 @@ class _LaidOutRow {
             ? _primary!.height
             : _secondary!.height;
 
+      case ReceiptImage(:final image, widthDots: final target):
+        _imageWidth = target > contentWidth ? contentWidth : target;
+        // Square or not, keep the aspect ratio: a stretched QR is a dead QR.
+        _imageHeight = _imageWidth * image.height / image.width;
+        height = _imageHeight;
+
       case ReceiptDivider():
         height = _dividerThickness + _dividerPadding * 2;
 
@@ -232,6 +253,8 @@ class _LaidOutRow {
   ui.Paragraph? _secondary;
   double _primaryWidth = 0;
   double _secondaryWidth = 0;
+  double _imageWidth = 0;
+  double _imageHeight = 0;
 
   void paint(Canvas canvas, double dy) {
     const left = ReceiptRaster._margin;
@@ -243,6 +266,17 @@ class _LaidOutRow {
       case ReceiptPair():
         canvas.drawParagraph(_primary!, Offset(left, dy));
         canvas.drawParagraph(_secondary!, Offset(left + _primaryWidth, dy));
+
+      case ReceiptImage(:final image):
+        final dx = left + (contentWidth - _imageWidth) / 2;
+        canvas.drawImageRect(
+          image,
+          Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+          Rect.fromLTWH(dx, dy, _imageWidth, _imageHeight),
+          // No smoothing: a thermal head prints one bit per dot, and an
+          // interpolated edge turns into grey mush the scanner cannot read.
+          Paint()..filterQuality = FilterQuality.none,
+        );
 
       case ReceiptDivider():
         canvas.drawRect(

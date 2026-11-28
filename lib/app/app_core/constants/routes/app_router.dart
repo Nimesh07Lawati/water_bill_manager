@@ -216,7 +216,9 @@ class AppRouter {
         GoRoute(
           path: AppRoutes.employeeAddHousehold,
           parentNavigatorKey: _rootNavigatorKey,
-          builder: (_, _) => const AddHouseholdPage(),
+          // `extra` is the household to edit; absent means add a new one.
+          builder: (_, state) =>
+              AddHouseholdPage(household: state.extra as HouseholdItem?),
         ),
 
         // Root level rather than inside the admin shell: Consumers has no

@@ -76,7 +76,7 @@ class AppLog {
       'NAV',
       _cyan,
       '${_paint('→', _cyan)} ${destination.padRight(20)}'
-      '${detail == null ? '' : _paint(detail, _dim)}',
+          '${detail == null ? '' : _paint(detail, _dim)}',
     );
   }
 
@@ -100,9 +100,9 @@ class AppLog {
       'HTTP',
       _blue,
       '${_paint('←', color)} '
-      '${_paint((status?.toString() ?? '---').padRight(6), color)}'
-      '${path.padRight(44)}'
-      '${_paint('${elapsed.inMilliseconds}ms', _dim)}',
+          '${_paint((status?.toString() ?? '---').padRight(6), color)}'
+          '${path.padRight(44)}'
+          '${_paint('${elapsed.inMilliseconds}ms', _dim)}',
     );
   }
 

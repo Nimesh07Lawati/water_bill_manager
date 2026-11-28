@@ -16,4 +16,15 @@ class WaterRateSlab {
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{'id': id, 'name': name};
+
+  // Identity by id, so a slab selected in code — resolved from the id the
+  // transaction-details endpoint reports for a household — matches the
+  // instance in a dropdown's item list rather than relying on the two being
+  // the same object.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || (other is WaterRateSlab && other.id == id);
+
+  @override
+  int get hashCode => id.hashCode;
 }

@@ -17,9 +17,7 @@ class SavedPrinterNotifier extends AsyncNotifier<ThermalPrinter?> {
     final raw = prefs.getString(_savedPrinterKey);
     if (raw == null) return null;
     try {
-      return ThermalPrinter.fromJson(
-        json.decode(raw) as Map<String, dynamic>,
-      );
+      return ThermalPrinter.fromJson(json.decode(raw) as Map<String, dynamic>);
     } on FormatException {
       // Written by an older build, or hand-edited. Treat as "none set".
       return null;

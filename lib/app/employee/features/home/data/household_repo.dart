@@ -6,11 +6,26 @@ import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/update_house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_band_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
 
 abstract class HouseholdRepository {
+  /// Removes a household outright. The id is a trailing path segment.
+  ///
+  /// The server answers 200 with no useful body, so success is the absence
+  /// of a failure rather than anything returned.
+  Future<Either<Failure, Unit>> deleteHousehold(String id);
+
+  /// Replaces a household's record. See [UpdateHouseholdRequest] — the body
+  /// carries every field, so a caller must send the household's current
+  /// values for anything it does not mean to change.
+  Future<Either<Failure, Unit>> updateHousehold(
+    String id,
+    UpdateHouseholdRequest request,
+  );
+
   /// Fetches a paginated list of households, optionally filtered by [search].
   Future<Either<Failure, HouseholdData>> getHouseholdList({
     int pageIndex = 1,
@@ -87,6 +102,23 @@ final waterTariffPlansProvider = FutureProvider.autoDispose<List<WaterTariffPlan
   );
 });
 
+/// Households as select-field options: one large unfiltered page, so a
+/// dropdown can search them in place rather than opening a paginated sheet.
+///
+/// 200 rows is the same ceiling [HouseholdRepository.getHouseholdById] uses
+/// when it falls back to scanning. Past that a form would silently stop
+/// offering the tail of the register, and the field needs to go back to a
+/// server-side search.
+///
+/// Auto-disposed for the same reason as [waterRateSlabsProvider]: a form
+/// should see households added since the app started.
+final householdOptionsProvider =
+    FutureProvider.autoDispose<List<HouseholdItem>>((ref) async {
+      final repo = ref.watch(householdRepositoryProvider);
+      final result = await repo.getHouseholdList(pageSize: 200);
+      return result.fold((failure) => throw failure, (data) => data.items);
+    });
+
 /// Fetches the water rate slab options for the forms that assign one.
 ///
 /// Auto-disposed so each visit to a form re-reads the server. A plain
@@ -113,6 +145,26 @@ final waterRateSlabBandsProvider = FutureProvider.autoDispose
 class HouseholdRepositoryImpl implements HouseholdRepository {
   const HouseholdRepositoryImpl(this._apiClient);
   final ApiClient _apiClient;
+
+  @override
+  Future<Either<Failure, Unit>> deleteHousehold(String id) {
+    return _apiClient.delete<Unit>(
+      '${ApiConstants.deleteHousehold}/$id',
+      parser: (_) => unit,
+    );
+  }
+
+  @override
+  Future<Either<Failure, Unit>> updateHousehold(
+    String id,
+    UpdateHouseholdRequest request,
+  ) {
+    return _apiClient.patch<Unit>(
+      '${ApiConstants.updateHousehold}/$id',
+      data: request.toJson(),
+      parser: (_) => unit,
+    );
+  }
 
   @override
   Future<Either<Failure, HouseholdData>> getHouseholdList({
