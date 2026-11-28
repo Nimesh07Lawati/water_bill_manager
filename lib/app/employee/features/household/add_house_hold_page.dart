@@ -5,6 +5,7 @@ import 'package:water_bill_manager/app/app_core/extension/core_route_extension.d
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart'; // update path to wherever you place household_repo.dart
 import 'package:water_bill_manager/app/employee/features/household/data/nepal_locations_model.dart';
+import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_band_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/pick_location_page.dart'; // update path to wherever you place it
@@ -425,6 +426,14 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
               ),
             ),
 
+            // What the chosen slab actually charges. Slab names carry no
+            // rates, so without this the person registering a household is
+            // assigning a price ladder they cannot see.
+            if (_selectedRateSlab != null) ...[
+              const SizedBox(height: 12),
+              _RateSlabBands(slabId: _selectedRateSlab!.id),
+            ],
+
             const SizedBox(height: 28),
 
             /// ── Section: Registration ─────────────────────────────────
@@ -464,6 +473,117 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
         ),
       ),
     );
+  }
+}
+
+// ── Rate slab bands ───────────────────────────────────────────────────────────
+// The unit ladder inside the selected slab: which consumption range costs
+// what. Read-only — picking the slab is the decision; this only shows it.
+
+class _RateSlabBands extends ConsumerWidget {
+  const _RateSlabBands({required this.slabId});
+
+  final String slabId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final s = ref.watch(stringsProvider);
+    final bandsAsync = ref.watch(waterRateSlabBandsProvider(slabId));
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.15),
+        ),
+      ),
+      child: bandsAsync.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.symmetric(vertical: 8),
+          child: Center(
+            child: SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+        ),
+        error: (error, _) => Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Could not load the rates for this slab.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  ref.invalidate(waterRateSlabBandsProvider(slabId)),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+        data: (bands) {
+          if (bands.isEmpty) {
+            return Text(
+              'This slab has no rate bands set.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Rates in this slab',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              for (final band in bands)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _rangeLabel(band, s),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        s.formatAmount(band.ratePerUnit),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// "51 – 100 units", or "111+ units" for the open-ended top band.
+  String _rangeLabel(WaterRateSlabBand band, AppStrings s) {
+    final from = s.formatNumber(band.fromUnit);
+    if (band.isOpenEnded) return '$from+ units';
+    return '$from – ${s.formatNumber(band.toUnit!)} units';
   }
 }
 

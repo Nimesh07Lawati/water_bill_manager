@@ -1,6 +1,6 @@
 // tool/generate_app_icon.dart
 //
-// Builds the launcher-icon assets from assets/app_icons/water-tap.png.
+// Builds the launcher-icon assets from tool/icon_src/water-tap.png.
 //
 //   dart run tool/generate_app_icon.dart
 //
@@ -38,15 +38,15 @@ const _flatScale = 0.72;
 
 void main() {
   final src = img.decodePng(
-    File('assets/app_icons/water-tap.png').readAsBytesSync(),
+    File('tool/icon_src/water-tap.png').readAsBytesSync(),
   )!;
   final content = _trim(src);
 
-  File('assets/app_icons/water-tap-foreground.png')
+  File('tool/icon_src/water-tap-foreground.png')
     ..createSync(recursive: true)
     ..writeAsBytesSync(img.encodePng(_compose(content, _adaptiveScale)));
 
-  File('assets/app_icons/water-tap-icon.png').writeAsBytesSync(
+  File('tool/icon_src/water-tap-icon.png').writeAsBytesSync(
     img.encodePng(_compose(content, _flatScale, background: _background)),
   );
 

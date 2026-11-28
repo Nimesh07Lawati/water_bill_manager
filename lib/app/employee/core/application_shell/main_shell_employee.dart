@@ -11,22 +11,22 @@ class MainShellEmployee extends StatelessWidget {
 
   static const List<_NavItem> _navItems = [
     _NavItem(
-      asset: 'assets/app_icons/home_icon.png',
+      asset: 'assets/app_icons/home_icon.webp',
       label: 'Home',
       path: AppRoutes.employeeHome,
     ),
     _NavItem(
-      asset: 'assets/app_icons/invoice.png',
+      asset: 'assets/app_icons/invoice.webp',
       label: 'Billing',
       path: AppRoutes.adminWaterBilling,
     ),
     _NavItem(
-      asset: 'assets/app_icons/credit-card.png',
+      asset: 'assets/app_icons/credit-card.webp',
       label: 'Payments',
       path: AppRoutes.adminWaterPayment,
     ),
     _NavItem(
-      asset: 'assets/app_icons/profile_icon.png',
+      asset: 'assets/app_icons/profile_icon.webp',
       label: 'Consumers',
       path: AppRoutes.employeeConsumer,
     ),
@@ -77,7 +77,7 @@ class MainShellEmployee extends StatelessWidget {
           // edge to edge, while a Material glyph carries its own padding
           // inside the box, so matching 28 would render visibly larger.
           child: Image.asset(
-            'assets/app_icons/qr.png',
+            'assets/app_icons/qr.webp',
             width: 24,
             height: 24,
             color: theme.colorScheme.onPrimary,

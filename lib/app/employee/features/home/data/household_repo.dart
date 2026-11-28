@@ -6,6 +6,7 @@ import 'package:water_bill_manager/app/app_core/network/api_client.dart';
 import 'package:water_bill_manager/app/app_core/network/api_constant.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_band_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_tariff_plan_model.dart';
 
@@ -31,6 +32,11 @@ abstract class HouseholdRepository {
 
   /// Fetches the list of available water rate slabs for the household form.
   Future<Either<Failure, List<WaterRateSlab>>> filterWaterRateSlabs();
+
+  /// Fetches the unit bands and rates inside one water rate slab.
+  Future<Either<Failure, List<WaterRateSlabBand>>> getWaterRateSlabBands(
+    String rateSlabId,
+  );
 
   /// Downloads the server-generated QR image for a household.
   ///
@@ -85,6 +91,15 @@ final waterRateSlabsProvider = FutureProvider<List<WaterRateSlab>>((ref) async {
   final result = await repo.filterWaterRateSlabs();
   return result.fold((failure) => throw failure, (slabs) => slabs);
 });
+
+/// The bands inside one rate slab, keyed by slab id. Auto-disposed: it is
+/// read while a slab is selected on a form, not kept for the session.
+final waterRateSlabBandsProvider = FutureProvider.autoDispose
+    .family<List<WaterRateSlabBand>, String>((ref, rateSlabId) async {
+      final repo = ref.watch(householdRepositoryProvider);
+      final result = await repo.getWaterRateSlabBands(rateSlabId);
+      return result.fold((failure) => throw failure, (bands) => bands);
+    });
 
 class HouseholdRepositoryImpl implements HouseholdRepository {
   const HouseholdRepositoryImpl(this._apiClient);
@@ -171,6 +186,27 @@ class HouseholdRepositoryImpl implements HouseholdRepository {
       parser: (data) => (data['Data']['Items'] as List)
           .map((e) => WaterRateSlab.fromJson(e as Map<String, dynamic>))
           .toList(),
+    );
+  }
+
+  @override
+  Future<Either<Failure, List<WaterRateSlabBand>>> getWaterRateSlabBands(
+    String rateSlabId,
+  ) {
+    return _apiClient.get<List<WaterRateSlabBand>>(
+      ApiConstants.waterRateSlab,
+      queryParameters: {'rateSlabId': rateSlabId},
+      // `Data` is a bare array here, not the usual paginated object.
+      parser: (data) {
+        final bands = (data['Data'] as List? ?? const [])
+            .whereType<Map<String, dynamic>>()
+            .map(WaterRateSlabBand.fromJson)
+            .toList();
+        // The API returns them in order today; sorting makes the ladder
+        // independent of that.
+        bands.sort((a, b) => a.slabNumber.compareTo(b.slabNumber));
+        return bands;
+      },
     );
   }
 }

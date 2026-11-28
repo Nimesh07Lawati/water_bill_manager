@@ -111,7 +111,7 @@ class EmployeeHomePage extends ConsumerWidget {
                 DashboardStat(
                   label: s.overdue,
                   value: counts == null ? null : s.formatNumber(counts.overdue),
-                  asset: 'assets/app_icons/overdue.png',
+                  asset: 'assets/app_icons/overdue.webp',
                   color: const Color(0xFFE11D48),
                 ),
                 DashboardStat(
@@ -119,7 +119,7 @@ class EmployeeHomePage extends ConsumerWidget {
                   value: counts == null
                       ? null
                       : s.formatNumber(counts.outstanding),
-                  asset: 'assets/app_icons/pending.png',
+                  asset: 'assets/app_icons/pending.webp',
                   color: const Color(0xFFDD7B14),
                 ),
               ],
@@ -132,7 +132,7 @@ class EmployeeHomePage extends ConsumerWidget {
             DashboardQuickActions(
               actions: [
                 DashboardQuickAction(
-                  asset: 'assets/app_icons/chat.png',
+                  asset: 'assets/app_icons/chat.webp',
                   label: s.actionChat,
                   badgeCount: unreadChats,
                   onTap: () => context.push(AppRoutes.chat),

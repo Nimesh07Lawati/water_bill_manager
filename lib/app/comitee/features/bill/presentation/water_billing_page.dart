@@ -13,6 +13,7 @@ import 'package:water_bill_manager/app/app_core/services/snackbar_services.dart'
 import 'package:water_bill_manager/app/app_core/services/thermal_printer_service.dart';
 import 'package:water_bill_manager/app/app_core/widgets/elite_space_logo.dart';
 import 'package:water_bill_manager/app/app_core/widgets/print_options_sheet.dart';
+import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_model.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/data/water_bill_repo.dart';
 import 'package:water_bill_manager/app/comitee/features/bill/presentation/bill_receipt.dart';
@@ -34,7 +35,8 @@ class WaterBillingPage extends ConsumerWidget {
       backgroundColor: theme.colorScheme.surface,
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => _ErrorView(
+        error: (err, _) => AppErrorView(
+          retryLabel: s.retry,
           message: _errorMessage(err, s),
           onRetry: () =>
               ref.read(waterBillingNotifierProvider.notifier).refresh(),
@@ -43,7 +45,11 @@ class WaterBillingPage extends ConsumerWidget {
           onRefresh: () =>
               ref.read(waterBillingNotifierProvider.notifier).refresh(),
           child: page.items.isEmpty
-              ? const _EmptyView()
+              ? AppEmptyView(
+                  icon: Icons.receipt_long_outlined,
+                  title: s.noBillsFound,
+                  message: s.billsAppearOnceGenerated,
+                )
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -542,83 +548,4 @@ class _BillTileState extends ConsumerState<_BillTile> {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-class _EmptyView extends ConsumerWidget {
-  const _EmptyView();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final s = ref.watch(stringsProvider);
-    return Center(
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.receipt_long_outlined,
-                  size: 40,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                s.noBillsFound,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                s.billsAppearOnceGenerated,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ── Error state ───────────────────────────────────────────────────────────────
-
-class _ErrorView extends ConsumerWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(stringsProvider);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              size: 40,
-              color: Colors.redAccent,
-            ),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: Text(s.retry)),
-          ],
-        ),
-      ),
-    );
-  }
-}

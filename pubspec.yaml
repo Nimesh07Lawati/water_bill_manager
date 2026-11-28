@@ -94,14 +94,19 @@ flutter:
 # before running `dart run flutter_launcher_icons`. The raw water-tap.png is
 # not used directly: it is full-bleed, so Android's adaptive mask clipped the
 # handle and the drip off it.
+#
+# These live in tool/icon_src/ rather than assets/: they are build-time
+# sources for the launcher icon, and anything under assets/app_icons/ is
+# declared above and therefore shipped inside the app — about a megabyte of
+# artwork no screen ever reads.
 flutter_launcher_icons:
   android: true
   ios: true
   # Opaque, for iOS and pre-adaptive Android — neither can show transparency.
-  image_path: "assets/app_icons/water-tap-icon.png"
+  image_path: "tool/icon_src/water-tap-icon.png"
   # EliteSpaceLogo.navy. The tap is mid-blue, so the theme primary (#1976D2)
   # swallowed it; navy is the brand mark's own colour and the artwork's
   # highlights read clearly against it.
   adaptive_icon_background: "#003153"
-  adaptive_icon_foreground: "assets/app_icons/water-tap-foreground.png"
+  adaptive_icon_foreground: "tool/icon_src/water-tap-foreground.png"
   remove_alpha_ios: true

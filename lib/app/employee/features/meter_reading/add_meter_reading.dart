@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/widgets/app_dropdown.dart';
 import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:water_bill_manager/app/comitee/features/activity/presentation/recent_activity_notifier.dart';
 import 'package:water_bill_manager/app/comitee/features/khaneypani_staff/data/data_source/staff_repo.dart'; // update path
@@ -7,6 +10,8 @@ import 'package:water_bill_manager/app/employee/features/home/data/house_hold_mo
 import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
 import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_repo.dart'; // update path
+import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_band_model.dart';
+import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_model.dart';
 import 'package:water_bill_manager/app/employee/features/meter_reading/meter_reading_prefill.dart';
 
 class AddMeterReadingPage extends ConsumerStatefulWidget {
@@ -31,7 +36,17 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
 
   HouseholdItem? _selectedHousehold;
   StaffModel? _selectedStaff;
+  WaterRateSlab? _selectedRateSlab;
   NepaliDateTime? _readingDate;
+
+  /// Bands of the selected slab, ascending. Empty until one is picked.
+  List<WaterRateSlabBand> _bands = const [];
+  bool _isLoadingBands = false;
+  String? _bandsError;
+
+  /// True while the base rate and previous reading are being fetched for a
+  /// manually picked household.
+  bool _isLoadingRate = false;
 
   String? _householdError;
   String? _staffError;
@@ -60,12 +75,16 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
     return diff > 0 ? diff : 0;
   }
 
-  double? _amountPerUnit; // from prefill; null when entered manually (no QR)
+  /// The household's base rate, from the QR prefill or fetched when a
+  /// household is picked by hand. It prices the units below the slab's
+  /// first band — no slab starts at unit 1, and those units still cost
+  /// something.
+  double? _amountPerUnit;
 
   @override
   void initState() {
     super.initState();
-    _previousReadingCtrl.addListener(() => setState(() {}));
+    _previousReadingCtrl.addListener(_recalculateAmount);
     _currentReadingCtrl.addListener(_recalculateAmount);
 
     final prefill = widget.prefill;
@@ -77,12 +96,142 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
     }
   }
 
+  /// Prices [_consumption] against the selected slab.
+  ///
+  /// The ladder is progressive: each band charges only the units that fall
+  /// inside it, and the rate steps up at each threshold rather than being
+  /// applied to the whole reading. Units below the first band — slabs start
+  /// at 11 or 51, never 1 — are charged at the household's base rate.
+  ///
+  /// With no slab picked this falls back to the old behaviour: base rate
+  /// times every unit.
+  List<_ChargeLine> _chargeLines() {
+    final units = _consumption;
+    if (units <= 0) return const [];
+
+    final baseRate = _amountPerUnit;
+
+    if (_bands.isEmpty) {
+      if (baseRate == null) return const [];
+      return [
+        _ChargeLine(
+          label: '${_unitText(units)} × ${_rateText(baseRate)}',
+          units: units,
+          rate: baseRate,
+        ),
+      ];
+    }
+
+    final lines = <_ChargeLine>[];
+
+    // Everything below the first band's threshold, at the base rate.
+    final firstFrom = _bands.first.fromUnit;
+    final baseUnits = math.min(units, (firstFrom - 1).toDouble());
+    if (baseUnits > 0 && baseRate != null) {
+      lines.add(
+        _ChargeLine(
+          label: 'Up to ${firstFrom - 1} units × ${_rateText(baseRate)}',
+          units: baseUnits,
+          rate: baseRate,
+        ),
+      );
+    }
+
+    for (final band in _bands) {
+      if (units < band.fromUnit) break;
+
+      // An open-ended top band runs to whatever the meter read.
+      final top = math.min(units, band.toUnit?.toDouble() ?? units);
+      final unitsInBand = top - (band.fromUnit - 1);
+      if (unitsInBand <= 0) continue;
+
+      final range = band.isOpenEnded
+          ? '${band.fromUnit}+'
+          : '${band.fromUnit}–${band.toUnit}';
+      lines.add(
+        _ChargeLine(
+          label: '$range units × ${_rateText(band.ratePerUnit)}',
+          units: unitsInBand,
+          rate: band.ratePerUnit,
+        ),
+      );
+    }
+
+    return lines;
+  }
+
+  double get _computedAmount =>
+      _chargeLines().fold<double>(0, (sum, line) => sum + line.amount);
+
   void _recalculateAmount() {
     setState(() {
-      if (_amountPerUnit != null) {
-        _amountCtrl.text = (_consumption * _amountPerUnit!).toStringAsFixed(2);
-      }
+      final lines = _chargeLines();
+      if (lines.isEmpty) return;
+      _amountCtrl.text = _computedAmount.toStringAsFixed(2);
+      _amountError = null;
     });
+  }
+
+  String _unitText(double units) =>
+      units == units.roundToDouble() ? '${units.toInt()}' : units.toString();
+
+  String _rateText(double rate) => rate == rate.roundToDouble()
+      ? '${rate.toInt()}'
+      : rate.toStringAsFixed(2);
+
+  /// Loads the bands of the chosen slab, then reprices.
+  Future<void> _loadBands(WaterRateSlab slab) async {
+    setState(() {
+      _isLoadingBands = true;
+      _bandsError = null;
+      _bands = const [];
+    });
+
+    try {
+      final bands = await ref.read(waterRateSlabBandsProvider(slab.id).future);
+      if (!mounted) return;
+      setState(() {
+        _bands = bands;
+        _isLoadingBands = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingBands = false;
+        _bandsError = 'Could not load the rates for this slab.';
+      });
+    }
+    _recalculateAmount();
+  }
+
+  /// Fetches the base rate (and previous reading) for a household picked by
+  /// hand. The QR path already arrives with both.
+  Future<void> _loadHouseholdRate(String householdId) async {
+    setState(() => _isLoadingRate = true);
+
+    try {
+      final details = await ref.read(
+        transactionDetailsByHouseholdProvider(householdId).future,
+      );
+      if (!mounted) return;
+      setState(() {
+        _isLoadingRate = false;
+        _amountPerUnit = details.amountPerUnit > 0
+            ? details.amountPerUnit
+            : null;
+        if (_previousReadingCtrl.text.trim().isEmpty) {
+          _previousReadingCtrl.text = details.previousReading.toStringAsFixed(
+            0,
+          );
+        }
+      });
+    } catch (_) {
+      // A household with no prior transaction is normal — leave the rate
+      // unset and let the amount be entered by hand.
+      if (!mounted) return;
+      setState(() => _isLoadingRate = false);
+    }
+    _recalculateAmount();
   }
 
   @override
@@ -129,6 +278,7 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
         _selectedHousehold = result;
         _householdError = null;
       });
+      await _loadHouseholdRate(result.id);
     }
   }
 
@@ -463,6 +613,58 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
               ),
               const SizedBox(height: 16),
 
+              /// ── Rate slab ────────────────────────────────────────────
+              /// The household list API does not return the slab assigned
+              /// at registration, so it is picked here. Without one the
+              /// amount falls back to base rate × units.
+              Consumer(
+                builder: (context, ref, _) {
+                  final slabsAsync = ref.watch(waterRateSlabsProvider);
+                  return slabsAsync.when(
+                    loading: () => const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                    error: (error, _) => Text(
+                      'Could not load rate slabs: $error',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                    data: (slabs) => AppDropdown<WaterRateSlab>(
+                      label: 'Water Rate Slab',
+                      hintText: 'Select rate slab',
+                      value: _selectedRateSlab,
+                      items: slabs,
+                      itemLabel: (slab) => slab.name,
+                      onChanged: (slab) {
+                        setState(() => _selectedRateSlab = slab);
+                        if (slab != null) _loadBands(slab);
+                      },
+                    ),
+                  );
+                },
+              ),
+              if (_bandsError != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _bandsError!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+
+              /// ── How the amount was reached ───────────────────────────
+              _AmountBreakdown(
+                lines: _chargeLines(),
+                total: _computedAmount,
+                baseRate: _amountPerUnit,
+                isLoading: _isLoadingBands || _isLoadingRate,
+              ),
+              const SizedBox(height: 16),
+
               AppInput(
                 label: 'Reading Date (B.S.)',
                 hintText: 'YYYY-MM-DD',
@@ -474,6 +676,9 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
               ),
               const SizedBox(height: 16),
 
+              // Left editable on purpose: the ladder produces the figure,
+              // but a reader still needs to override it for a penalty or a
+              // correction the slab knows nothing about.
               AppInput(
                 label: 'Amount',
                 hintText: 'Enter amount',
@@ -497,6 +702,151 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
       ),
     );
   }
+}
+
+// ── Amount breakdown ──────────────────────────────────────────────────────────
+
+/// Shows the ladder the amount was built from, step by step.
+///
+/// Without it the Amount field is a number that appears from nowhere — and
+/// a meter reader standing at a house has no way to tell a slab change from
+/// a mistyped reading.
+class _AmountBreakdown extends StatelessWidget {
+  const _AmountBreakdown({
+    required this.lines,
+    required this.total,
+    required this.baseRate,
+    required this.isLoading,
+  });
+
+  final List<_ChargeLine> lines;
+  final double total;
+  final double? baseRate;
+  final bool isLoading;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    final Widget body;
+    if (isLoading) {
+      body = const Padding(
+        padding: EdgeInsets.symmetric(vertical: 6),
+        child: Center(
+          child: SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    } else if (lines.isEmpty) {
+      body = Text(
+        baseRate == null
+            ? 'No rate for this household yet — enter the amount by hand.'
+            : 'Enter the current reading to price it.',
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    } else {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      line.label,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    line.amount.toStringAsFixed(2),
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 6),
+          Divider(
+            height: 1,
+            color: theme.colorScheme.outline.withValues(alpha: 0.15),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Total',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Text(
+                total.toStringAsFixed(2),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.15),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Amount breakdown',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(height: 8),
+          body,
+        ],
+      ),
+    );
+  }
+}
+
+// ── Charge line ───────────────────────────────────────────────────────────────
+
+/// One priced step of the ladder: how many units, at what rate.
+class _ChargeLine {
+  const _ChargeLine({
+    required this.label,
+    required this.units,
+    required this.rate,
+  });
+
+  final String label;
+  final double units;
+  final double rate;
+
+  double get amount => units * rate;
 }
 
 // ── Household picker bottom sheet ───────────────────────────────────────
