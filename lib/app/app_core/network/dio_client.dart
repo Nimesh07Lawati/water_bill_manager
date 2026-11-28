@@ -64,17 +64,17 @@ class _LoggingInterceptor extends Interceptor {
   static const _startedAtKey = 'appLogStartedAt';
 
   @override
-  void onRequest(
-    RequestOptions options,
-    RequestInterceptorHandler handler,
-  ) {
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     options.extra[_startedAtKey] = DateTime.now();
     AppLog.request(options.method, options.path);
     handler.next(options);
   }
 
   @override
-  void onResponse(Response<dynamic> response, ResponseInterceptorHandler handler) {
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
     AppLog.response(
       response.statusCode,
       response.requestOptions.path,

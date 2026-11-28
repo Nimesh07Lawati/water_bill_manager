@@ -42,7 +42,6 @@ class WeekStat extends StatelessWidget {
 }
 // ── Supporting widgets ────────────────────────────────────────────────────────
 
-
 enum ActivityStatus { billed, readingOnly }
 
 class ActivityTile extends StatelessWidget {

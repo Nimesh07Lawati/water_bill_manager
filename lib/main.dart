@@ -46,9 +46,8 @@ void main() async {
   // every Firebase-dependent step below is gated on it succeeding.
   final hasFirebase = await report.run(
     'Firebase init',
-    () => Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    ),
+    () =>
+        Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
   );
 
   final container = ProviderContainer();

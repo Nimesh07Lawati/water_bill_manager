@@ -428,10 +428,7 @@ class _HouseholdMapViewState extends State<HouseholdMapView>
     if (!_isMapReady || !mounted) return;
 
     final located = widget.items.where((i) => i.hasLocation).toList();
-    final points = [
-      ...located.map((i) => i.location!),
-      ?_currentPosition,
-    ];
+    final points = [...located.map((i) => i.location!), ?_currentPosition];
 
     if (points.isEmpty) return;
 

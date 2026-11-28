@@ -27,7 +27,9 @@ class ActivityNotifier extends AsyncNotifier<List<ActivityItem>> {
     final billingFuture = billingRepo.getWaterBilling();
     final receiptFuture = receiptRepo.getWaterReceipts();
     final paymentFuture = paymentRepo.getWaterPayments();
-    final meterReadingFuture = meterReadingRepo.getRecentMeterReadings(pageSize: 15);
+    final meterReadingFuture = meterReadingRepo.getRecentMeterReadings(
+      pageSize: 15,
+    );
 
     final billingResult = await billingFuture;
     final receiptResult = await receiptFuture;
@@ -71,4 +73,3 @@ final activityNotifierProvider =
     AsyncNotifierProvider<ActivityNotifier, List<ActivityItem>>(
       ActivityNotifier.new,
     );
-

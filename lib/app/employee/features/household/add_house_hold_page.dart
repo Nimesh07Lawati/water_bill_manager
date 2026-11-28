@@ -3,6 +3,9 @@ import 'package:water_bill_manager/app/app_core/widgets/form_app_bar.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/add_house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/update_house_hold_model.dart';
+import 'package:water_bill_manager/app/employee/features/meter_reading/data/meter_reading_repo.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart'; // update path to wherever you place household_repo.dart
 import 'package:water_bill_manager/app/employee/features/household/data/nepal_locations_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/data/water_rate_slab_band_model.dart';
@@ -11,7 +14,12 @@ import 'package:water_bill_manager/app/employee/features/household/data/water_ta
 import 'package:water_bill_manager/app/employee/features/household/pick_location_page.dart'; // update path to wherever you place it
 
 class AddHouseholdPage extends ConsumerStatefulWidget {
-  const AddHouseholdPage({super.key});
+  const AddHouseholdPage({super.key, this.household});
+
+  /// The household being edited, or null to register a new one. The same
+  /// form serves both: the fields, validation and rate-slab ladder are
+  /// identical, and only the verb at submit differs.
+  final HouseholdItem? household;
 
   @override
   ConsumerState<AddHouseholdPage> createState() => _AddHouseholdPageState();
@@ -50,6 +58,115 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
   String? _locationError;
 
   bool _isLoading = false;
+
+  /// One key per validated field. Declared — and consulted — in the order
+  /// the fields appear down the form, which is not the order [_validate]
+  /// happens to set the messages in: the error worth scrolling to is the
+  /// first one a reader would meet going down, not the first one assigned.
+  final _nameKey = GlobalKey();
+  final _contactKey = GlobalKey();
+  final _provinceKey = GlobalKey();
+  final _districtKey = GlobalKey();
+  final _municipalityKey = GlobalKey();
+  final _wardKey = GlobalKey();
+  final _toleKey = GlobalKey();
+  final _locationKey = GlobalKey();
+  final _tariffPlanKey = GlobalKey();
+  final _rateSlabKey = GlobalKey();
+  final _registrationDateKey = GlobalKey();
+
+  bool get _isEditing => widget.household != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final household = widget.household;
+    if (household == null) return;
+
+    _nameCtrl.text = household.consumerName;
+    _familyMemberCtrl.text = household.familyMember.toString();
+    _contactCtrl.text = household.contactNumber;
+    _emailCtrl.text = household.email;
+    _vdcCtrl.text = household.vdcId.toString();
+    _wardCtrl.text = household.wardNumber.toString();
+    _toleCtrl.text = household.tole;
+    _registrationDateCtrl.text = household.registrationDate;
+
+    // (0, 0) is what the API returns for a household registered without a
+    // map pin, not a real place off the coast of Africa — leave the picker
+    // empty so the reader sets it rather than saving a bogus coordinate.
+    if (household.latitude != 0 || household.longitude != 0) {
+      _pickedLocation = LatLng(household.latitude, household.longitude);
+    }
+
+    _restoreLocationSelects(household);
+    _restoreRateSlab(household.id);
+  }
+
+  /// Turns the stored province/district/municipality ids back into the
+  /// objects the dropdowns hold, once the location data has loaded.
+  Future<void> _restoreLocationSelects(HouseholdItem household) async {
+    final List<NepalProvince> provinces;
+    try {
+      provinces = await ref.read(nepalProvincesProvider.future);
+    } catch (_) {
+      return; // The dropdowns render their own load error.
+    }
+    if (!mounted) return;
+
+    NepalProvince? province;
+    for (final p in provinces) {
+      if (p.id == household.provinceId) {
+        province = p;
+        break;
+      }
+    }
+    if (province == null) return;
+
+    NepalDistrict? district;
+    for (final d in province.districts) {
+      if (d.id == household.districtId) {
+        district = d;
+        break;
+      }
+    }
+
+    NepalMunicipality? municipality;
+    for (final m in district?.municipalities ?? const <NepalMunicipality>[]) {
+      if (m.id == household.municipalityId) {
+        municipality = m;
+        break;
+      }
+    }
+
+    setState(() {
+      _selectedProvince = province;
+      _selectedDistrict = district;
+      _selectedMunicipality = municipality;
+    });
+  }
+
+  /// The household list does not report which rate slab a household is on;
+  /// the transaction-details endpoint is the only thing that does. Any
+  /// failure here just leaves the dropdown empty for the reader to set.
+  Future<void> _restoreRateSlab(String householdId) async {
+    try {
+      final details = await ref.read(
+        transactionDetailsByHouseholdProvider(householdId).future,
+      );
+      final slabs = await ref.read(waterRateSlabsProvider.future);
+      if (!mounted) return;
+
+      for (final slab in slabs) {
+        if (slab.id == details.waterRateSlabId) {
+          setState(() => _selectedRateSlab = slab);
+          return;
+        }
+      }
+    } catch (_) {
+      // No prior transaction, or the lookup failed — nothing to restore.
+    }
+  }
 
   @override
   void dispose() {
@@ -101,10 +218,61 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
     ].every((e) => e == null);
   }
 
+  /// Brings the first field that failed validation into view.
+  ///
+  /// The form runs several screens tall, so a submit from the bottom would
+  /// otherwise look like nothing happened at all — the message it was
+  /// rejected on sits far above the button that was just pressed.
+  void _scrollToFirstError() {
+    for (final (error, key) in <(String?, GlobalKey)>[
+      (_nameError, _nameKey),
+      (_contactError, _contactKey),
+      (_provinceError, _provinceKey),
+      (_districtError, _districtKey),
+      (_municipalityError, _municipalityKey),
+      (_wardError, _wardKey),
+      (_toleError, _toleKey),
+      (_locationError, _locationKey),
+      (_tariffPlanError, _tariffPlanKey),
+      (_rateSlabError, _rateSlabKey),
+      (_registrationDateError, _registrationDateKey),
+    ]) {
+      if (error == null) continue;
+
+      // A dropdown still loading its options is not on screen to scroll to;
+      // skip to the next error rather than giving up on the whole scroll.
+      final fieldContext = key.currentContext;
+      if (fieldContext == null) continue;
+
+      Scrollable.ensureVisible(
+        fieldContext,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+        // A tenth of a viewport above the field, so it lands clear of the
+        // app bar with its label visible rather than flush against the top.
+        alignment: 0.1,
+      );
+      return;
+    }
+  }
+
   Future<void> _submit(AppStrings s) async {
-    if (!_validate(s)) return;
+    if (!_validate(s)) {
+      // After the frame that _validate's setState scheduled: the error text
+      // has to be laid out before the field's box includes it, or the scroll
+      // stops just short of the message it is meant to reveal.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _scrollToFirstError(),
+      );
+      return;
+    }
 
     setState(() => _isLoading = true);
+
+    if (_isEditing) {
+      await _submitUpdate();
+      return;
+    }
 
     final newHousehold = AddHouseholdRequest(
       consumerName: _nameCtrl.text.trim(),
@@ -152,6 +320,55 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
     );
   }
 
+  /// Saves an edit. Pops `true` so the consumer list knows to refetch —
+  /// it is holding the pre-edit copy of this household.
+  Future<void> _submitUpdate() async {
+    final household = widget.household!;
+
+    final request = UpdateHouseholdRequest(
+      consumerName: _nameCtrl.text.trim(),
+      familyMember: int.tryParse(_familyMemberCtrl.text.trim()) ?? 0,
+      contactNumber: _contactCtrl.text.trim(),
+      email: _emailCtrl.text.trim(),
+      provinceId: _selectedProvince?.id ?? 0,
+      districtId: _selectedDistrict?.id ?? 0,
+      municipalityId: _selectedMunicipality?.id ?? 0,
+      vdcId: int.tryParse(_vdcCtrl.text.trim()) ?? 0,
+      wardNumber: int.tryParse(_wardCtrl.text.trim()) ?? 0,
+      tole: _toleCtrl.text.trim(),
+      registrationDate: _registrationDateCtrl.text.trim(),
+      waterTariffPlanId: _selectedTariffPlan?.id ?? '',
+      waterRateSlabId: _selectedRateSlab?.id ?? '',
+      latitude: _pickedLocation?.latitude ?? 0,
+      longitude: _pickedLocation?.longitude ?? 0,
+    );
+
+    final result = await ref
+        .read(householdRepositoryProvider)
+        .updateHousehold(household.id, request);
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    result.fold(
+      (failure) => SnackbarService.showTop(
+        context,
+        failure.message,
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      ),
+      (_) {
+        SnackbarService.showTop(
+          context,
+          '${request.consumerName} updated',
+          icon: Icons.check_circle_outline_rounded,
+          backgroundColor: Colors.green.shade600,
+        );
+        context.pop(true);
+      },
+    );
+  }
+
   Future<void> _pickLocation() async {
     final result = await Navigator.of(context).push<LatLng>(
       MaterialPageRoute(
@@ -177,7 +394,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
-      appBar: const FormAppBar('Add Household'),
+      appBar: FormAppBar(_isEditing ? 'Edit Household' : 'Add Household'),
       body: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(16, 8, 16, 20 + bottomPadding),
         child: Column(
@@ -193,6 +410,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
             const SizedBox(height: 12),
 
             AppInput(
+              key: _nameKey,
               label: s.fullName,
               controller: _nameCtrl,
               errorText: _nameError,
@@ -211,6 +429,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
             const SizedBox(height: 14),
 
             AppInput(
+              key: _contactKey,
               label: 'Phone Number',
               controller: _contactCtrl,
               errorText: _contactError,
@@ -261,6 +480,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     AppDropdown<NepalProvince>(
+                      key: _provinceKey,
                       label: 'Province',
                       hintText: 'Select province',
                       errorText: _provinceError,
@@ -279,6 +499,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                     const SizedBox(height: 14),
 
                     AppDropdown<NepalDistrict>(
+                      key: _districtKey,
                       label: 'District',
                       hintText: _selectedProvince == null
                           ? 'Select a province first'
@@ -300,6 +521,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                     const SizedBox(height: 14),
 
                     AppDropdown<NepalMunicipality>(
+                      key: _municipalityKey,
                       label: 'Municipality',
                       hintText: _selectedDistrict == null
                           ? 'Select a district first'
@@ -324,6 +546,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
             const SizedBox(height: 14),
 
             AppInput(
+              key: _wardKey,
               label: 'Ward Number',
               controller: _wardCtrl,
               errorText: _wardError,
@@ -335,6 +558,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
             const SizedBox(height: 14),
 
             AppInput(
+              key: _toleKey,
               label: 'Tole',
               controller: _toleCtrl,
               errorText: _toleError,
@@ -347,6 +571,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             // ── Map-picked coordinates ────────────────────────────────
             _LocationPickerField(
+              key: _locationKey,
               theme: theme,
               location: _pickedLocation,
               hasError: _locationError != null,
@@ -386,6 +611,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                 ),
               ),
               data: (plans) => AppDropdown<WaterTariffPlan>(
+                key: _tariffPlanKey,
                 label: 'Water Tariff Plan',
                 hintText: 'Select tariff plan',
                 errorText: _tariffPlanError,
@@ -398,6 +624,35 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                 }),
               ),
             ),
+
+            // The household endpoints never report which tariff plan a
+            // household is on — not the list, not the transaction details —
+            // so an edit cannot restore it. The update body replaces every
+            // field, so leaving it unset would wipe the plan server-side.
+            // Saying so is the honest option until the API exposes it.
+            if (_isEditing && _selectedTariffPlan == null) ...[
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 15,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'The current tariff plan is not reported by the API — '
+                      'please confirm it before saving.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 14),
 
             rateSlabAsync.when(
@@ -413,6 +668,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
                 ),
               ),
               data: (slabs) => AppDropdown<WaterRateSlab>(
+                key: _rateSlabKey,
                 label: 'Water Rate Slab',
                 hintText: 'Select rate slab',
                 errorText: _rateSlabError,
@@ -446,6 +702,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
             const SizedBox(height: 12),
 
             AppInput(
+              key: _registrationDateKey,
               label: 'Registration Date',
               // The only hint on this form that is not an echo of its label:
               // the field takes a free-typed Bikram Sambat date, and the
@@ -465,7 +722,7 @@ class _AddHouseholdPageState extends ConsumerState<AddHouseholdPage> {
 
             /// ── Submit Button ─────────────────────────────────────────
             AppButton(
-              label: 'Save Household',
+              label: _isEditing ? 'Save Changes' : 'Save Household',
               isLoading: _isLoading,
               onPressed: () => _submit(s),
             ),
@@ -674,6 +931,7 @@ class _SectionHeader extends StatelessWidget {
 
 class _LocationPickerField extends StatelessWidget {
   const _LocationPickerField({
+    super.key,
     required this.theme,
     required this.location,
     required this.hasError,

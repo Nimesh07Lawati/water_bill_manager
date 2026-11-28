@@ -156,10 +156,7 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
               ),
             ),
             noResultsWidget: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 20,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
               child: Text(
                 'No matches',
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -177,98 +174,122 @@ class _AppDropdownState<T> extends State<AppDropdown<T>> {
                 searchMatch(item.value as T, query.trim().toLowerCase()),
           );
 
-    final field = DropdownButtonFormField2<T>(
-      valueListenable: _selected,
-      isExpanded: true,
-      onChanged: widget.onChanged,
-      dropdownSearchData: searchData,
-      // A query left behind would silently filter the list the next time the
-      // menu opens, which reads as rows having gone missing.
-      onMenuStateChange: (isOpen) {
-        if (!isOpen) searchCtrl?.clear();
-      },
-      hint: Text(
-        widget.hintText,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-        ),
-      ),
-      style: theme.textTheme.bodyMedium?.copyWith(
-        color: theme.colorScheme.onSurface,
-      ),
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: theme.colorScheme.surfaceContainerLow,
-        errorText: widget.errorText,
-        prefixIcon: widget.prefixIcon,
-        // The field draws its own padding through buttonStyleData, so the
-        // decoration contributes none of its own.
-        contentPadding: EdgeInsets.zero,
-        border: border(idle),
-        enabledBorder: border(hasError ? theme.colorScheme.error : idle),
-        focusedBorder: border(
-          hasError ? theme.colorScheme.error : theme.colorScheme.primary,
-          1.5,
-        ),
-        errorBorder: border(theme.colorScheme.error),
-        focusedErrorBorder: border(theme.colorScheme.error, 1.5),
-      ),
-      buttonStyleData: const FormFieldButtonStyleData(
-        height: 52,
-        padding: EdgeInsets.only(left: 16, right: 10),
-      ),
-      iconStyleData: IconStyleData(
-        icon: const Icon(Icons.keyboard_arrow_down_rounded),
-        iconSize: 24,
-        iconEnabledColor: theme.colorScheme.onSurfaceVariant,
-        iconDisabledColor: theme.colorScheme.onSurfaceVariant.withValues(
-          alpha: 0.4,
-        ),
-      ),
-      dropdownStyleData: DropdownStyleData(
-        // Tall enough for a useful list, short enough to leave the field and
-        // its label visible behind the menu.
-        maxHeight: 280,
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        offset: const Offset(0, -6),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: 0.15),
+    // The menu anchors to the dropdown button, and a prefix icon shrinks
+    // that button to the space right of itself — which left the open menu
+    // inset by the icon's width and narrower than the field it belongs to.
+    // Pinning the icon to a known width is what makes the correction below
+    // computable instead of guesswork.
+    final hasPrefix = widget.prefixIcon != null;
+    const prefixWidth = 44.0;
+
+    final field = LayoutBuilder(
+      builder: (context, constraints) => DropdownButtonFormField2<T>(
+        valueListenable: _selected,
+        isExpanded: true,
+        onChanged: widget.onChanged,
+        dropdownSearchData: searchData,
+        // A query left behind would silently filter the list the next time the
+        // menu opens, which reads as rows having gone missing.
+        onMenuStateChange: (isOpen) {
+          if (!isOpen) searchCtrl?.clear();
+        },
+        hint: Text(
+          widget.hintText,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
           ),
         ),
-        elevation: 3,
-        scrollbarTheme: ScrollbarThemeData(
-          radius: const Radius.circular(20),
-          thickness: WidgetStateProperty.all(4),
-          thumbVisibility: WidgetStateProperty.all(true),
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurface,
         ),
-      ),
-      menuItemStyleData: MenuItemStyleData(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        overlayColor: WidgetStateProperty.all(
-          theme.colorScheme.primary.withValues(alpha: 0.08),
+        decoration: InputDecoration(
+          filled: true,
+          fillColor: theme.colorScheme.surfaceContainerLow,
+          errorText: widget.errorText,
+          prefixIcon: widget.prefixIcon,
+          prefixIconConstraints: hasPrefix
+              ? const BoxConstraints(
+                  minWidth: prefixWidth,
+                  maxWidth: prefixWidth,
+                )
+              : null,
+          // The field draws its own padding through buttonStyleData, so the
+          // decoration contributes none of its own.
+          contentPadding: EdgeInsets.zero,
+          border: border(idle),
+          enabledBorder: border(hasError ? theme.colorScheme.error : idle),
+          focusedBorder: border(
+            hasError ? theme.colorScheme.error : theme.colorScheme.primary,
+            1.5,
+          ),
+          errorBorder: border(theme.colorScheme.error),
+          focusedErrorBorder: border(theme.colorScheme.error, 1.5),
         ),
-        selectedMenuItemBuilder: (context, child) => Container(
-          color: theme.colorScheme.primary.withValues(alpha: 0.1),
-          child: child,
+        buttonStyleData: const FormFieldButtonStyleData(
+          height: 52,
+          padding: EdgeInsets.only(left: 16, right: 10),
         ),
-      ),
-      items: [
-        for (final item in widget.items)
-          DropdownItem<T>(
-            value: item,
-            // Row height belongs to the item, not the menu, in this package.
-            height: 48,
-            child: Text(
-              widget.itemLabel(item),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyMedium,
+        iconStyleData: IconStyleData(
+          icon: const Icon(Icons.keyboard_arrow_down_rounded),
+          iconSize: 24,
+          iconEnabledColor: theme.colorScheme.onSurfaceVariant,
+          iconDisabledColor: theme.colorScheme.onSurfaceVariant.withValues(
+            alpha: 0.4,
+          ),
+        ),
+        dropdownStyleData: DropdownStyleData(
+          // Push the menu back over the prefix icon and widen it to the
+          // field's own box, so the two share an edge.
+          width: constraints.hasBoundedWidth ? constraints.maxWidth : null,
+          // Tall enough for a useful list, short enough to leave the field and
+          // its label visible behind the menu.
+          maxHeight: 280,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          offset: Offset(hasPrefix ? -prefixWidth : 0, -6),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: theme.colorScheme.outline.withValues(alpha: 0.15),
             ),
           ),
-      ],
+          elevation: 3,
+          scrollbarTheme: ScrollbarThemeData(
+            radius: const Radius.circular(20),
+            thickness: WidgetStateProperty.all(4),
+            thumbVisibility: WidgetStateProperty.all(true),
+          ),
+        ),
+        menuItemStyleData: MenuItemStyleData(
+          // A flat 16 either side, even when the field carries a prefix
+          // icon. Indenting rows to line up with the field's own text looked
+          // tidy on short labels but spent ~44px of every row on whitespace,
+          // which is what pushed names like "Chandra Chamling Rai • Meter
+          // MTR-JAL-…" into an ellipsis. Readable rows beat a shared edge.
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          overlayColor: WidgetStateProperty.all(
+            theme.colorScheme.primary.withValues(alpha: 0.08),
+          ),
+          selectedMenuItemBuilder: (context, child) => Container(
+            color: theme.colorScheme.primary.withValues(alpha: 0.1),
+            child: child,
+          ),
+        ),
+        items: [
+          for (final item in widget.items)
+            DropdownItem<T>(
+              value: item,
+              // Row height belongs to the item, not the menu, in this package.
+              height: 48,
+              child: Text(
+                widget.itemLabel(item),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+        ],
+      ),
     );
 
     if (widget.label == null) return field;

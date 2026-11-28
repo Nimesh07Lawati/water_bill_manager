@@ -50,7 +50,8 @@ class ActivityItem {
     return ActivityItem(
       type: ActivityType.meterReading,
       title: 'Meter Reading',
-      subtitle: 'Reading: ${reading.currentReading.toStringAsFixed(0)} (consumed ${reading.consumptions.toStringAsFixed(0)})',
+      subtitle:
+          'Reading: ${reading.currentReading.toStringAsFixed(0)} (consumed ${reading.consumptions.toStringAsFixed(0)})',
       date: reading.readingDate,
       amount: reading.amount,
     );

@@ -33,4 +33,3 @@ final authNotifierProvider = NotifierProvider<AuthNotifier, AuthState>(
 // final firestoreProvider = Provider<FirebaseFirestore>((ref) {
 //   return FirebaseFirestore.instance;
 // });
-

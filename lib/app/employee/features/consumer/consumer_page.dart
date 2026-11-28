@@ -3,6 +3,7 @@ import 'package:water_bill_manager/app/employee/features/home/data/house_hold_mo
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
 import 'package:water_bill_manager/app/employee/features/household/widgets/household_qr_panel.dart';
+import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ConsumersPage extends ConsumerStatefulWidget {
@@ -79,6 +80,77 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
         icon: Icons.error_outline_rounded,
       );
     }
+  }
+
+  /// Opens the household form in edit mode. A saved edit pops `true`, which
+  /// is the signal to refetch — the list holds the pre-edit copy otherwise.
+  Future<void> _editConsumer(HouseholdItem item) async {
+    final saved = await context.push<bool>(
+      AppRoutes.employeeAddHousehold,
+      extra: item,
+    );
+    if (saved == true && mounted) {
+      ref.read(householdListProvider.notifier).refresh();
+    }
+  }
+
+  /// Deletes a consumer after confirmation, then reloads the list.
+  ///
+  /// Confirmation names the consumer rather than asking about "this item":
+  /// the cards are visually alike, and the only thing distinguishing the one
+  /// about to be removed is the name the reader thought they tapped.
+  Future<void> _deleteConsumer(HouseholdItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Delete consumer?'),
+        content: Text(
+          '${item.consumerName} (${item.meterNumber}) will be removed. '
+          'This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final result = await ref
+        .read(householdRepositoryProvider)
+        .deleteHousehold(item.id);
+
+    if (!mounted) return;
+
+    result.fold(
+      (failure) => SnackbarService.showTop(
+        context,
+        failure.message,
+        icon: Icons.error_outline_rounded,
+        backgroundColor: Colors.red.shade600,
+      ),
+      (_) {
+        SnackbarService.showTop(
+          context,
+          '${item.consumerName} deleted',
+          icon: Icons.check_circle_outline_rounded,
+          backgroundColor: Colors.green.shade600,
+        );
+        // Refetch rather than removing the row locally: the list is paged,
+        // so dropping one row locally would leave the page sizes and the
+        // total count disagreeing with the server.
+        ref.read(householdListProvider.notifier).refresh();
+      },
+    );
   }
 
   void _showOnMap(HouseholdItem item) {
@@ -210,6 +282,8 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                           item: item,
                           onShowOnMap: () => _showOnMap(item),
                           onOpenInGoogleMaps: () => _openInGoogleMaps(item),
+                          onEdit: () => _editConsumer(item),
+                          onDelete: () => _deleteConsumer(item),
                         );
                       },
                     ),
@@ -234,11 +308,15 @@ class _ConsumerCard extends ConsumerStatefulWidget {
     required this.item,
     required this.onShowOnMap,
     required this.onOpenInGoogleMaps,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final HouseholdItem item;
   final VoidCallback onShowOnMap;
   final VoidCallback onOpenInGoogleMaps;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   ConsumerState<_ConsumerCard> createState() => _ConsumerCardState();
@@ -385,6 +463,46 @@ class _ConsumerCardState extends ConsumerState<_ConsumerCard> {
                 if (_isExpanded) ...[
                   const SizedBox(height: 14),
                   HouseholdQrPanel(consumer: item),
+
+                  // Record actions live behind the expand rather than in the
+                  // header: the two map chips up there are what field staff
+                  // tap all day, and a delete sitting beside them is one
+                  // mis-tap from removing a consumer. Down here it takes a
+                  // deliberate expand, and there is room for real labels
+                  // instead of another bare icon.
+                  const SizedBox(height: 12),
+                  Divider(
+                    height: 1,
+                    color: theme.colorScheme.outline.withValues(alpha: 0.1),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextButton.icon(
+                          onPressed: widget.onEdit,
+                          icon: const Icon(Icons.edit_outlined, size: 17),
+                          label: const Text('Edit'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: TextButton.icon(
+                          onPressed: widget.onDelete,
+                          icon: const Icon(
+                            Icons.delete_outline_rounded,
+                            size: 17,
+                          ),
+                          label: const Text('Delete'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: theme.colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
 
                 // ── Expand affordance ───────────────────────────────────

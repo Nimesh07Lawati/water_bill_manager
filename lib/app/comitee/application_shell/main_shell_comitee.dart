@@ -59,14 +59,29 @@ class MainShellAdmin extends StatelessWidget {
         // status-bar inset from the MediaQuery handed down, so the nested
         // page Scaffolds — and the AppBars several of them carry — do not pad
         // for it a second time.
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              const HomeTopBar(),
-              Expanded(child: child),
-            ],
-          ),
+        // The status-bar inset is taken *inside* the header's own paint,
+        // not above it. Padding the whole header down left the scaffold
+        // background showing through the status-bar strip as a separate,
+        // darker band (#0F172A against the header's #1E293B in dark mode),
+        // which reads as the header being clipped off at the top.
+        body: Column(
+          children: [
+            ColoredBox(
+              color: theme.colorScheme.surface,
+              child: const SafeArea(bottom: false, child: HomeTopBar()),
+            ),
+            // The SafeArea above only covers the header, so the inset is
+            // still in the MediaQuery handed to the page below. Strip it
+            // here, or the nested page Scaffolds — and the AppBars several
+            // of them carry — pad for the status bar a second time.
+            Expanded(
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: child,
+              ),
+            ),
+          ],
         ),
 
         floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,

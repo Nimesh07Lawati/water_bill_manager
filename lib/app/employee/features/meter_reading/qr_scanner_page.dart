@@ -381,10 +381,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
                 );
               },
             ),
-            PermissionResult.denied => _deniedView(
-              theme,
-              isPermanent: false,
-            ),
+            PermissionResult.denied => _deniedView(theme, isPermanent: false),
             PermissionResult.permanentlyDenied => _deniedView(
               theme,
               isPermanent: true,
@@ -401,10 +398,7 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
                     const SizedBox(height: 12),
                     Text(
                       _busyMessage!,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 13,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 13),
                     ),
                   ],
                 ),
@@ -427,7 +421,9 @@ class _ScanBillPageState extends ConsumerState<QrScannerPage>
             isPermanent: isPermanent,
             permissionLabel: 'Camera',
             onRetry: _requestPermission,
-            onOpenSettings: isPermanent ? _permissionService.openSettings : null,
+            onOpenSettings: isPermanent
+                ? _permissionService.openSettings
+                : null,
           ),
           Positioned(
             bottom: 32,
@@ -580,9 +576,7 @@ class _GalleryButton extends StatelessWidget {
         backgroundColor: Colors.white,
         foregroundColor: Colors.black87,
         padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
     );
   }
