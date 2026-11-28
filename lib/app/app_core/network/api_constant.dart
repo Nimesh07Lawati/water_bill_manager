@@ -38,6 +38,10 @@ class ApiConstants {
   //employee api
   static const filterWaterTariffPlan = "KhaneyPaniSetUp/FilterWaterTariffPlan";
   static const filterWaterRateSlab = "KhaneyPaniSetUp/FilterWaterRateSlab";
+
+  /// Bands of one rate slab, by `?rateSlabId=`. Note the sibling above
+  /// lists slabs; this returns the unit ranges and rates inside one.
+  static const waterRateSlab = "KhaneyPaniSetUp/WaterRateSlab";
   static const addConsumer = "KhaneyPaniConsumer/AddConsumer";
   static const filterConsumer = "KhaneyPaniConsumer/FilterConsumer";
   static const addHousehold = "KhaneyPaniHouseHolds/AddHouseHolds";

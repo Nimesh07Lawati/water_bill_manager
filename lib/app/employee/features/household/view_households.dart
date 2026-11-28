@@ -4,6 +4,7 @@ import 'package:water_bill_manager/app/employee/features/home/data/house_hold_mo
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_state.dart';
 import 'package:water_bill_manager/app/employee/core/widgets/house_hold_map_view.dart';
+import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
 
 // ── View mode enum ────────────────────────────────────────────────────────────
 
@@ -89,7 +90,7 @@ class _ViewHouseholdsPageState extends ConsumerState<ViewHouseholdsPage> {
             Expanded(
               child: state.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (error, _) => _ErrorView(
+                error: (error, _) => AppErrorView(
                   message: error is Failure
                       ? error.displayMessage
                       : 'Something went wrong',
@@ -98,7 +99,11 @@ class _ViewHouseholdsPageState extends ConsumerState<ViewHouseholdsPage> {
                 ),
                 data: (data) {
                   if (data.items.isEmpty) {
-                    return const _EmptyView();
+                    return const AppEmptyView(
+                      icon: Icons.home_outlined,
+                      title: 'No households found',
+                      message: 'Households will appear here once registered',
+                    );
                   }
 
                   return AnimatedSwitcher(
@@ -261,64 +266,4 @@ class _HouseholdTile extends StatelessWidget {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-class _EmptyView extends StatelessWidget {
-  const _EmptyView();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.home_outlined,
-              size: 48,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'No households found',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // ── Error state ───────────────────────────────────────────────────────────────
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              size: 40,
-              color: Colors.redAccent,
-            ),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}

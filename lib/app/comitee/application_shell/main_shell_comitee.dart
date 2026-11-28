@@ -14,22 +14,22 @@ class MainShellAdmin extends StatelessWidget {
   // left Profile with nowhere to live.
   static const List<_NavItem> _navItems = [
     _NavItem(
-      asset: 'assets/app_icons/home_icon.png',
+      asset: 'assets/app_icons/home_icon.webp',
       label: 'Home',
       path: AppRoutes.adminHome,
     ),
     _NavItem(
-      asset: 'assets/app_icons/wallet_icon.png',
+      asset: 'assets/app_icons/wallet_icon.webp',
       label: 'Finance',
       path: AppRoutes.adminFinance,
     ),
     _NavItem(
-      asset: 'assets/app_icons/reports.png',
+      asset: 'assets/app_icons/reports.webp',
       label: 'Reports',
       path: AppRoutes.adminReports,
     ),
     _NavItem(
-      asset: 'assets/app_icons/profile_icon.png',
+      asset: 'assets/app_icons/profile_icon.webp',
       label: 'Profile',
       path: AppRoutes.adminProfile,
     ),
@@ -79,7 +79,7 @@ class MainShellAdmin extends StatelessWidget {
           // Same reason as the employee shell's QR glyph: the asset bleeds
           // to its edges, so it sits well below the 26 the Material icon used.
           child: Image.asset(
-            'assets/app_icons/plus.png',
+            'assets/app_icons/plus.webp',
             width: 18,
             height: 18,
             color: theme.colorScheme.onPrimary,

@@ -148,18 +148,18 @@ class AdminHomeScreen extends ConsumerWidget {
             DashboardQuickActions(
               actions: [
                 DashboardQuickAction(
-                  asset: 'assets/app_icons/chat.png',
+                  asset: 'assets/app_icons/chat.webp',
                   label: s.actionChat,
                   badgeCount: unreadChats,
                   onTap: () => context.push(AppRoutes.chat),
                 ),
                 DashboardQuickAction(
-                  asset: 'assets/app_icons/income.png',
+                  asset: 'assets/app_icons/income.webp',
                   label: s.actionAddIncome,
                   onTap: () => context.push(AppRoutes.adminAddWaterIncome),
                 ),
                 DashboardQuickAction(
-                  asset: 'assets/app_icons/expense.png',
+                  asset: 'assets/app_icons/expense.webp',
                   label: s.actionAddExpense,
                   onTap: () => context.push(AppRoutes.adminAddWaterExpense),
                 ),

@@ -1,6 +1,7 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
+import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
 
 class ConsumersPage extends ConsumerStatefulWidget {
   const ConsumersPage({super.key});
@@ -71,7 +72,8 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
               child: state.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
 
-                error: (error, _) => _ErrorView(
+                error: (error, _) => AppErrorView(
+                  retryLabel: ref.watch(stringsProvider).retry,
                   message: error.toString(),
                   onRetry: () =>
                       ref.read(householdListProvider.notifier).refresh(),
@@ -79,7 +81,19 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
 
                 data: (data) {
                   if (data.items.isEmpty) {
-                    return const _EmptyConsumersView();
+                    final s = ref.watch(stringsProvider);
+                    // Its own RefreshIndicator: the page's one lives in the
+                    // non-empty branch below, so without this a pull on an
+                    // empty list would do nothing.
+                    return RefreshIndicator(
+                      onRefresh: () =>
+                          ref.read(householdListProvider.notifier).refresh(),
+                      child: AppEmptyView(
+                        icon: Icons.person_search_rounded,
+                        title: s.noConsumersFound,
+                        message: s.consumersAppearOnceAdded,
+                      ),
+                    );
                   }
 
                   return RefreshIndicator(
@@ -387,95 +401,4 @@ class _MapButton extends ConsumerWidget {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-class _EmptyConsumersView extends ConsumerWidget {
-  const _EmptyConsumersView();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final s = ref.watch(stringsProvider);
-
-    return RefreshIndicator(
-      onRefresh: () async {
-        // This empty state is inside the page, so the refresh
-        // can be triggered by pulling the list if needed.
-      },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: MediaQuery.of(context).size.height * 0.3,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerLow,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.person_search_rounded,
-                    size: 40,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  s.noConsumersFound,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  s.consumersAppearOnceAdded,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ── Error state ───────────────────────────────────────────────────────────────
-
-class _ErrorView extends ConsumerWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = ref.watch(stringsProvider);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              size: 40,
-              color: Colors.redAccent,
-            ),
-
-            const SizedBox(height: 12),
-
-            Text(message, textAlign: TextAlign.center),
-
-            const SizedBox(height: 16),
-
-            OutlinedButton(onPressed: onRetry, child: Text(s.retry)),
-          ],
-        ),
-      ),
-    );
-  }
-}

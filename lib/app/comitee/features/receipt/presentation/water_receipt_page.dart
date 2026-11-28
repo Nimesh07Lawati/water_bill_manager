@@ -6,6 +6,7 @@ import 'package:water_bill_manager/app/app_core/constants/enums/payment_methods.
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/data/water_receipt_model.dart';
 import 'package:water_bill_manager/app/comitee/features/receipt/presentation/water_receipt_notifier.dart';
+import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
 
 class WaterReceiptPage extends ConsumerStatefulWidget {
   const WaterReceiptPage({super.key});
@@ -46,7 +47,7 @@ class _WaterReceiptPageState extends ConsumerState<WaterReceiptPage> {
       ),
       body: state.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => _ErrorView(
+        error: (err, _) => AppErrorView(
           message: _errorMessage(err),
           onRetry: () =>
               ref.read(waterReceiptNotifierProvider.notifier).refresh(),
@@ -55,7 +56,11 @@ class _WaterReceiptPageState extends ConsumerState<WaterReceiptPage> {
           onRefresh: () =>
               ref.read(waterReceiptNotifierProvider.notifier).refresh(),
           child: page.items.isEmpty
-              ? const _EmptyView()
+              ? const AppEmptyView(
+                  icon: Icons.description_outlined,
+                  title: 'No receipts found',
+                  message: 'Receipts will appear here once issued',
+                )
               : ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -257,81 +262,4 @@ class _ReceiptTile extends StatelessWidget {
 
 // ── Empty state ───────────────────────────────────────────────────────────────
 
-class _EmptyView extends StatelessWidget {
-  const _EmptyView();
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.description_outlined,
-                  size: 40,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'No receipts found',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Receipts will appear here once issued',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ── Error state ───────────────────────────────────────────────────────────────
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.error_outline_rounded,
-              size: 40,
-              color: Colors.redAccent,
-            ),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      ),
-    );
-  }
-}
