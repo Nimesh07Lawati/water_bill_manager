@@ -33,6 +33,19 @@ final staffRepositoryProvider = Provider<StaffRepository>((ref) {
   return StaffRepositoryImpl(apiClient);
 });
 
+/// Staff as select-field options: one large unfiltered page, so a dropdown
+/// can search them in place rather than opening a paginated sheet.
+///
+/// Auto-disposed so a form reopened after a staff member was added sees
+/// them, instead of caching the roster for the life of the process.
+final staffOptionsProvider = FutureProvider.autoDispose<List<StaffModel>>((
+  ref,
+) async {
+  final repo = ref.watch(staffRepositoryProvider);
+  final result = await repo.getStaffList(pageSize: 200);
+  return result.fold((failure) => throw failure, (data) => data.items);
+});
+
 class StaffRepositoryImpl implements StaffRepository {
   const StaffRepositoryImpl(this._apiClient);
   final ApiClient _apiClient;

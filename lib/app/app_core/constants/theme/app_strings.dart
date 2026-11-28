@@ -87,6 +87,8 @@ class AppStrings {
   final String consumers;
   final String searchConsumers;
   final String noConsumersFound;
+  final String Function(String query) noMatchesFor;
+  final String tryADifferentSearch;
   final String Function(int) showingCount;
 
   // ── Finance ───────────────────────────────────────────────────────────────
@@ -259,6 +261,8 @@ class AppStrings {
     required this.consumers,
     required this.searchConsumers,
     required this.noConsumersFound,
+    required this.noMatchesFor,
+    required this.tryADifferentSearch,
     required this.showingCount,
     // Finance
     required this.finance,
@@ -494,6 +498,8 @@ class AppStrings {
     consumers: 'Consumers',
     searchConsumers: 'Search by name, ID, meter or address…',
     noConsumersFound: 'No consumers found',
+    noMatchesFor: _enNoMatchesFor,
+    tryADifferentSearch: 'Try a different name, ID or meter number',
     showingCount: _enShowingCount,
     // Finance
     finance: 'Finance',
@@ -663,6 +669,8 @@ class AppStrings {
     consumers: 'उपभोक्ताहरू',
     searchConsumers: 'नाम, ID, मिटर वा ठेगानाले खोज्नुहोस्…',
     noConsumersFound: 'कुनै उपभोक्ता फेला परेन',
+    noMatchesFor: _neNoMatchesFor,
+    tryADifferentSearch: 'अर्को नाम, ID वा मिटर नम्बर प्रयास गर्नुहोस्',
     showingCount: _neShowingCount,
     // Finance
     finance: 'वित्त',
@@ -756,6 +764,8 @@ class AppStrings {
 String _enLeftCount(int n) => '$n left';
 String _neLeftCount(int n) => '$n बाँकी';
 String _enShowingCount(int n) => 'Showing $n consumers';
+String _enNoMatchesFor(String query) => 'Nothing matches "$query"';
+String _neNoMatchesFor(String query) => '"$query" सँग मिल्दो केही छैन';
 String _enNoLocationFor(String name) => 'No location saved for $name.';
 String _neNoLocationFor(String name) => '$name को स्थान सुरक्षित छैन।';
 String _enWardAndTole(String ward, String tole) => 'Ward $ward, $tole';

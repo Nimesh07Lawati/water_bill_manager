@@ -181,4 +181,15 @@ class HouseholdItem {
     'longitude': longitude,
     'qrCode': qrCode,
   };
+
+  // Identity by id, matching StaffModel. A select field compares its current
+  // value against the items it was given; those come from a separate fetch,
+  // so without this a household picked from one list would not match the
+  // same household in another and the field would fall back to its hint.
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || (other is HouseholdItem && other.id == id);
+
+  @override
+  int get hashCode => id.hashCode;
 }

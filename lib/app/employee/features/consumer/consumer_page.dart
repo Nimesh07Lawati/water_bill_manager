@@ -15,6 +15,10 @@ class ConsumersPage extends ConsumerStatefulWidget {
 class _ConsumersPageState extends ConsumerState<ConsumersPage> {
   final _scrollController = ScrollController();
 
+  /// Current search text, lowercased once here rather than on every record
+  /// in [_filter].
+  String _query = '';
+
   @override
   void initState() {
     super.initState();
@@ -89,6 +93,29 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
     context.push(AppRoutes.employeeHouseholdLocation, extra: item);
   }
 
+  /// Narrows the loaded page of households to those matching [_query].
+  ///
+  /// App-side only for now: this filters the records already fetched, not the
+  /// whole register. The list pages as you scroll, so a consumer on a page
+  /// that has not loaded yet will not appear — searching the full register
+  /// needs a query parameter on the household endpoint.
+  ///
+  /// Every field the card can show is searchable, so staff can type whatever
+  /// they happen to have: a name, the consumer ID off a bill, a meter number
+  /// off the meter itself, a phone number, or a tole.
+  List<HouseholdItem> _filter(List<HouseholdItem> items) {
+    if (_query.isEmpty) return items;
+    return items.where((item) {
+      return item.consumerName.toLowerCase().contains(_query) ||
+          item.consumerId.toLowerCase().contains(_query) ||
+          item.meterNumber.toLowerCase().contains(_query) ||
+          item.contactNumber.toLowerCase().contains(_query) ||
+          item.email.toLowerCase().contains(_query) ||
+          item.tole.toLowerCase().contains(_query) ||
+          item.wardNumber.toString() == _query;
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -101,7 +128,15 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 12),
+            Padding(
+              // Same insets as the chat list's search pill.
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+              child: AppSearchField(
+                hintText: ref.watch(stringsProvider).searchConsumers,
+                onChanged: (value) =>
+                    setState(() => _query = value.trim().toLowerCase()),
+              ),
+            ),
             Expanded(
               child: state.when(
                 loading: () => const Center(child: CircularProgressIndicator()),
@@ -114,8 +149,15 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                 ),
 
                 data: (data) {
-                  if (data.items.isEmpty) {
+                  final items = _filter(data.items);
+
+                  if (items.isEmpty) {
                     final s = ref.watch(stringsProvider);
+                    // Two different empty states: an empty register is a
+                    // "nothing here yet" message, while an empty result set
+                    // has to name the query, or it reads as the register
+                    // having emptied itself.
+                    final isSearching = _query.isNotEmpty;
                     // Its own RefreshIndicator: the page's one lives in the
                     // non-empty branch below, so without this a pull on an
                     // empty list would do nothing.
@@ -124,8 +166,12 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                           ref.read(householdListProvider.notifier).refresh(),
                       child: AppEmptyView(
                         icon: Icons.person_search_rounded,
-                        title: s.noConsumersFound,
-                        message: s.consumersAppearOnceAdded,
+                        title: isSearching
+                            ? s.noMatchesFor(_query)
+                            : s.noConsumersFound,
+                        message: isSearching
+                            ? s.tryADifferentSearch
+                            : s.consumersAppearOnceAdded,
                       ),
                     );
                   }
@@ -138,13 +184,12 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                       controller: _scrollController,
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      itemCount:
-                          data.items.length + (data.isLoadingMore ? 1 : 0),
+                      itemCount: items.length + (data.isLoadingMore ? 1 : 0),
 
                       separatorBuilder: (_, _) => const SizedBox(height: 10),
 
                       itemBuilder: (context, index) {
-                        if (index >= data.items.length) {
+                        if (index >= items.length) {
                           return const Padding(
                             padding: EdgeInsets.symmetric(vertical: 16),
                             child: Center(
@@ -159,7 +204,7 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                           );
                         }
 
-                        final item = data.items[index];
+                        final item = items[index];
 
                         return _ConsumerCard(
                           item: item,
@@ -445,18 +490,39 @@ class _MapButton extends ConsumerWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Icon(
-              !hasLocation
-                  ? Icons.location_off_rounded
-                  : _isGoogle
-                  ? Icons.open_in_new_rounded
-                  : Icons.location_on_rounded,
-              size: 18,
-              color: color,
-            ),
+            // Boxed to the glyph size so the branded image and the Material
+            // icons below occupy the same square, keeping this chip the same
+            // diameter as the in-app map chip beside it.
+            child: SizedBox.square(dimension: 18, child: _glyph(color)),
           ),
         ),
       ),
+    );
+  }
+
+  /// The branded variant draws Google's own mark, untinted: their brand
+  /// guidelines do not allow recolouring it, so [color] reaches only the chip
+  /// behind it and the Material fallbacks.
+  ///
+  /// A consumer with no coordinates keeps the struck-through Material icon
+  /// rather than the logo — the logo would promise a destination the record
+  /// cannot supply.
+  Widget _glyph(Color color) {
+    if (!hasLocation) {
+      return Icon(Icons.location_off_rounded, size: 18, color: color);
+    }
+    if (!_isGoogle) {
+      return Icon(Icons.location_on_rounded, size: 18, color: color);
+    }
+    return Image.asset(
+      'assets/app_icons/google_maps.webp',
+      width: 18,
+      height: 18,
+      // Before the brand asset is dropped into assets/app_icons/,
+      // Image.asset would paint a debug error box in the card corner. The
+      // directions glyph keeps the button legible either way.
+      errorBuilder: (_, _, _) =>
+          Icon(Icons.directions_rounded, size: 18, color: color),
     );
   }
 }

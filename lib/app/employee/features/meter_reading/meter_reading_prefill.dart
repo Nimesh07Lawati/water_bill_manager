@@ -8,12 +8,18 @@ class MeterReadingPrefill {
     required this.household,
     required this.previousReading,
     required this.amountPerUnit,
+    this.waterRateSlabId = '',
     this.staff,
   });
 
   final HouseholdItem household;
   final double previousReading;
   final double amountPerUnit;
+
+  /// The household's rate slab, from the transaction-details lookup. Empty
+  /// when the server sent none, or when that lookup failed — the form then
+  /// leaves the slab dropdown selectable instead of pre-filling it.
+  final String waterRateSlabId;
 
   /// Resolved from the meter reading record's staffId. Null if that
   /// staff member couldn't be matched (e.g. not found in the fetched

@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
 
 // ── Model ─────────────────────────────────────────────────────────────────────
 
@@ -111,6 +112,25 @@ class EmployeeBillingPage extends StatefulWidget {
 class _EmployeeBillingPageState extends State<EmployeeBillingPage> {
   final List<EmployeeBillRecord> _bills = List.from(_dummyBills);
 
+  /// Search text, lowercased once on entry rather than per record.
+  String _query = '';
+
+  /// Bills matching [_query] — app-side only, over the list already held in
+  /// memory. Searches the three things printed on a bill that someone would
+  /// have to hand: who it is for, which meter, and which month.
+  List<EmployeeBillRecord> get _visibleBills {
+    if (_query.isEmpty) return _bills;
+    return _bills
+        .where(
+          (b) =>
+              b.consumerName.toLowerCase().contains(_query) ||
+              b.meterId.toLowerCase().contains(_query) ||
+              b.month.toLowerCase().contains(_query) ||
+              b.id.toLowerCase().contains(_query),
+        )
+        .toList();
+  }
+
   int get _paidCount => _bills.where((b) => b.status == BillStatus.paid).length;
   int get _unpaidCount =>
       _bills.where((b) => b.status == BillStatus.unpaid).length;
@@ -154,6 +174,7 @@ class _EmployeeBillingPageState extends State<EmployeeBillingPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final bills = _visibleBills;
 
     return Scaffold(
       body: SafeArea(
@@ -230,14 +251,29 @@ class _EmployeeBillingPageState extends State<EmployeeBillingPage> {
               ),
             ),
 
-            /// ── Section title + Generate button ───────────────────────
+            /// ── Search ────────────────────────────────────────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                child: AppSearchField(
+                  hintText: 'Search by consumer, meter or month',
+                  onChanged: (value) =>
+                      setState(() => _query = value.trim().toLowerCase()),
+                ),
+              ),
+            ),
+
+            /// ── Section title + Generate button ───────────────────────
+            // The count follows the filter, while the Paid/Unpaid/Overdue
+            // stats in the header above do not: those are the totals for the
+            // round, not a description of what is on screen.
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Row(
                   children: [
                     Text(
-                      '${_bills.length} Bills',
+                      '${bills.length} Bills',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -248,14 +284,29 @@ class _EmployeeBillingPageState extends State<EmployeeBillingPage> {
               ),
             ),
 
+            /// ── No matches ────────────────────────────────────────────
+            // Names the query back: an empty list on its own reads as "there
+            // are no bills" rather than "nothing matched what you typed".
+            // scrollable: false because the CustomScrollView already handles
+            // the drag — the scroll view inside would fight it.
+            if (bills.isEmpty)
+              SliverToBoxAdapter(
+                child: AppEmptyView(
+                  scrollable: false,
+                  icon: Icons.search_off_rounded,
+                  title: 'Nothing matches "$_query"',
+                  message: 'Try a different consumer, meter or month',
+                ),
+              ),
+
             /// ── Bill List ─────────────────────────────────────────────
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               sliver: SliverList.separated(
-                itemCount: _bills.length,
+                itemCount: bills.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (_, i) {
-                  final b = _bills[i];
+                  final b = bills[i];
                   final (label, color, icon) = _statusMeta(b.status);
                   return Container(
                     padding: const EdgeInsets.all(14),
@@ -750,3 +801,4 @@ class _GenerateBillSheetState extends State<_GenerateBillSheet> {
     );
   }
 }
+

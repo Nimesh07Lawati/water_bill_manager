@@ -245,3 +245,120 @@ class _AppInputState extends State<AppInput> {
     );
   }
 }
+
+/// Compact search bar for the list pages — consumers, bills, payments.
+///
+/// Owns its controller and its clear button, so a page only has to keep the
+/// query string and filter its own list in [onChanged]. Filtering is the
+/// caller's job on purpose: the three pages search different fields.
+///
+/// Deliberately not an [AppInput]. That one is form furniture — a label
+/// stacked above it, 18px corners and the taller tap target a form row
+/// wants. This sits directly above a list and has to stay out of its way.
+class AppSearchField extends StatefulWidget {
+  const AppSearchField({
+    super.key,
+    required this.hintText,
+    required this.onChanged,
+  });
+
+  final String hintText;
+
+  /// Fires on every keystroke and on clear. No debounce: these pages filter
+  /// a list already in memory, so the work is a single pass over a few dozen
+  /// records and a timer would only add lag to something already instant.
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<AppSearchField> createState() => _AppSearchFieldState();
+}
+
+class _AppSearchFieldState extends State<AppSearchField> {
+  final _controller = TextEditingController();
+  bool _hasText = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleChanged(String value) {
+    final hasText = value.isNotEmpty;
+    // Rebuild only when the clear button has to appear or disappear. Every
+    // other keystroke is the page's business, not this widget's.
+    if (hasText != _hasText) {
+      setState(() => _hasText = hasText);
+    }
+    widget.onChanged(value);
+  }
+
+  void _clear() {
+    _controller.clear();
+    _handleChanged('');
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // Matches the chat list's search pill: fully rounded, hairline outline,
+    // vertical-only content padding with the prefix icon supplying the left
+    // inset. Keep the two in step — they are the app's only search bars.
+    final borderRadius = BorderRadius.circular(24);
+
+    return TextField(
+      controller: _controller,
+      onChanged: _handleChanged,
+      textInputAction: TextInputAction.search,
+      onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+      autocorrect: false,
+      cursorColor: theme.colorScheme.primary,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurface,
+      ),
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: widget.hintText,
+        hintStyle: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
+        ),
+        prefixIcon: Icon(
+          Icons.search_rounded,
+          size: 20,
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+        ),
+        // Occupies no space until there is something to clear, so the hint
+        // keeps the full width of the field.
+        suffixIcon: _hasText
+            ? IconButton(
+                icon: const Icon(Icons.close_rounded, size: 18),
+                color: theme.colorScheme.onSurfaceVariant,
+                onPressed: _clear,
+                tooltip: 'Clear',
+                visualDensity: VisualDensity.compact,
+              )
+            : null,
+        filled: true,
+        fillColor: theme.colorScheme.surfaceContainerLow,
+        contentPadding: const EdgeInsets.symmetric(vertical: 12),
+        border: OutlineInputBorder(
+          borderRadius: borderRadius,
+          borderSide: BorderSide(
+            color: theme.colorScheme.outline.withValues(alpha: 0.15),
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: borderRadius,
+          borderSide: BorderSide(
+            color: theme.colorScheme.outline.withValues(alpha: 0.15),
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: borderRadius,
+          borderSide: BorderSide(color: theme.colorScheme.primary),
+        ),
+      ),
+    );
+  }
+}

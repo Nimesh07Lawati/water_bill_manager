@@ -16,7 +16,7 @@ class MainShellEmployee extends StatelessWidget {
       path: AppRoutes.employeeHome,
     ),
     _NavItem(
-      asset: 'assets/app_icons/water_bill.webp',
+      asset: 'assets/app_icons/invoice.webp',
       label: 'Billing',
       path: AppRoutes.adminWaterBilling,
     ),

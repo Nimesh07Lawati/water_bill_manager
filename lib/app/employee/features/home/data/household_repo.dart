@@ -87,6 +87,24 @@ final waterTariffPlansProvider = FutureProvider.autoDispose<List<WaterTariffPlan
   );
 });
 
+/// Households as select-field options: one large unfiltered page, so a
+/// dropdown can search them in place rather than opening a paginated sheet.
+///
+/// 200 rows is the same ceiling [HouseholdRepository.getHouseholdById] uses
+/// when it falls back to scanning. Past that a form would silently stop
+/// offering the tail of the register, and the field needs to go back to a
+/// server-side search.
+///
+/// Auto-disposed for the same reason as [waterRateSlabsProvider]: a form
+/// should see households added since the app started.
+final householdOptionsProvider = FutureProvider.autoDispose<List<HouseholdItem>>(
+  (ref) async {
+    final repo = ref.watch(householdRepositoryProvider);
+    final result = await repo.getHouseholdList(pageSize: 200);
+    return result.fold((failure) => throw failure, (data) => data.items);
+  },
+);
+
 /// Fetches the water rate slab options for the forms that assign one.
 ///
 /// Auto-disposed so each visit to a form re-reads the server. A plain

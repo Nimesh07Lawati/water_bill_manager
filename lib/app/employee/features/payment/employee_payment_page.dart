@@ -1,4 +1,5 @@
 import 'package:water_bill_manager/app/app_core/extension/core_route_extension.dart';
+import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
 
 // ── Model ─────────────────────────────────────────────────────────────────────
 
@@ -92,6 +93,23 @@ class EmployeePaymentPage extends StatefulWidget {
 class _EmployeePaymentPageState extends State<EmployeePaymentPage> {
   final List<PaymentRecord> _payments = List.from(_dummyPayments);
 
+  /// Search text, lowercased once on entry rather than per record.
+  String _query = '';
+
+  /// Payments matching [_query] — app-side only, over the list already held
+  /// in memory. The method label is searchable alongside the record fields,
+  /// so typing "cash" or "cheque" narrows to that tender.
+  List<PaymentRecord> get _visiblePayments {
+    if (_query.isEmpty) return _payments;
+    return _payments.where((p) {
+      return p.consumerName.toLowerCase().contains(_query) ||
+          p.meterId.toLowerCase().contains(_query) ||
+          p.id.toLowerCase().contains(_query) ||
+          _methodLabel(p.method).toLowerCase().contains(_query) ||
+          (p.note?.toLowerCase().contains(_query) ?? false);
+    }).toList();
+  }
+
   double get _todayTotal => _payments
       .where((p) {
         final now = DateTime.now();
@@ -145,6 +163,7 @@ class _EmployeePaymentPageState extends State<EmployeePaymentPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final payments = _visiblePayments;
 
     return Scaffold(
       body: SafeArea(
@@ -221,10 +240,25 @@ class _EmployeePaymentPageState extends State<EmployeePaymentPage> {
               ),
             ),
 
-            /// ── Section title + Record button ──────────────────────
+            /// ── Search ────────────────────────────────────────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                child: AppSearchField(
+                  hintText: 'Search by consumer, meter or method',
+                  onChanged: (value) =>
+                      setState(() => _query = value.trim().toLowerCase()),
+                ),
+              ),
+            ),
+
+            /// ── Section title + Record button ──────────────────────
+            // The match count appears only while searching; the collection
+            // totals in the header above always cover every record, since
+            // they are the money taken, not a description of this list.
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: Row(
                   children: [
                     Text(
@@ -234,19 +268,41 @@ class _EmployeePaymentPageState extends State<EmployeePaymentPage> {
                       ),
                     ),
                     const Spacer(),
+                    if (_query.isNotEmpty)
+                      Text(
+                        '${payments.length} of ${_payments.length}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
 
+            /// ── No matches ────────────────────────────────────────────
+            // Names the query back: an empty list on its own reads as "no
+            // payments were taken" rather than "nothing matched what you
+            // typed". scrollable: false because the CustomScrollView already
+            // handles the drag.
+            if (payments.isEmpty)
+              SliverToBoxAdapter(
+                child: AppEmptyView(
+                  scrollable: false,
+                  icon: Icons.search_off_rounded,
+                  title: 'Nothing matches "$_query"',
+                  message: 'Try a different consumer, meter or method',
+                ),
+              ),
+
             /// ── List ──────────────────────────────────────────────────
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
               sliver: SliverList.separated(
-                itemCount: _payments.length,
+                itemCount: payments.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (_, i) {
-                  final p = _payments[i];
+                  final p = payments[i];
                   final color = _methodColor(p.method);
                   return Container(
                     padding: const EdgeInsets.all(14),
