@@ -539,6 +539,8 @@ class _RateSlabBands extends ConsumerWidget {
             );
           }
 
+          final issues = slabCoverageIssues(bands);
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -572,6 +574,41 @@ class _RateSlabBands extends ConsumerWidget {
                     ],
                   ),
                 ),
+
+              // A slab is meant to price every unit from 1 upward. Anything
+              // it misses becomes a billing decision nobody made, so say so
+              // here rather than letting it surface as a wrong bill.
+              if (issues.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Divider(
+                  height: 1,
+                  color: theme.colorScheme.outline.withValues(alpha: 0.15),
+                ),
+                const SizedBox(height: 10),
+                for (final issue in issues)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          size: 15,
+                          color: theme.colorScheme.error,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            issue,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.error,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ],
           );
         },

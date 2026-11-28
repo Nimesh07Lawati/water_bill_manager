@@ -43,6 +43,8 @@ dependencies:
   # directly — declared so a picker upgrade cannot drop it out from under us.
   nepali_utils: ^3.0.8
   dropdown_button2: ^3.1.0
+  # Hands a household's coordinates to whatever maps app the phone has.
+  url_launcher: ^6.3.1
   
 
 dev_dependencies:

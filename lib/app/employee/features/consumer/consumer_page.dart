@@ -2,6 +2,8 @@ import 'package:water_bill_manager/app/app_core/extension/core_route_extension.d
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/household/house_hold_list_provider.dart';
 import 'package:water_bill_manager/app/app_core/widgets/state_views.dart';
+import 'package:water_bill_manager/app/employee/features/household/widgets/household_qr_panel.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ConsumersPage extends ConsumerStatefulWidget {
   const ConsumersPage({super.key});
@@ -43,6 +45,38 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
   /// Opens the map focused on this consumer's house. Coordinates are
   /// optional on a household record, so say why nothing happened rather
   /// than pushing a map with no pin to show.
+  /// Opens the house in Google Maps (or whatever handles a maps URL),
+  /// rather than the in-app map. Field staff navigating to a meter want
+  /// turn-by-turn, which the in-app view cannot give them.
+  Future<void> _openInGoogleMaps(HouseholdItem item) async {
+    final location = item.location;
+    if (location == null) {
+      SnackbarService.showTop(
+        context,
+        ref.read(stringsProvider).noLocationFor(item.consumerName),
+        icon: Icons.location_off_rounded,
+      );
+      return;
+    }
+
+    // The universal maps URL rather than a `geo:` URI: it opens the Google
+    // Maps app when installed and falls back to the browser when not, so
+    // the tap never dead-ends.
+    final uri = Uri.parse(
+      'https://www.google.com/maps/search/?api=1'
+      '&query=${location.latitude},${location.longitude}',
+    );
+
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && mounted) {
+      SnackbarService.showTop(
+        context,
+        'Could not open Google Maps.',
+        icon: Icons.error_outline_rounded,
+      );
+    }
+  }
+
   void _showOnMap(HouseholdItem item) {
     if (!item.hasLocation) {
       SnackbarService.showTop(
@@ -130,6 +164,7 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
                         return _ConsumerCard(
                           item: item,
                           onShowOnMap: () => _showOnMap(item),
+                          onOpenInGoogleMaps: () => _openInGoogleMaps(item),
                         );
                       },
                     ),
@@ -150,10 +185,15 @@ class _ConsumersPageState extends ConsumerState<ConsumersPage> {
 // place rather than pushing a detail page.
 
 class _ConsumerCard extends ConsumerStatefulWidget {
-  const _ConsumerCard({required this.item, required this.onShowOnMap});
+  const _ConsumerCard({
+    required this.item,
+    required this.onShowOnMap,
+    required this.onOpenInGoogleMaps,
+  });
 
   final HouseholdItem item;
   final VoidCallback onShowOnMap;
+  final VoidCallback onOpenInGoogleMaps;
 
   @override
   ConsumerState<_ConsumerCard> createState() => _ConsumerCardState();
@@ -239,6 +279,11 @@ class _ConsumerCardState extends ConsumerState<_ConsumerCard> {
                       hasLocation: item.hasLocation,
                       onTap: widget.onShowOnMap,
                     ),
+                    const SizedBox(width: 6),
+                    _MapButton.google(
+                      hasLocation: item.hasLocation,
+                      onTap: widget.onOpenInGoogleMaps,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -289,6 +334,13 @@ class _ConsumerCardState extends ConsumerState<_ConsumerCard> {
                     ],
                   ],
                 ),
+
+                // The household's QR, so a reader can pull it up — or
+                // reshare it — without going through the committee app.
+                if (_isExpanded) ...[
+                  const SizedBox(height: 14),
+                  HouseholdQrPanel(consumer: item),
+                ],
 
                 // ── Expand affordance ───────────────────────────────────
                 AnimatedRotation(
@@ -362,10 +414,16 @@ class _ConsumerCardState extends ConsumerState<_ConsumerCard> {
 /// it explains the gap instead of leaving the corner mysteriously empty on
 /// some cards.
 class _MapButton extends ConsumerWidget {
-  const _MapButton({required this.hasLocation, required this.onTap});
+  const _MapButton({required this.hasLocation, required this.onTap})
+    : _isGoogle = false;
+
+  /// Hands the coordinates to Google Maps instead of the in-app view.
+  const _MapButton.google({required this.hasLocation, required this.onTap})
+    : _isGoogle = true;
 
   final bool hasLocation;
   final VoidCallback onTap;
+  final bool _isGoogle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -376,7 +434,9 @@ class _MapButton extends ConsumerWidget {
         : theme.colorScheme.onSurfaceVariant;
 
     return Tooltip(
-      message: hasLocation ? s.showOnMap : s.noLocationSaved,
+      message: hasLocation
+          ? (_isGoogle ? 'Open in Google Maps' : s.showOnMap)
+          : s.noLocationSaved,
       child: Material(
         color: color.withValues(alpha: 0.1),
         shape: const CircleBorder(),
@@ -386,9 +446,11 @@ class _MapButton extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Icon(
-              hasLocation
-                  ? Icons.location_on_rounded
-                  : Icons.location_off_rounded,
+              !hasLocation
+                  ? Icons.location_off_rounded
+                  : _isGoogle
+                  ? Icons.open_in_new_rounded
+                  : Icons.location_on_rounded,
               size: 18,
               color: color,
             ),

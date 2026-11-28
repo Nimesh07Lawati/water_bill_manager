@@ -73,7 +73,9 @@ final householdQrImageProvider = FutureProvider.family<Uint8List, String>((
 });
 
 /// Fetches the water tariff plan options for the Add Household form.
-final waterTariffPlansProvider = FutureProvider<List<WaterTariffPlan>>((
+///
+/// Auto-disposed for the same reason as [waterRateSlabsProvider].
+final waterTariffPlansProvider = FutureProvider.autoDispose<List<WaterTariffPlan>>((
   ref,
 ) async {
   final repo = ref.watch(householdRepositoryProvider);
@@ -85,8 +87,15 @@ final waterTariffPlansProvider = FutureProvider<List<WaterTariffPlan>>((
   );
 });
 
-/// Fetches the water rate slab options for the Add Household form.
-final waterRateSlabsProvider = FutureProvider<List<WaterRateSlab>>((ref) async {
+/// Fetches the water rate slab options for the forms that assign one.
+///
+/// Auto-disposed so each visit to a form re-reads the server. A plain
+/// FutureProvider caches for the life of the app process, which meant a
+/// slab added by the committee only appeared after a full app restart —
+/// not after a pull-to-refresh, and not on reopening the form.
+final waterRateSlabsProvider = FutureProvider.autoDispose<List<WaterRateSlab>>((
+  ref,
+) async {
   final repo = ref.watch(householdRepositoryProvider);
   final result = await repo.filterWaterRateSlabs();
   return result.fold((failure) => throw failure, (slabs) => slabs);
@@ -173,6 +182,10 @@ class HouseholdRepositoryImpl implements HouseholdRepository {
   Future<Either<Failure, List<WaterTariffPlan>>> filterWaterTariffPlans() {
     return _apiClient.get<List<WaterTariffPlan>>(
       ApiConstants.filterWaterTariffPlan,
+      // Paginated like every other Filter* endpoint. Without explicit paging
+      // the server applies its own default page, and anything added since
+      // simply never reaches the dropdown.
+      queryParameters: const {'PageIndex': 1, 'PageSize': 100},
       parser: (data) => (data['Data']['Items'] as List)
           .map((e) => WaterTariffPlan.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -183,6 +196,7 @@ class HouseholdRepositoryImpl implements HouseholdRepository {
   Future<Either<Failure, List<WaterRateSlab>>> filterWaterRateSlabs() {
     return _apiClient.get<List<WaterRateSlab>>(
       ApiConstants.filterWaterRateSlab,
+      queryParameters: const {'PageIndex': 1, 'PageSize': 100},
       parser: (data) => (data['Data']['Items'] as List)
           .map((e) => WaterRateSlab.fromJson(e as Map<String, dynamic>))
           .toList(),

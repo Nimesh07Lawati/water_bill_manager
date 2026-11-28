@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:water_bill_manager/app/app_core/network/failure.dart';
+import 'package:water_bill_manager/app/employee/core/services/share_services.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/house_hold_model.dart';
 import 'package:water_bill_manager/app/employee/features/home/data/household_repo.dart';
 
@@ -17,27 +18,54 @@ import 'package:water_bill_manager/app/employee/features/home/data/household_rep
 /// The card is wrapped in a RepaintBoundary so [ShareService.shareQrImage]
 /// can capture it — the shared PNG therefore carries the consumer name and
 /// meter number alongside the code, not a bare unlabelled square.
-class HouseholdQrPanel extends ConsumerWidget {
-  const HouseholdQrPanel({
-    super.key,
-    required this.consumer,
-    required this.cardKey,
-    required this.isSharing,
-    required this.onShare,
-  });
+class HouseholdQrPanel extends ConsumerStatefulWidget {
+  const HouseholdQrPanel({super.key, required this.consumer});
 
   final HouseholdItem consumer;
-  final GlobalKey cardKey;
-  final bool isSharing;
-  final VoidCallback onShare;
+
+  @override
+  ConsumerState<HouseholdQrPanel> createState() => _HouseholdQrPanelState();
+}
+
+class _HouseholdQrPanelState extends ConsumerState<HouseholdQrPanel> {
+  /// Anchors the RepaintBoundary that ShareService captures to a PNG. Owned
+  /// here rather than by the caller: every screen that shows this panel
+  /// wants the same share behaviour, and three of them were about to
+  /// reimplement it.
+  final GlobalKey _qrCardKey = GlobalKey();
+
+  bool _isSharing = false;
 
   /// Rendered edge of the QR itself, and of the loading/error box that
   /// stands in for it — so the card does not resize as it loads.
   static const double _qrSize = 180;
 
+  Future<void> _share() async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+
+    final c = widget.consumer;
+    try {
+      await ShareService.shareQrImage(
+        qrCardKey: _qrCardKey,
+        caption:
+            '${c.consumerName} — Meter ${c.meterNumber}\n'
+            'Scan this code in the Khaneypani app to record a meter reading.',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not share the QR code.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSharing = false);
+    }
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final consumer = widget.consumer;
 
     if (consumer.qrCode.trim().isEmpty) {
       return const _QrNotice(
@@ -60,7 +88,7 @@ class HouseholdQrPanel extends ConsumerWidget {
 
         Center(
           child: RepaintBoundary(
-            key: cardKey,
+            key: _qrCardKey,
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -143,15 +171,15 @@ class HouseholdQrPanel extends ConsumerWidget {
                   // Sharing captures the card as it is painted, so it stays
                   // disabled until the image is actually on screen —
                   // otherwise the PNG would carry a spinner.
-                  onPressed: (isSharing || !qrAsync.hasValue) ? null : onShare,
-                  icon: isSharing
+                  onPressed: (_isSharing || !qrAsync.hasValue) ? null : _share,
+                  icon: _isSharing
                       ? const SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.share_rounded, size: 18),
-                  label: Text(isSharing ? 'Preparing…' : 'Share QR'),
+                  label: Text(_isSharing ? 'Preparing…' : 'Share QR'),
                 ),
         ),
       ],
