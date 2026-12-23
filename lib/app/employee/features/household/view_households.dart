@@ -254,10 +254,6 @@ class _HouseholdTile extends StatelessWidget {
               ],
             ),
           ),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.4),
-          ),
         ],
       ),
     );
