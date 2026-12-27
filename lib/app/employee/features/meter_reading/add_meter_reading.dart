@@ -140,15 +140,16 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
 
   /// Prices [_consumption] against the selected slab.
   ///
-  /// The ladder is progressive: each band charges only the units that fall
-  /// inside it, and the rate steps up at each threshold rather than being
-  /// applied to the whole reading. A slab that starts at unit 1 therefore
-  /// prices the reading on its own; where one starts higher, the units
-  /// beneath it fall back to the household's base rate rather than going
-  /// unpriced.
+  /// The ladder is progressive: band 1 (starting at unit 1 with an upper
+  /// limit) is a flat minimum charge — e.g. Rs. 100 or Rs. 50 for the first
+  /// 18 units, whatever the API sets as its rate — and each later band
+  /// charges only the units that fall inside it at its per-unit rate.
+  /// The API does not currently send an `isFlat` flag, so band 1 is treated
+  /// as the flat minimum directly from the slab definition.
   ///
-  /// With no slab picked this falls back to the old behaviour: base rate
-  /// times every unit.
+  /// Where an older slab starts above unit 1, the units beneath it fall back
+  /// to the household's base rate rather than going unpriced. With no slab
+  /// picked this falls back to base rate times every unit.
   List<_ChargeLine> _chargeLines() {
     final units = _consumption;
     if (units <= 0) return const [];
@@ -166,10 +167,12 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
       ];
     }
 
+    final sortedBands = [..._bands]
+      ..sort((a, b) => a.fromUnit.compareTo(b.fromUnit));
     final lines = <_ChargeLine>[];
 
     // Everything below the first band's threshold, at the base rate.
-    final firstFrom = _bands.first.fromUnit;
+    final firstFrom = sortedBands.first.fromUnit;
     final baseUnits = math.min(units, (firstFrom - 1).toDouble());
     if (baseUnits > 0 && baseRate != null) {
       lines.add(
@@ -183,8 +186,22 @@ class _AddMeterReadingPageState extends ConsumerState<AddMeterReadingPage> {
       );
     }
 
-    for (final band in _bands) {
-      if (units < band.fromUnit) break;
+    for (final band in sortedBands) {
+      final isFlatMinimum =
+          band.slabNumber == 1 && band.fromUnit <= 1 && !band.isOpenEnded;
+      if (!isFlatMinimum && units < band.fromUnit) break;
+
+      if (isFlatMinimum) {
+        lines.add(
+          _ChargeLine(
+            label: '${band.fromUnit}–${band.toUnit} units (minimum charge)',
+            units: math.min(units, band.toUnit!.toDouble()),
+            rate: band.ratePerUnit,
+            isFlat: true,
+          ),
+        );
+        continue;
+      }
 
       // An open-ended top band runs to whatever the meter read.
       final top = math.min(units, band.toUnit?.toDouble() ?? units);
@@ -796,17 +813,20 @@ class _AmountBreakdown extends StatelessWidget {
 
 // ── Charge line ───────────────────────────────────────────────────────────────
 
-/// One priced step of the ladder: how many units, at what rate.
+/// One priced step of the ladder: how many units, at what rate (or a flat
+/// minimum charge when [isFlat] is true).
 class _ChargeLine {
   const _ChargeLine({
     required this.label,
     required this.units,
     required this.rate,
+    this.isFlat = false,
   });
 
   final String label;
   final double units;
   final double rate;
+  final bool isFlat;
 
-  double get amount => units * rate;
+  double get amount => isFlat ? rate : units * rate;
 }
