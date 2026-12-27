@@ -112,25 +112,20 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
                   // The brand mark rather than a generic water drop, on the
                   // same round badge the login hero uses so the two screens
                   // hand off to each other without the logo changing shape.
-                  //
-                  // The mark carries its own navy coin, so the container
-                  // around it reads as a rim, not a backdrop: it is sized to
-                  // leave an even 8px of the translucent ring showing. The
-                  // earlier 84-in-110 pairing left a 13px gap wide enough to
-                  // look like the logo had been dropped in loose.
+                  // Drawn at the full container diameter with the rim painted
+                  // in the foreground so the logo fills the circular frame
+                  // completely with no gap or subpixel seam.
                   Container(
                     width: 124,
                     height: 124,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
+                    foregroundDecoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.25),
                         width: 1,
                       ),
                     ),
-                    child: const Center(child: EliteSpaceLogo(size: 108)),
+                    child: const ClipOval(child: EliteSpaceLogo(size: 124)),
                   ),
                   const SizedBox(height: 28),
                   Text(
